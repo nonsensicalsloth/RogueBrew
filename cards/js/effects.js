@@ -1955,6 +1955,7 @@ const BRETT_FUNK = 2;
 const WARRIOR_BITTER = 3;   // Warrior: +3 per other bitter card on your board, always   // Brettanomyces: +2 per other funky card on your board, always
 const GUEUZE_OAK = 2;
 const ROESELARE_ACID = 2;
+const SINAMAR_PER = 1;
 function ongoingBonus(c, lane, who) {
   if (c._locked) return 0;
   if (c.id === 'warrior') return getAllOnField(who).filter(x => x !== c && x.cat !== 'token' && x.tags && x.tags.includes('bitter')).length * WARRIOR_BITTER;
@@ -1968,6 +1969,17 @@ function ongoingBonus(c, lane, who) {
     const r = mine.filter(x => x.id === 'roeselare' && !x._heatKilled).length;
     const gz = mine.filter(x => x.id === 'gueuze' && x !== c && !x._locked).length;
     if (r || gz) return r * 3 + gz * GUEUZE_OAK;
+  }
+  // Sinamar: color without roast. Crisp cards get +1 per roasty card, per Sinamar
+  if (c.tags && c.tags.includes('crisp')) {
+    const mine = getAllOnField(who);
+    const sin = mine.filter(x => x.id === 'sinamar' && !x._locked).length;
+    if (sin) {
+      const roasty = mine.filter(x => x.cat !== 'token' && x.tags && x.tags.includes('roasty')).length;
+      const extra = sin * roasty * SINAMAR_PER;
+      if (c.id !== 'mexlager') return extra;
+      return extra + getAllOnField(who).filter(x => x !== c && (x.id === 'flakedcorn' || x.id === 'flakedrice' || (x.tags && x.tags.includes('neutral')))).length * 3;
+    }
   }
   if (c.id === 'mexlager')   return getAllOnField(who).filter(x => x !== c && (x.id === 'flakedcorn' || x.id === 'flakedrice' || (x.tags && x.tags.includes('neutral')))).length * 3;
   return 0;

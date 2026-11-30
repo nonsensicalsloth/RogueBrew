@@ -1,6 +1,6 @@
 // Bump this whenever card stats change — the title screen shows it so you can
 // confirm the browser is loading the latest card file.
-const CARDS_VERSION = 'columbus + process card tuning (Nov 30)';
+const CARDS_VERSION = 'sinamar (Nov 30)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
@@ -69,6 +69,7 @@ const CARD_POOL = [
   { id:'coffee',     name:'Coffee Beans',    cat:'adjunct', lane:'both', points:12, cost:4, tags:['toasty','roasty'],       desc:'Doubles every roasty malt on your hot side.' },
   { id:'maltodex',   name:'Maltodextrin',    cat:'adjunct', lane:'hot', points:6,  cost:1, tags:['smooth'],               desc:'Your next card this round costs 2 less.' },
   { id:'lactose',    name:'Lactose',         cat:'adjunct', lane:'hot', points:12,  cost:2, tags:['sweet','smooth'],                desc:'Raises your roast limit by 2.' },
+  { id:'sinamar',    name:'Sinamar',         cat:'adjunct', lane:'cold', points:6,  cost:2, tags:['smooth'],                desc:'Each crisp card on your board gets +1 for each roasty card on your board, including ones played later.' },
 
   // Fruit adjuncts
   { id:'raspberry',  name:'Raspberries',     cat:'adjunct', lane:'both', points:12, cost:2, tags:['sour','fruity'],       desc:'+2 pts for each other sour or funky card on your board.' },
@@ -292,6 +293,7 @@ const RARE_CARDS = [
   'oakfoeder','solera','lacticacid','roeselare',
 ];
 const UNCOMMON_CARDS = [
+  'sinamar',
   'hibiscus','nitro',
   'belgiangolden',
   'rawwheat','sweetorange',

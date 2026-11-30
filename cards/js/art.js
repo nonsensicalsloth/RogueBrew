@@ -720,6 +720,7 @@ const CARD_ART = {
   gueuze:['barrel', '#c9a040'], styrian:['cone', '#6a9a3a', '#b8d080'], belgiangolden:['flask', '#f0c840', '#fff6dc'], trappist:['flask', '#6a3a1e', '#e8c890'],
   hibiscus:['flower', '#e0306a', '#ffd0e0'], nitro:['glass', '#2a1a12', '#f0e6d0'], oatmalt:['kernel', '#e8d9a8', '#b8a878'], warrior:['cone', '#4a7a2a', '#a8c870'],
   coffee:['bean', '#6b3e26'], coldbrewcof:['bean', '#4a2a1a'], cacaonibs:['bean', '#5a3424'],
+  sinamar:['drop', '#1c120e', '#6a4030'],
   maltodex:['sugar', '#f4f1e6'], lactose:['sugar', '#fbf7ee'], marshm:['sugar', '#fde8f0'],
   candisugarcl:['sugar', '#f3e6c4'], candisugarab:['sugar', '#d99a4e'], candisugardk:['sugar', '#6e3a1e'],
   raspberry:['berry', '#d6336c'], blueberry:['berry', '#4a5fd6'], cherry:['fruit', '#c0182c'], mango:['fruit', '#ffa62b'], passionfr:['fruit', '#8a3a8a'],
