@@ -164,8 +164,14 @@ const TRAVEL_EVENTS = [
         spillBrew(4);
         return 'Spare part used. −1 part · −4% brew.';
       }
+      const gone = missed('cooper');
+      if (G.pathFlags.hoopTaught && !G.pathFlags._hoopUsed) {
+        G.pathFlags._hoopUsed = true;
+        spillBrew(3);
+        return 'Nobody has the parts — but you remember ' + (gone || 'the Cooper') + '\'s lesson, and seat the hoop yourselves. −3% brew.';
+      }
       const lost = Math.round(spillBrew(rand(8, 15), 3));
-      return 'No spare parts and no cooper. −' + lost + '% brew.';
+      return (gone ? 'You think of ' + gone + ', who could have fixed it in a minute. ' : 'No spare parts and no cooper. ') + '−' + lost + '% brew.';
     }
   },
   {

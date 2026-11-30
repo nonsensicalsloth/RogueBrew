@@ -13,7 +13,13 @@ const Hunt = (() => {
     deer:     { name: 'deer',     lbs: 80,  speed: 45, w: 22, h: 17, body: '#a8743a', accent: '#e8d0a8' },
     boar:     { name: 'boar',     lbs: 110, speed: 30, w: 21, h: 13,  body: '#4a3020', accent: '#d8d0b8' },
     stag:     { name: 'stag',     lbs: 160, speed: 40, w: 25, h: 20, body: '#8a5a2a', accent: '#d8c090', antlers: true },
+    // Moria: foraging in the dark halls, Gollum-style
+    rat:      { name: 'cave rat', lbs: 2,   speed: 70, w: 9,  h: 5,  body: '#4a4238', accent: '#8a7a6a' },
+    cavefish: { name: 'blind cave fish', lbs: 6, speed: 26, w: 13, h: 5, body: '#c8ccd4', accent: '#f0f0f4', fish: true },
   };
+
+  // The black pools of Moria (x0, x1, y) — fish only ever swim in these
+  const POOLS = [[30, 120, 138], [180, 290, 150]];
 
   const FAUNA = {
     shire:    [['rabbit', 5], ['pheasant', 3], ['deer', 2], ['stag', 0.5]],
@@ -22,9 +28,11 @@ const Hunt = (() => {
     forest:   [['rabbit', 3], ['boar', 2.5], ['deer', 3], ['stag', 1]],
     mountain: [['goat', 4], ['rabbit', 2]],
     marsh:    [['pheasant', 5], ['rabbit', 2]],
+    dark:     [['rat', 5], ['cavefish', 3]],
   };
 
   let cv, cx, running, timeLeft, animals, arrows, carcasses, shot, spawnT, last, done, terrain, lbsShot, flash, sceneKey, huntT = 0;
+  let torch = [160, 110];   // Moria: where your torch is pointing
 
   function pickSpecies() {
     const list = FAUNA[terrain] || FAUNA.shire;
@@ -36,8 +44,14 @@ const Hunt = (() => {
 
   function spawn() {
     const k = pickSpecies(), a = ANIMALS[k];
+    if (a.fish) {                                   // rises somewhere in a pool, drifts, sinks again
+      const [x0, x1, py] = pick(POOLS);
+      animals.push({ k, a, x: x0 + 10 + Math.random() * (x1 - x0 - 20), y: py, dir: Math.random() < 0.5 ? 1 : -1,
+        speed: a.speed, pause: 0, t: 0, life: 2.5 + Math.random() * 2, pool: [x0, x1], dead: false });
+      return;
+    }
     const dir = Math.random() < 0.5 ? 1 : -1;
-    const y = a.fly ? 20 + Math.random() * 40 : 75 + Math.random() * 75;
+    const y = a.fly ? 20 + Math.random() * 40 : terrain === 'dark' ? 85 + Math.random() * 40 : 75 + Math.random() * 75;
     animals.push({ k, a, x: dir > 0 ? -a.w : W + a.w, y, dir, speed: a.speed * (0.8 + Math.random() * 0.5),
       pause: 0, t: Math.random() * 10, dead: false });
   }
@@ -51,7 +65,7 @@ const Hunt = (() => {
     cx.scale(f, 1);
     const leg = o.dead ? 0 : Math.round(Math.sin(o.t * 14) * 1.5);
     cx.fillStyle = a.body;
-    if (!a.fly) {
+    if (!a.fly && !a.fish) {
       const lh = Math.max(2, Math.round(a.h * 0.4));
       cx.fillRect(-a.w / 2 + 1 + leg, 0, 2, lh); cx.fillRect(a.w / 2 - 3 - leg, 0, 2, lh);
     }
@@ -71,7 +85,31 @@ const Hunt = (() => {
   // The hunting ground looks like where you are: same region, season and
   // weather as the travel scene (see Scene.backdrop).
   function drawBg() {
+    if (terrain === 'dark') return drawMoriaBg();
     Scene.backdrop(cx, W, H, { key: sceneKey, season: seasonOf(currentMonth()), weather: G.weather ? G.weather.type : 'clear', horizon: 50 });
+  }
+
+  function drawMoriaBg() {
+    cx.fillStyle = '#16120f'; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 7; i++) {                       // great pillars
+      cx.fillStyle = '#3a3229'; cx.fillRect(i * 48 + 10, 0, 14, 70);
+      cx.fillStyle = '#4a4034'; cx.fillRect(i * 48 + 6, 66, 22, 6);
+    }
+    cx.fillStyle = '#2e2720'; cx.fillRect(0, 72, W, H - 72);   // the floor
+    cx.fillStyle = 'rgba(255,255,255,0.03)';
+    for (let i = 0; i < 30; i++) cx.fillRect((i * 37) % W, 76 + (i * 29) % (H - 80), 6, 1);
+    POOLS.forEach(([x0, x1, y]) => {                     // black still water
+      cx.fillStyle = '#050608'; cx.beginPath(); cx.ellipse((x0 + x1) / 2, y, (x1 - x0) / 2, 11, 0, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = 'rgba(160,170,200,0.12)'; cx.fillRect((x0 + x1) / 2 - 20 + Math.sin(huntT * 2) * 6, y - 3, 14, 1);
+    });
+  }
+
+  // In Moria you only see what your torch lights up.
+  function drawDarkness() {
+    const g = cx.createRadialGradient(torch[0], torch[1], 14, torch[0], torch[1], 95);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0.88)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = 'rgba(255,150,60,0.10)'; cx.beginPath(); cx.arc(torch[0], torch[1], 40, 0, Math.PI * 2); cx.fill();
   }
 
   function drawHud() {
@@ -89,7 +127,7 @@ const Hunt = (() => {
     last = now;
     timeLeft -= dt;
     spawnT -= dt;
-    if (spawnT <= 0) { spawn(); spawnT = (0.9 + Math.random() * 1.4) / (gameAbundance() * weatherAbundance()); }
+    if (spawnT <= 0) { spawn(); spawnT = terrain === 'dark' ? 1.2 + Math.random() * 1.4 : (0.9 + Math.random() * 1.4) / (gameAbundance() * weatherAbundance()); }
 
     animals.forEach(o => {
       if (o.dead) return;
@@ -98,8 +136,12 @@ const Hunt = (() => {
       if (!o.a.fly && Math.random() < 0.004) o.pause = 0.5 + Math.random();
       o.x += o.dir * o.speed * dt;
       if (o.a.fly) o.y += Math.sin(o.t * 4) * 0.4;
+      if (o.a.fish) {
+        if (o.x < o.pool[0] + 6 || o.x > o.pool[1] - 6) o.dir *= -1;
+        o.life -= dt;
+      }
     });
-    animals = animals.filter(o => o.dead || (o.x > -30 && o.x < W + 30));
+    animals = animals.filter(o => o.dead || ((o.x > -30 && o.x < W + 30) && !(o.a.fish && o.life <= 0)));
 
     arrows.forEach(ar => {
       ar.p += dt / 0.15;
@@ -121,7 +163,8 @@ const Hunt = (() => {
     drawBg();
     animals.filter(o => o.dead).forEach(drawAnimal);
     animals.filter(o => !o.dead).forEach(drawAnimal);
-    Scene.weatherFx(cx, W, H, G.weather ? G.weather.type : 'clear', huntT);
+    if (terrain === 'dark') drawDarkness();
+    else Scene.weatherFx(cx, W, H, G.weather ? G.weather.type : 'clear', huntT);
     huntT += dt;
     arrows.forEach(ar => {
       const p = Math.min(1, ar.p);
@@ -143,6 +186,7 @@ const Hunt = (() => {
     const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
     G.supplies.arrows--;
     shot++;
+    if (terrain === 'dark') { torch = [x, y]; changeAttention(1); }   // noise carries in the deep
     Sound.play('shoot');
     arrows.push({ sx: W / 2, sy: H - 14, tx: x, ty: y, p: 0, hit: false });
   }
@@ -151,6 +195,7 @@ const Hunt = (() => {
     if (!running) return;
     running = false;
     cv.removeEventListener('pointerdown', onShoot);
+    cv.removeEventListener('pointermove', onTorch);
     const cap = 100 + G.supplies.ponies * 50;
     let lbs = lbsShot;
     const hf = G.companions.find(c => c.rk === 'hop_farmer' && c.health > 0);
@@ -161,6 +206,7 @@ const Hunt = (() => {
     else {
       lines.push('You brought down ' + lbsShot + ' lbs of game with ' + shot + ' arrow' + (shot === 1 ? '' : 's') + '.');
       if (hf) lines.push(hf.name + ' dressed it carefully (+20%).');
+      else if (missed('hop_farmer')) lines.push(missed('hop_farmer') + ' would have known how to dress it properly.');
       if (lbs > cap) lines.push('But with ' + G.supplies.ponies + ' pon' + (G.supplies.ponies === 1 ? 'y' : 'ies') + ', you can only carry ' + cap + ' lbs back to camp.');
     }
     const cb = done;
@@ -176,22 +222,32 @@ const Hunt = (() => {
     return w === 'storm' ? 0.6 : w === 'snow' ? 0.75 : w === 'rain' ? 0.85 : 1;
   }
 
+  function onTorch(e) {
+    if (!running || terrain !== 'dark') return;
+    const r = cv.getBoundingClientRect();
+    torch = [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)];
+  }
+
   function start(terrainKey, onDone) {
     sceneKey = terrainKey;
     terrain = FAUNA[terrainKey] ? terrainKey : 'shire';
     done = onDone;
-    animals = []; arrows = []; shot = 0; lbsShot = 0; spawnT = 0.3; timeLeft = DURATION; flash = null;
-    UI.showModal('Hunting',
-      '<p class="hunt-help">Click or tap an animal to shoot. Lead moving targets. Each shot uses an arrow.' +
+    animals = []; arrows = []; shot = 0; lbsShot = 0; spawnT = 0.3; timeLeft = DURATION; flash = null; torch = [160, 110];
+    const moria = terrain === 'dark';
+    UI.showModal(moria ? 'Foraging in the Dark' : 'Hunting',
+      (moria
+        ? '<p class="hunt-help">Nothing much lives in the deep halls — but rats scurry along the floor, and pale blind fish rise in the black pools. Move your torch to search; click to shoot. Every shot echoes a long way down here.</p>'
+        : '<p class="hunt-help">Click or tap an animal to shoot. Lead moving targets. Each shot uses an arrow.' +
       (gameAbundance() < 0.7 ? ' <b>It is winter — game is scarce.</b>' : gameAbundance() > 1.1 ? ' Summer — game is plentiful.' : '') +
       (weatherAbundance() < 0.9 ? ' The ' + (G.weather ? G.weather.label.toLowerCase() : 'weather') + ' keeps animals in cover.' : '') +
-      (G.weather && G.weather.type === 'fog' ? ' Fog — hard to see far.' : '') + '</p>' +
+      (G.weather && G.weather.type === 'fog' ? ' Fog — hard to see far.' : '') + '</p>') +
       '<div id="hunt-hud" class="hunt-hud"></div><canvas id="hunt-canvas" width="' + W + '" height="' + H + '"></canvas>',
       '<button class="btn-sec" id="hunt-stop">Stop hunting</button>', true);
     cv = document.getElementById('hunt-canvas');
     cx = cv.getContext('2d');
     cx.imageSmoothingEnabled = false;
     cv.addEventListener('pointerdown', onShoot);
+    cv.addEventListener('pointermove', onTorch);
     document.getElementById('hunt-stop').onclick = finish;
     running = true;
     last = performance.now();

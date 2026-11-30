@@ -187,8 +187,12 @@ const Game = (() => {
   }
 
   // ── TRAVEL TICK LOOP ───────────────────────────────────────────────
+  // Is this a night-time happening? (Shown with a night sky and the campfire.)
+  const NIGHT = /night|in the dark|eyes|precious|rider|nazg|wolves|howl|thie|watch/i;
+
   function startTravel() {
     if (_traveling) return;
+    Scene.setTime('day');
     // Never set off without a destination (would walk forever).
     if (!LANDMARKS.find(l => l.name === G.targetLandmarkName)) {
       const idx = LANDMARKS.findIndex(l => l.name === G.location);
@@ -240,6 +244,14 @@ const Game = (() => {
     if (grave) {
       stopTravel();
       return showGrave(grave);
+    }
+
+    // A companion's own moment on the road
+    const sEv = storyTick();
+    if (sEv) {
+      stopTravel();
+      if (sEv.decision) return showRouteDecision(sEv.decision);
+      return applyOneShot(sEv);
     }
 
     // Gollum, once he's found you
@@ -314,6 +326,7 @@ const Game = (() => {
     }));
     _currentChoices = choices;
     _decisionActive = true;
+    Scene.setTime(NIGHT.test(dec.title + ' ' + dec.body) ? 'night' : 'dusk');
     UI.showDecision(dec.title, dec.body, choices);
   }
 
@@ -326,6 +339,7 @@ const Game = (() => {
     if (partyHealthTotal() < h0) G.lastHarm = { title, day: G.day };
     changeMorale(ev.bad ? -4 : 3);
     Sound.play(ev.bad ? 'bad' : 'good');
+    Scene.setTime(NIGHT.test(title + ' ' + (text || '')) ? 'night' : 'dusk');
     UI.log(title, ev.bad ? 'bad' : 'good');
     if (text) UI.log(text, '');
     if (o.after) UI.log('→ ' + o.after, 'dim');
@@ -348,6 +362,7 @@ const Game = (() => {
     settleDays();
     checkDeaths();
     if (deathGate()) return;
+    if (!_traveling && Scene.time() !== 'night') Scene.setTime('dusk');   // night lasts until you set off
     UI.setContinueLabel('Continue');
     UI.setContinueEnabled(true);
     UI.setTimeOutEnabled(true);
@@ -487,7 +502,8 @@ const Game = (() => {
         (lm.town ? ' · <strong>shop and trade here</strong>' : '') + '</p>' +
       (graves.length ? '<div class="arrive-graves">' + graves.slice(-3).map(Graves.tombstone).join('') + '</div>' : ''),
       '<button class="btn" id="arrive-ok">Look around →</button>', true);
-    Scene.still(document.getElementById('arrive-canvas'), Scene.paletteFor(lm.name));
+    const pic = document.getElementById('arrive-canvas');
+    if (!Landmarks.paint(pic, lm.name)) Scene.still(pic, Scene.paletteFor(lm.name));
     document.getElementById('arrive-ok').onclick = () => { UI.closeModal(); then(); };
   }
 
@@ -765,6 +781,7 @@ const Game = (() => {
   }
 
   function showTrailMenu() {
+    Scene.setTime('night');
     const choices = [
       { label: 'Resume travel',  note: 'Continue on the trail', _handler: () => { UI.hideDecision(); _decisionActive = false; promptContinue(); } },
       { label: 'Pour a round',   note: canPourRound() ? '−' + ROUND_COST + '% brew · heal & lift morale' : (G.beer < ROUND_COST ? 'The keg is dry' : 'Already poured today'),
@@ -1120,6 +1137,7 @@ const Game = (() => {
   }
 
   function restDay() {
+    Scene.setTime('night');
     G.day += 1;
     settleDays();
     healAll(10);
@@ -1169,7 +1187,6 @@ const Game = (() => {
     if (_decisionActive) { UI.log('Finish the current decision first.', 'dim'); return; }
     const key = Scene.currentKey();
     if (G.pathFlags.inMordor || key === 'mordor') { UI.log('Nothing lives here that you would want to eat.', 'dim'); return promptContinue(); }
-    if (key === 'dark') { UI.log('Nothing to hunt down here but trouble.', 'dim'); return promptContinue(); }
     if (atTown()) { UI.log('No hunting in town. Try the store.', 'dim'); return promptContinue(); }
     if (G.pathFlags._lastHuntDay === G.day) { UI.log('Already hunted today. Try again tomorrow.', 'dim'); return promptContinue(); }
     if (G.supplies.arrows <= 0) { UI.log('No arrows left. Buy more in a town.', 'bad'); return promptContinue(); }
@@ -1263,6 +1280,7 @@ const Game = (() => {
       (intro ? '<p>' + intro + '</p>' : '') +
       (pm > 1.05 ? '<p class="hint">Prices here are about ' + Math.round(pm * 100) + '% of Shire prices' + (hasLiving('maltster') ? ' (the Maltster haggled them down)' : '') + '.</p>' : '') +
       (missing.length ? '<p class="hint">Not sold here: ' + missing.join(', ') + '.</p>' : '') +
+      (missed('maltster') && pm > 1.05 ? '<p class="hint">' + esc(missed('maltster')) + ' would have haggled these down.</p>' : '') +
       (err ? '<p class="err">' + err + '</p>' : '') +
       '<div class="shop">' + rows + '</div>' +
       '<div class="shop-total">Total: <strong>' + total + '</strong> coin · Have: <strong>' + G.supplies.coin + '</strong></div>' +
@@ -1392,7 +1410,8 @@ const Game = (() => {
       '<canvas id="arrive-canvas" class="arrive-canvas" width="320" height="110"></canvas>' +
       '<p>The fire roars below. Legend says a brew carried all the way here becomes the finest ever made. The ' + esc(G.brew.name) + ' sloshes in its keg.</p>' +
       options, '', true);
-    Scene.still(document.getElementById('arrive-canvas'), 'mordor');
+    const pic = document.getElementById('arrive-canvas');
+    if (!Landmarks.paint(pic, 'Mount Doom')) Scene.still(pic, 'mordor');
   }
 
   // Work out exactly what happens, and the ending's share of the score.
@@ -1440,6 +1459,7 @@ const Game = (() => {
       parts: { 'What you kept': 0 },
       text: 'You turn your back on the fire — and the sky screams. Black wings over the mountain: the Nazgûl had been watching you all along. A fell beast\'s claws close on the keg and tear it from your arms. Far off, in the Dark Tower, someone is going to have a very good evening. You walk home with nothing.' };
     const finest = Math.round(f.vol * f.q / 100 * 0.7);
+    if (f.bitter) G.companions.forEach(c => { if (c.health > 0) c._leftYou = true; });
     if (f.bitter) return { key: 'alone', title: 'The Finest Brew, Alone', ach: ['alone', 'Kept it — and lost the fellowship'],
       parts: { 'The finest brew': finest }, alone: true,
       text: 'You turn your back on the fire, and the fellowship turns its back on you. They walk home without you. The legend was true: the ' + brew + ' wins every prize in the Shire, and brewers come from Bree to beg the recipe. You drink it alone.' };
@@ -1499,6 +1519,7 @@ const Game = (() => {
         Graves.tombstone(g) +
         '<p>You did not reach Mount Doom. Mile ' + G.miles + ' of ' + TOTAL_MILES + ', day ' + G.day + '.</p>' +
         '<p>Your epitaph:</p><input id="epitaph" type="text" maxlength="60" placeholder="Should have stayed home">' +
+        epilogueHtml(false) +
         tastingCard() +
         '</div>';
       footer = '<button class="btn" onclick="Game.carveAndRestart()">Carve it &amp; play again</button>';
@@ -1517,6 +1538,7 @@ const Game = (() => {
       title = e.title;
       body = '<div class="end-win">' +
         '<p class="end-story">' + e.text + '</p>' +
+        epilogueHtml(true) +
         '<div class="end-grade">' + grade + '</div>' +
         '<p>Reached Mount Doom on day ' + G.day + ' (' + gameDate() + ').</p>' +
         tastingCard() +

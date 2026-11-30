@@ -101,6 +101,10 @@ function brewDecayDay(travelling) {
   if (travelling && G.pace === 'strenuous') loss += 0.12;
   if ((w === 'cold' || w === 'snow') && G.brew && G.brew.style === 'Wheat') loss = 0;
   if (hasLiving('cellarman_c')) loss *= 0.6;   // the Cellarman keeps it cool and steady
+  else if (w === 'heat' && typeof missed === 'function' && missed('cellarman_c') && !G.pathFlags._missCellar) {
+    G.pathFlags._missCellar = true;
+    news('Without ' + missed('cellarman_c') + ', nobody remembers to keep the keg in the shade. You can taste it.', 'dim');
+  }
   G.brewQ = clamp(G.brewQ - loss, 0, 100);
 }
 

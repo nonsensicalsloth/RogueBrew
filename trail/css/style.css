@@ -755,3 +755,10 @@ body {
 .end-option ul { margin: 2px 0 0 0; padding-left: 18px; font-size: 11px; }
 .end-option li.good { color: var(--green); }
 .end-option li.bad { color: var(--red); font-weight: bold; }
+
+/* Epilogue */
+.epilogue { text-align: left; margin: 10px 0; padding: 8px 12px; background: var(--parch2); border-left: 3px solid var(--frame); }
+.epilogue-head { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+.epilogue ul { margin: 0; padding-left: 16px; font-size: 12px; }
+.epilogue li { margin: 3px 0; }
+.epilogue li.lost { color: var(--ink2); font-style: italic; }

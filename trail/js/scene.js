@@ -157,16 +157,28 @@ const Scene = (() => {
     const t = o.t || 0;
     ctx.imageSmoothingEnabled = false;
 
+    // Time of day: 'day' on the move, 'dusk' when you stop, 'night' in camp
+    const tod = o.key === 'dark' ? 'day' : (o.tod || 'day');
+    const sky = tod === 'night' ? (o.key === 'mordor' ? ['#0a0302', '#2a0a04'] : ['#04071a', '#1a2244'])
+              : tod === 'dusk'  ? (o.key === 'mordor' ? ['#1a0604', '#6a2008'] : ['#2a2a5a', '#e0844a'])
+              : p.sky;
     const sg = ctx.createLinearGradient(0, 0, 0, H * 0.7);
-    sg.addColorStop(0, p.sky[0]); sg.addColorStop(1, p.sky[1]);
+    sg.addColorStop(0, sky[0]); sg.addColorStop(1, sky[1]);
     ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    if (tod === 'night' && o.key !== 'mordor') {        // stars
+      ctx.fillStyle = 'rgba(230,230,255,0.85)';
+      for (let i = 0; i < 40; i++) ctx.fillRect(Math.round(hash(i * 3) * W), Math.round(hash(i * 7) * H * 0.5), 1, 1);
+    }
 
     // sun / moon / eye
     if (o.key === 'mordor') {
       ctx.fillStyle = 'rgba(255,80,0,0.85)'; ctx.beginPath(); ctx.ellipse(W * 0.82, H * 0.18, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#000'; ctx.fillRect(Math.round(W * 0.82) - 1, Math.round(H * 0.18) - 2, 2, 4);
     } else if (o.key !== 'dark') {
-      ctx.fillStyle = 'rgba(255,240,180,0.95)'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 6, 0, Math.PI * 2); ctx.fill();
+      if (tod === 'night') { ctx.fillStyle = 'rgba(235,235,215,0.95)'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.18, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sky[0]; ctx.beginPath(); ctx.arc(W * 0.8 + 2, H * 0.18 - 1, 4, 0, Math.PI * 2); ctx.fill(); }      // crescent moon
+      else if (tod === 'dusk') { ctx.fillStyle = 'rgba(255,170,90,0.95)'; ctx.beginPath(); ctx.arc(W * 0.85, H * 0.5, 7, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.fillStyle = 'rgba(255,240,180,0.95)'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.2, 6, 0, Math.PI * 2); ctx.fill(); }
     }
 
     const gy = Math.round(H * 0.82);  // feet line
@@ -203,6 +215,21 @@ const Scene = (() => {
     if (o.ponies > 0 || o.keg) pony(ctx, cx, gy, ph, walking, o.keg);
     const n = Math.min(o.party || 0, 6);
     for (let i = 0; i < n; i++) hobbit(ctx, cx - 18 - i * 8, gy, ph + i * 1.7, CLOAKS[i % CLOAKS.length], walking);
+
+    // Evening and night: darken the land, then light the campfire
+    if (tod !== 'day') {
+      ctx.fillStyle = tod === 'night' ? 'rgba(6,8,30,0.55)' : 'rgba(40,20,40,0.28)';
+      ctx.fillRect(0, Math.round(H * 0.45), W, H);
+      if (!walking && o.fire) {
+        const fx = cx - 18 - n * 8 - 8, fl = Math.sin(t * 20) * 1.5;
+        const fg = ctx.createRadialGradient(fx, gy - 4, 2, fx, gy - 4, tod === 'night' ? 60 : 40);
+        fg.addColorStop(0, 'rgba(255,170,70,0.55)'); fg.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = fg; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#5a3a1a'; ctx.fillRect(fx - 4, gy - 1, 8, 2);                  // logs
+        ctx.fillStyle = '#ff8a20'; ctx.beginPath(); ctx.moveTo(fx - 3, gy - 1); ctx.lineTo(fx, gy - 9 - fl); ctx.lineTo(fx + 3, gy - 1); ctx.fill();
+        ctx.fillStyle = '#ffd060'; ctx.beginPath(); ctx.moveTo(fx - 1.5, gy - 1); ctx.lineTo(fx, gy - 5 + fl); ctx.lineTo(fx + 1.5, gy - 1); ctx.fill();
+      }
+    }
 
     // torchlight underground
     if (o.key === 'dark') {
@@ -285,14 +312,21 @@ const Scene = (() => {
       season: typeof seasonOf === 'function' ? seasonOf(currentMonth()) : 'autumn',
       ponies: G.supplies.ponies,
       keg: G.beer > 0,
+      tod: moving ? 'day' : timeOfDay,
+      fire: !G.coldCamp,
     };
   }
+
+  // The game sets this: 'dusk' when the party stops, 'night' in camp.
+  let timeOfDay = 'day';
+  function setTime(tod) { timeOfDay = tod; dirty = true; }
+  function time() { return timeOfDay; }
 
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
     if (moving) { t += dt; dirty = true; }
-    else if (G.weather && /rain|storm|snow/.test(G.weather.type)) { t += dt * 0.25; dirty = true; }
+    else if ((G.weather && /rain|storm|snow/.test(G.weather.type)) || timeOfDay !== 'day') { t += dt * 0.25; dirty = true; }   // falling weather, flickering campfire
     if (dirty && ctx) { paint(ctx, canvas.width, canvas.height, stateOpts(currentKey())); dirty = false; }
     requestAnimationFrame(frame);
   }
@@ -325,8 +359,8 @@ const Scene = (() => {
   // Paint a still picture into any canvas (landmark cards).
   function still(c, key) {
     const cx = c.getContext('2d');
-    paint(cx, c.width, c.height, Object.assign(stateOpts(key), { walking: false, t: 3 }));
+    paint(cx, c.width, c.height, Object.assign(stateOpts(key), { walking: false, t: 3, tod: 'day' }));
   }
 
-  return { init, setMoving, refresh, still, paletteFor, currentKey, backdrop, weatherFx };
+  return { init, setMoving, refresh, still, paletteFor, currentKey, backdrop, weatherFx, setTime, time, palette: (key, season) => seasonal(PAL[key] || PAL.shire, key, season), PAL };
 })();
