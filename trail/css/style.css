@@ -636,3 +636,91 @@ body {
   #center { border-right: none; }
   #conditions { border-top: 3px double var(--frame); }
 }
+
+/* ═══════════════════════════════════════════ OVERHAUL ADDITIONS */
+.modal-footer { flex-wrap: wrap; gap: 8px; }
+.btn[disabled], .btn-sec[disabled] { opacity: 0.45; cursor: not-allowed; }
+.hint { font-size: 11px; color: var(--dim); font-style: italic; margin: -4px 0 10px; }
+.form-row label small { display: block; text-transform: none; font-size: 9px; color: var(--ink2); letter-spacing: 0; }
+.splash-graves { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.cond-btn.small { padding: 4px 8px; font-size: 10px; }
+
+/* Fellowship panel */
+.cond-party { display: flex; flex-direction: column; gap: 3px; }
+.pm { display: grid; grid-template-columns: 1fr 44px; grid-template-rows: auto auto; column-gap: 6px; font-size: 11px; align-items: center; }
+.pm-name { font-family: var(--serif); font-weight: bold; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-bar { height: 6px; background: var(--parch2); border: 1px solid var(--parch3); }
+.pm-bar i { display: block; height: 100%; background: var(--green); }
+.pm.warn .pm-bar i { background: #a06818; }
+.pm.crit .pm-bar i { background: var(--red); }
+.pm.dead .pm-name { color: var(--dim); text-decoration: line-through; }
+.pm-tag { grid-column: 1 / 3; font-size: 9px; font-family: var(--mono); color: var(--dim); }
+.pm-tag.ill { color: var(--red); }
+
+/* Arrival card / scenes */
+.arrive-canvas, #hunt-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--frame2); margin-bottom: 10px; }
+#hunt-canvas { cursor: crosshair; touch-action: none; }
+.arrive-blurb { font-size: 14px; color: var(--ink); }
+.arrive-meta { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.arrive-graves { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.arrive-graves .tomb { flex: 1 1 140px; }
+.hunt-help { font-size: 11px; color: var(--dim); }
+
+/* Tombstones */
+.tomb { margin: 8px auto; max-width: 260px; text-align: center; background: #9a9688; color: #2a2620;
+  border: 3px solid #5a5648; border-radius: 60px 60px 4px 4px; padding: 18px 12px 12px; font-family: var(--serif); white-space: normal; }
+.tomb-rip { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 2px; }
+.tomb-name { font-size: 18px; font-weight: bold; margin: 4px 0; }
+.tomb-ep { font-style: italic; font-size: 13px; margin: 6px 0; }
+.tomb-cause { font-family: var(--mono); font-size: 9px; }
+.death input, .end-fail input { width: 100%; padding: 6px 10px; background: var(--parch2); border: 2px solid var(--frame); font-family: var(--serif); margin: 4px 0 6px; }
+
+/* River crossing */
+.river-panel { border: 2px solid var(--frame2); margin-bottom: 8px; background: #cfe4ee; white-space: normal; }
+.river-panel svg { display: block; width: 100%; height: 90px; }
+.river-stats { font-family: var(--mono); font-size: 10px; padding: 4px 8px; background: var(--parch2); color: var(--ink2); }
+
+/* Map */
+.map-container { position: relative; width: 100%; overflow: auto; max-height: 65vh; border: 2px solid #2b1810; border-radius: 4px; background: #d5c4a1; line-height: 0; }
+.map-inner { position: relative; }
+.map-inner img { width: 100%; max-width: none; display: block; border: none; margin: 0; }
+.map-inner svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Status: keg */
+.brew-card { background: var(--parch2); border: 1px solid var(--parch3); padding: 10px; }
+.brew-name { font-weight: bold; font-size: 15px; color: var(--ink); }
+.brew-name small { font-weight: normal; font-size: 11px; color: var(--dim); }
+.brew-bars > div { display: grid; grid-template-columns: 60px 1fr 80px; gap: 6px; align-items: center; font-size: 11px; margin: 4px 0; }
+.brew-bars .bar { height: 8px; background: var(--parch); border: 1px solid var(--parch3); }
+.brew-bars .bar i { display: block; height: 100%; }
+.notes { font-size: 11px; margin-top: 6px; }
+.party-list em { font-size: 10px; color: var(--dim); }
+.party-list em.ill { color: var(--red); }
+.shop-sell { margin-top: 10px; font-size: 11px; }
+.shop-label small { color: var(--dim); font-size: 9px; }
+
+/* Ending */
+.end-story { font-size: 14px; color: var(--ink); text-align: left; line-height: 1.6; }
+.tasting { background: #f5ecd0; border: 2px dashed var(--frame); padding: 12px; margin: 12px 0; text-align: left; font-size: 12px; }
+.tasting-head { font-family: var(--mono); font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); }
+.tasting-name { font-size: 18px; font-weight: bold; color: var(--ink); }
+.tasting-style { font-style: italic; color: var(--dim); margin-bottom: 6px; }
+.tasting-row { margin: 3px 0; }
+.tasting-notes { margin: 6px 0; font-style: italic; }
+.score-table { margin: 10px auto; font-family: var(--mono); font-size: 12px; border-collapse: collapse; min-width: 240px; }
+.score-table td { padding: 2px 10px; border-bottom: 1px dotted var(--parch3); }
+.score-table td:last-child { text-align: right; }
+.score-table tr.sub td { font-weight: bold; }
+.score-table tr.total td { font-weight: bold; font-size: 15px; color: var(--gold); border-bottom: none; }
+.achs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.achs span { font-size: 10px; font-family: var(--mono); background: var(--parch2); border: 1px solid var(--parch3); padding: 2px 6px; }
+.hunt-hud { font-family: var(--mono); font-size: 12px; background: var(--frame2); color: var(--parch); padding: 4px 8px; white-space: pre; }
+.arrive-canvas, #hunt-canvas { margin-top: 0; }
+
+/* Phones: the log/decision area is absolutely positioned, so give it real height */
+@media (max-width: 680px) {
+  #content { min-height: 42vh; }
+  .brew-bars > div { grid-template-columns: 54px 1fr 70px; }
+  .form-row { flex-wrap: wrap; }
+  .form-row label { width: 100%; }
+}

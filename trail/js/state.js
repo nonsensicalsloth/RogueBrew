@@ -7,8 +7,12 @@ const G = {
   brew: null,
 
   // resources
-  supplies: { food: 600, coin: 200, parts: 3, ponies: 4, athelas: 2 },
-  beer: 100,
+  supplies: { food: 600, coin: 200, parts: 3, ponies: 4, athelas: 2, arrows: 30 },
+  beer: 100,                   // keg VOLUME, 0–100 %
+  brewQ: 100,                  // keg QUALITY, 0–100 (spoils with heat, jostling, time)
+  roundsPoured: 0,
+  lastRoundDay: -1,
+  morale: 70,                  // 0–100 — low morale slows the party and invites sickness
   brewSharedWith: [],          // names of allies you poured for (for end screen)
 
   // travel
@@ -39,6 +43,18 @@ const G = {
 
   // environment
   weather: null,
+
+  // map
+  trail: [],                 // legs actually walked (see map.js)
+  visited: [{ name: 'The Shire', pos: [325, 917] }],
+
+  // calendar
+  startMonth: 8,             // 0-indexed; September by default
+
+  // misc
+  causes: {},                // name -> cause of death
+  lastHarm: null,            // { title, day } — most recent bad event (for causes of death)
+  speed: 'normal',
 
   // meta
   tastingNotes: [],
@@ -149,7 +165,7 @@ const RIVERS = {
 const TOTAL_MILES = 2900;
 
 // Calendar
-const START_MONTH = 8, START_DAY = 23, START_YEAR = 3018; // 23 September 3018
+const START_DAY = 23, START_YEAR = 3018; // start month lives in G.startMonth (default September)
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const MONTH_DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
 
@@ -163,4 +179,33 @@ const ILLNESSES = [
   { id: 'trench_foot', label: 'Trench Foot',    dmg: 2 },
   { id: 'sleepless',   label: 'Sleepless',      dmg: 1 },
   { id: 'frostbite',   label: 'Frostbite',      dmg: 3 },
+];
+
+// ═══════════════════════════════════════════ BREW STYLES
+// Each style travels differently. The numbers multiply the baseline.
+//   spoil — how fast quality falls each day
+//   heat  — extra sensitivity to hot weather
+//   heal  — how much a round restores the party
+//   trade — what a jug fetches from traders
+const STYLES = {
+  'Pale Ale': { spoil: 1.0, heat: 1.0, heal: 1.0, trade: 1.0, desc: 'All-rounder. No strengths, no weaknesses.' },
+  'Stout':    { spoil: 0.45,heat: 0.8, heal: 1.0, trade: 0.9, desc: 'Dark and sturdy. Barely spoils on the road.' },
+  'Lager':    { spoil: 0.9, heat: 1.0, heal: 1.5, trade: 1.0, desc: 'Crisp and restoring. A round heals the most.' },
+  'Wheat':    { spoil: 1.2, heat: 2.0, heal: 1.1, trade: 1.1, desc: 'Light and cloudy, but suffers badly in heat. Cold keeps it perfect.' },
+  'Porter':   { spoil: 0.8, heat: 0.9, heal: 1.3, trade: 1.0, desc: 'Sturdy and warming. A good road beer.' },
+  'IPA':      { spoil: 1.0, heat: 1.2, heal: 0.8, trade: 1.5, desc: 'Prized by traders — fetches the best price. Bitter, so rounds heal less.' },
+};
+
+// Shop prices rise the further you get from the Shire (as on the Oregon Trail).
+const TOWN_PRICES = {
+  'The Shire': 1.0, 'Bree': 1.25, 'Rivendell': 1.4, 'Lothlórien': 1.6, 'Edoras': 1.9, 'Minas Tirith': 2.3,
+};
+
+// Departure months offered at setup (0-indexed).
+const DEPART_MONTHS = [
+  { mo: 2, label: 'March',     note: 'Spring rains. Mountains still snowbound early.' },
+  { mo: 4, label: 'May',       note: 'Mild roads. Summer heat later — hard on wheat beers.' },
+  { mo: 6, label: 'July',      note: 'Hot start. You may reach Mordor before winter.' },
+  { mo: 8, label: 'September', note: 'As Frodo did. Winter catches you in the mountains.' },
+  { mo: 10,label: 'November',  note: 'Bitter. Snow early and often. For the brave.' },
 ];

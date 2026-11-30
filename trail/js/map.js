@@ -6,9 +6,8 @@ const MAP_W = 5517;
 const MAP_H = 4384;
 
 // ── PATH DEFINITIONS ────────────────────────────────────────────────
-// Each path segment is: { from, to, points: [[x,y],...], route? }
-// 'route' is optional — if set, this segment only shows if G.pathFlags.route matches
-// or if specific flags match.
+// Raw polylines on the map image. Which ones you walked is decided by
+// resolveLegPoints() below and recorded in G.trail.
 
 const MAP_PATHS = {
   // === MAIN ROAD: SHIRE → BRANDYWINE ===
@@ -245,214 +244,230 @@ const MAP_LANDMARK_PX = {
   'Mount Doom':         [3808, 3123],
 };
 
-// ── DETERMINE WHICH SEGMENTS TO DRAW ────────────────────────────────
-// Only draws segments that were ACTUALLY traveled based on game state.
-// Uses pathFlags and arrivalPoints to determine which fork was taken.
-function getVisibleSegments() {
-  const segs = [];
+// Alternate pixel positions for landmarks that have more than one
+// arrival point (used to decide whether the trail already reaches them).
+const MAP_LANDMARK_ALT_PX = {
+  'Brandywine River': [[589, 851], [591, 969]],
+  'Hoarwell River':   [[1696, 813], [1750, 653]],
+};
 
-  for (const [key, seg] of Object.entries(MAP_PATHS)) {
-    // --- ROUTE GATE: skip segments for routes the player didn't take ---
-    if (seg.route && G.pathFlags.route !== seg.route) continue;
+// ── TRAIL RECORDING ─────────────────────────────────────────────────
+// The map no longer guesses where you've been from flags. Every leg is
+// recorded into G.trail the moment you set out on it, and each landmark
+// you actually reach is pushed onto G.visited. The map just draws those.
+//
+//   G.trail   = [{ base, prefix, fromMile, toMile, to, done }]
+//   G.visited = [{ name, pos }]
 
-    // --- DETOUR GATE: Barrow Downs only if visited ---
-    if (seg.style === 'detour') {
-      if (!G.pathFlags._sentToBarrowDowns) continue;
-    }
-
-    // --- ARRIVAL POINT GATE: Shire paths ---
-    if (seg.arrivalPoint === 'bridge' && seg.from === 'The Shire') {
-      // Only show bridge path if player took the East Road
-      if (G.arrivalPoint === 'ferry_landing' || G.pathFlags.brandywineCrossingPoint === 'ferry' || G.pathFlags.brandywineCrossingPoint === 'ford') continue;
-      // If we haven't arrived at Brandywine yet, check which Shire route we're on
-      if (G.miles < 80 && G.currentRoute && G.currentRoute.label && /cross-country|Cross-country/i.test(G.currentRoute.label)) continue;
-    }
-    if (seg.arrivalPoint === 'ferry_landing' && seg.from === 'The Shire') {
-      if (G.arrivalPoint === 'bridge' || G.pathFlags.brandywineCrossingPoint === 'bridge') continue;
-      if (G.miles < 80 && G.currentRoute && G.currentRoute.label && /East Road/i.test(G.currentRoute.label)) continue;
-    }
-
-    // --- ARRIVAL POINT GATE: Weathertop → Hoarwell paths ---
-    if (seg.arrivalPoint === 'last_bridge') {
-      if (G.pathFlags.hoarwellCrossingPoint === 'ford' || G.arrivalPoint === 'upstream') continue;
-    }
-    if (seg.arrivalPoint === 'upstream') {
-      if (G.pathFlags.hoarwellCrossingPoint === 'bridge' || G.arrivalPoint === 'last_bridge') continue;
-    }
-
-    // --- PATH FLAG GATE: Brandywine→Bree and Bree→Weathertop splits ---
-    if (seg.pathFlag) {
-      // Only show if the matching flag is set (set by route apply)
-      if (!G.pathFlags[seg.pathFlag]) continue;
-    }
-
-    // --- HOARWELL convergence: two entry paths to Trollshaws ---
-    if (key === 'hoarwell_bridge_to_trollshaws') {
-      if (G.pathFlags.hoarwellCrossingPoint === 'ford' || G.arrivalPoint === 'upstream') continue;
-    }
-    if (key === 'hoarwell_upstream_to_trollshaws') {
-      if (G.pathFlags.hoarwellCrossingPoint !== 'ford' && G.arrivalPoint !== 'upstream') continue;
-    }
-
-    // --- Determine segment status based on miles ---
-    const fromLm = LANDMARKS.find(l => l.name === seg.from);
-    const toLm = LANDMARKS.find(l => l.name === seg.to);
-    if (!fromLm || !toLm) continue;
-
-    const fromMile = fromLm.miles;
-    const toMile = toLm.miles;
-
-    if (G.miles >= toMile) {
-      // Fully traveled — draw solid
-      segs.push({ points: seg.points, status: 'traveled' });
-    } else if (G.miles > fromMile && G.miles < toMile) {
-      // Currently traveling — draw solid up to dot, NO dashed future line
-      // (only show partial progress, not the path ahead)
-      const progress = (G.miles - fromMile) / (toMile - fromMile);
-      segs.push({ points: seg.points, status: 'active', progress });
-    }
-    // At exactly fromMile (standing at a landmark/decision): don't draw this segment at all.
-    // The player hasn't started traveling yet.
-  }
-
-  return segs;
+function _pts(key, a, b) {
+  const p = MAP_PATHS[key].points;
+  return p.slice(a == null ? 0 : a, b == null ? p.length : b + 1);
 }
 
-// ── INTERPOLATE POSITION ALONG A POLYLINE ───────────────────────────
-function interpolatePolyline(points, t) {
-  if (t <= 0) return points[0];
-  if (t >= 1) return points[points.length - 1];
+function _dist(a, b) { const dx = a[0] - b[0], dy = a[1] - b[1]; return Math.sqrt(dx * dx + dy * dy); }
 
-  // Compute total length
-  let totalLen = 0;
-  const segLens = [];
-  for (let i = 1; i < points.length; i++) {
-    const dx = points[i][0] - points[i-1][0];
-    const dy = points[i][1] - points[i-1][1];
-    const len = Math.sqrt(dx*dx + dy*dy);
-    segLens.push(len);
-    totalLen += len;
-  }
-
-  let targetLen = t * totalLen;
-  for (let i = 0; i < segLens.length; i++) {
-    if (targetLen <= segLens[i]) {
-      const segT = targetLen / segLens[i];
-      return [
-        points[i][0] + (points[i+1][0] - points[i][0]) * segT,
-        points[i][1] + (points[i+1][1] - points[i][1]) * segT,
-      ];
+// Points for one leg, by where you are leaving from and where you're headed.
+function resolveLegPoints(from, to, route) {
+  const F = G.pathFlags;
+  const ap = route ? route.arrivalPoint : null;
+  switch (from + '>' + to) {
+    case 'The Shire>Brandywine River':     return { key: ap === 'ferry_landing' ? 'shire_xc' : 'shire_road' };
+    case 'Brandywine River>Bree':          return { key: F._forestToBree ? 'old_forest' : 'bwy_road' };
+    case 'Bree>Weathertop':                return { key: F._marshToWT ? 'midgewater' : 'bree_east_road' };
+    case 'Weathertop>Hoarwell River':      return { key: ap === 'upstream' ? 'wt_wild' : 'wt_road' };
+    case 'Hoarwell River>Ford of Bruinen': {
+      const first = F.hoarwellCrossingPoint === 'ford' ? 'hoarwell_upstream_to_trollshaws' : 'hoarwell_bridge_to_trollshaws';
+      return { points: _pts(first).concat(_pts('trollshaws_to_rivendell', 1, 2)) };
     }
-    targetLen -= segLens[i];
+    case 'Ford of Bruinen>Rivendell':      return { points: _pts('trollshaws_to_rivendell', 2) };
+    case 'Rivendell>Redhorn Gate':         return { key: 'riv_to_redhorn' };
+    case 'Redhorn Gate>Caradhras Pass':    return { points: _pts('redhorn_to_lorien', 0, 1) };
+    case 'Caradhras Pass>Lothlórien':      return { points: _pts('redhorn_to_lorien', 1) };
+    case 'Rivendell>West-gate of Moria':   return { key: 'riv_to_moria' };
+    case 'West-gate of Moria>Khazad-dûm':  return { points: _pts('moria_to_lorien', 0, 1) };
+    case 'West-gate of Moria>Lothlórien':  return { key: 'moria_to_lorien' };
+    case 'Khazad-dûm>Lothlórien':          return { points: _pts('moria_to_lorien', 1) };
+    case 'Rivendell>Glanduin':             return { key: 'riv_to_glanduin' };
+    case 'Glanduin>Fords of Isen':         return { key: 'glanduin_to_isen' };
+    case 'Fords of Isen>Edoras':           return { key: 'isen_to_edoras' };
+    case 'Lothlórien>Argonath':            return { key: 'lorien_to_argonath' };
+    case 'Argonath>Entwash':               return { points: _pts('argonath_to_edoras', 0, 2) };
+    case 'Argonath>Edoras':                return { key: 'argonath_to_edoras' };
+    case 'Entwash>Edoras':                 return { points: _pts('argonath_to_edoras', 2) };
+    case 'Lothlórien>Fangorn':             return { key: 'lorien_to_fangorn' };
+    case 'Fangorn>Edoras':                 return { key: 'fangorn_to_edoras' };
+    case 'Edoras>Minas Tirith':            return { key: 'edoras_to_mt' };
+    case 'Minas Tirith>Dead Marshes':      return { key: 'mt_to_deadmarshes' };
+    case 'Dead Marshes>Black Gate':        return { key: 'deadmarshes_to_gate' };
+    case 'Black Gate>Plateau of Gorgoroth':return { points: _pts('gate_to_doom', 0, 1) };
+    case 'Black Gate>Mount Doom':          return { key: 'gate_to_doom' };
+    case 'Minas Tirith>Minas Morgul':      return { key: 'mt_to_morgul' };
+    case 'Minas Morgul>Cirith Ungol':      return { key: 'morgul_to_ungol' };
+    case 'Cirith Ungol>Mount Doom':        return { key: 'ungol_to_doom' };
+    case 'Minas Tirith>Crossings of Poros':return { key: 'mt_to_poros' };
+    case 'Crossings of Poros>Nargil Pass': return { key: 'poros_to_nargil' };
+    case 'Nargil Pass>Nurn':               return { key: 'nargil_to_nurn' };
+    case 'Crossings of Poros>Nurn':        return { points: _pts('poros_to_nargil').concat(_pts('nargil_to_nurn', 1)) };
+    case 'Nurn>Plateau of Gorgoroth':      return { points: [[4110,3699],[3966,3524],[3683,3142]] };
+    case 'Nurn>Mount Doom':                return { key: 'nurn_to_doom' };
+    case 'Plateau of Gorgoroth>Mount Doom':return { points: [[3683,3142],[3808,3123]] };
   }
-  return points[points.length - 1];
+  // Unknown pairing: straight line to the destination.
+  const end = MAP_LANDMARK_PX[to];
+  return { points: end ? [trailEnd(), end] : [trailEnd()], fallback: true };
+}
+
+function trailEnd() {
+  for (let i = G.trail.length - 1; i >= 0; i--) {
+    const p = legPoints(G.trail[i]);
+    if (p.length) return p[p.length - 1];
+  }
+  return MAP_LANDMARK_PX['The Shire'];
+}
+
+// Full points of a recorded leg (prefix connector + base path).
+function legPoints(leg) {
+  let base;
+  if (leg.key === 'old_forest' && G.pathFlags._sentToBarrowDowns) {
+    // Lost in the Old Forest, wandered through the Barrow-downs and out again.
+    const f = MAP_PATHS.old_forest.points, b = MAP_PATHS.barrow_downs.points;
+    base = f.slice(0, 4).concat(b.slice(1, 3), f.slice(4));
+  } else if (leg.key) {
+    base = MAP_PATHS[leg.key].points;
+  } else {
+    base = leg.points || [];
+  }
+  return (leg.prefix || []).concat(base);
+}
+
+// Called from setRoute() whenever the party sets off on a real leg.
+function mapRecordLeg(route) {
+  if (!route || !route.to) return;
+  if (!G.trail) G.trail = [];
+  const target = LANDMARKS.find(l => l.name === route.to);
+  if (!target) return;
+  const active = G.trail.length && !G.trail[G.trail.length - 1].done ? G.trail[G.trail.length - 1] : null;
+  // Re-selecting the same leg (e.g. after the Isen ambush) — keep the original.
+  if (active && active.to === route.to) return;
+  if (active) G.trail.pop(); // abandoned leg that never got anywhere
+
+  const from = G.location;
+  const r = resolveLegPoints(from, route.to, route);
+  const start = trailEnd();
+  const first = r.key ? MAP_PATHS[r.key].points[0] : r.points[0];
+  const prefix = first && _dist(start, first) > 4 ? [start] : [];
+  G.trail.push({
+    key: r.key || null, points: r.points || null, prefix, fallback: !!r.fallback,
+    fromMile: G.miles, toMile: target.miles, from, to: route.to, done: false,
+  });
+}
+
+// Called on arriving at a landmark.
+function mapArrive(name) {
+  if (!G.trail) G.trail = [];
+  if (!G.visited) G.visited = [];
+  const last = G.trail[G.trail.length - 1];
+  if (last && !last.done) {
+    last.done = true;
+  } else {
+    // Arrived without a recorded leg (forced moves, e.g. fleeing across the
+    // Bruinen). Draw the leg from the last place we stood.
+    const prev = G.visited.length ? G.visited[G.visited.length - 1].name : 'The Shire';
+    const alts = MAP_LANDMARK_ALT_PX[name] || [MAP_LANDMARK_PX[name]];
+    const end = trailEnd();
+    if (alts[0] && !alts.some(p => _dist(p, end) < 40)) {
+      const r = resolveLegPoints(prev, name, null);
+      const first = r.key ? MAP_PATHS[r.key].points[0] : r.points[0];
+      G.trail.push({ key: r.key || null, points: r.points || null,
+        prefix: first && _dist(end, first) > 4 ? [end] : [],
+        fromMile: G.miles, toMile: G.miles, from: prev, to: name, done: true });
+    }
+  }
+  if (!G.visited.find(v => v.name === name)) G.visited.push({ name, pos: trailEnd() });
+}
+
+// ── POLYLINE HELPERS ────────────────────────────────────────────────
+function polylineLength(points) {
+  let L = 0;
+  for (let i = 1; i < points.length; i++) L += _dist(points[i], points[i - 1]);
+  return L;
+}
+
+// Returns the polyline cut at fraction t of its length.
+function partialPolyline(points, t) {
+  if (points.length < 2) return points.slice();
+  if (t <= 0) return [points[0]];
+  if (t >= 1) return points.slice();
+  let target = t * polylineLength(points);
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const len = _dist(points[i], points[i - 1]);
+    if (target <= len) {
+      const s = len ? target / len : 0;
+      out.push([points[i - 1][0] + (points[i][0] - points[i - 1][0]) * s,
+                points[i - 1][1] + (points[i][1] - points[i - 1][1]) * s]);
+      return out;
+    }
+    target -= len;
+    out.push(points[i]);
+  }
+  return out;
+}
+
+function interpolatePolyline(points, t) {
+  const p = partialPolyline(points, t);
+  return p[p.length - 1];
+}
+
+function activeLegProgress(leg) {
+  const span = leg.toMile - leg.fromMile;
+  if (span <= 0) return 0;
+  return clamp((G.miles - leg.fromMile) / span, 0, 1);
 }
 
 // ── RENDER THE MAP ──────────────────────────────────────────────────
 function renderMap() {
-  const segments = getVisibleSegments();
+  const trail = G.trail || [];
+  const lines = [];
+  let dotPos = null;
 
-  // Find the player dot position
-  let dotPos = MAP_LANDMARK_PX[G.location] || MAP_LANDMARK_PX['The Shire'];
+  trail.forEach(leg => {
+    const pts = legPoints(leg);
+    if (leg.done) { lines.push(pts); return; }
+    const part = partialPolyline(pts, activeLegProgress(leg));
+    if (part.length >= 2) lines.push(part);
+    dotPos = part[part.length - 1];
+  });
+  if (!dotPos) dotPos = trailEnd();
 
-  // Special case: Brandywine dot should show at ferry if that's where you crossed
-  if (G.location === 'Brandywine River') {
-    if (G.pathFlags.brandywineCrossingPoint === 'ferry' || G.arrivalPoint === 'ferry_landing') {
-      dotPos = [591, 969]; // Bucklebury Ferry position
-    }
-  }
-
-  // Special case: Hoarwell dot should show upstream if that's where you arrived
-  if (G.location === 'Hoarwell River') {
-    if (G.pathFlags.hoarwellCrossingPoint === 'ford' || G.arrivalPoint === 'upstream') {
-      dotPos = [1750, 653]; // upstream position
-    }
-  }
-
-  // If on an active segment, interpolate the dot
-  const activeSeg = segments.find(s => s.status === 'active');
-  if (activeSeg) {
-    dotPos = interpolatePolyline(activeSeg.points, activeSeg.progress);
-  }
-
-  // VERY bold styling — must be visible on parchment
-  const lineWidth = 30;
-  const outlineWidth = lineWidth + 16;
-  const dotRadius = 36;
-  const lmRadius = 18;
-
+  const lineWidth = 30, outlineWidth = lineWidth + 16, dotRadius = 36, lmRadius = 18;
+  const d = pts => 'M ' + pts.map(p => Math.round(p[0]) + ' ' + Math.round(p[1])).join(' L ');
   let svg = '';
+  lines.forEach(pts => {
+    svg += '<path d="' + d(pts) + '" stroke="#000" stroke-width="' + outlineWidth + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>';
+  });
+  lines.forEach(pts => {
+    svg += '<path d="' + d(pts) + '" stroke="#cc2200" stroke-width="' + lineWidth + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  });
 
-  // --- PASS 1: Heavy dark outlines for traveled segments ---
-  for (const seg of segments) {
-    if (seg.status === 'traveled') {
-      const d = 'M ' + seg.points.map(p => p[0] + ' ' + p[1]).join(' L ');
-      svg += '<path d="' + d + '" stroke="#000" stroke-width="' + outlineWidth + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>';
-    }
-  }
+  // Markers only for places you actually reached
+  (G.visited || []).forEach(v => {
+    svg += '<circle cx="' + v.pos[0] + '" cy="' + v.pos[1] + '" r="' + (lmRadius + 5) + '" fill="#000" opacity="0.7"/>';
+    svg += '<circle cx="' + v.pos[0] + '" cy="' + v.pos[1] + '" r="' + lmRadius + '" fill="#fff" stroke="#cc2200" stroke-width="5"/>';
+  });
 
-  // --- PASS 2: Bright red traveled lines (high contrast on parchment) ---
-  for (const seg of segments) {
-    if (seg.status === 'traveled') {
-      const d = 'M ' + seg.points.map(p => p[0] + ' ' + p[1]).join(' L ');
-      svg += '<path d="' + d + '" stroke="#cc2200" stroke-width="' + lineWidth + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    }
-  }
+  // Graves of earlier travellers along roads you've walked
+  (typeof Graves !== 'undefined' ? Graves.onMap() : []).forEach(g => {
+    svg += '<text x="' + g.pos[0] + '" y="' + g.pos[1] + '" font-size="70" text-anchor="middle" fill="#2b1810" stroke="#f5e9c8" stroke-width="8" paint-order="stroke">✝</text>';
+  });
 
-  // --- PASS 3: Active segment (solid line up to the dot only — no future preview) ---
-  if (activeSeg) {
-    // Solid line for traveled portion only
-    const traveledPts = [];
-    const progress = activeSeg.progress;
-    let totalLen = 0;
-    const segLens = [];
-    for (let i = 1; i < activeSeg.points.length; i++) {
-      const dx = activeSeg.points[i][0] - activeSeg.points[i-1][0];
-      const dy = activeSeg.points[i][1] - activeSeg.points[i-1][1];
-      segLens.push(Math.sqrt(dx*dx + dy*dy));
-      totalLen += segLens[segLens.length-1];
-    }
-    let targetLen = progress * totalLen;
-    traveledPts.push(activeSeg.points[0]);
-    for (let i = 0; i < segLens.length; i++) {
-      if (targetLen <= segLens[i]) {
-        const segT = targetLen / segLens[i];
-        traveledPts.push([
-          activeSeg.points[i][0] + (activeSeg.points[i+1][0] - activeSeg.points[i][0]) * segT,
-          activeSeg.points[i][1] + (activeSeg.points[i+1][1] - activeSeg.points[i][1]) * segT,
-        ]);
-        break;
-      }
-      targetLen -= segLens[i];
-      traveledPts.push(activeSeg.points[i+1]);
-    }
-    if (traveledPts.length >= 2) {
-      const dT = 'M ' + traveledPts.map(p => p[0] + ' ' + p[1]).join(' L ');
-      // Dark outline
-      svg += '<path d="' + dT + '" stroke="#000" stroke-width="' + outlineWidth + '" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>';
-      // Red line
-      svg += '<path d="' + dT + '" stroke="#cc2200" stroke-width="' + lineWidth + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    }
-  }
-
-  // --- PASS 4: Visited landmark markers ---
-  for (const [name, pos] of Object.entries(MAP_LANDMARK_PX)) {
-    const lm = LANDMARKS.find(l => l.name === name);
-    if (!lm || G.miles < lm.miles) continue;
-    svg += '<circle cx="' + pos[0] + '" cy="' + pos[1] + '" r="' + (lmRadius + 5) + '" fill="#000" opacity="0.7"/>';
-    svg += '<circle cx="' + pos[0] + '" cy="' + pos[1] + '" r="' + lmRadius + '" fill="#fff" stroke="#cc2200" stroke-width="5"/>';
-  }
-
-  // --- PASS 5: Player dot (on top of everything) ---
   svg += '<circle cx="' + dotPos[0] + '" cy="' + dotPos[1] + '" r="' + (dotRadius + 16) + '" fill="none" stroke="#22cc44" stroke-width="5" opacity="0.5"/>';
   svg += '<circle cx="' + dotPos[0] + '" cy="' + dotPos[1] + '" r="' + (dotRadius + 5) + '" fill="#000" opacity="0.8"/>';
   svg += '<circle cx="' + dotPos[0] + '" cy="' + dotPos[1] + '" r="' + dotRadius + '" fill="#22cc44" stroke="#fff" stroke-width="6"/>';
   svg += '<circle cx="' + dotPos[0] + '" cy="' + dotPos[1] + '" r="10" fill="#fff" opacity="0.9"/>';
 
-  return {
-    svg: svg,
-    dotPos: dotPos,
-    mapW: MAP_W,
-    mapH: MAP_H,
-  };
+  return { svg, dotPos, mapW: MAP_W, mapH: MAP_H };
 }
+
+// Current map position of the party (used for graves).
+function currentMapPos() { return renderMap().dotPos; }

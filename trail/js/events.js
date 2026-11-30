@@ -41,15 +41,41 @@ const TRAVEL_EVENTS = [
   {
     id: 'barrel_leak', weight: 5, bad: true,
     title: 'Barrel fitting works loose',
-    text: 'A hoop shifts on the keg. Some of the brew is lost before you can stop it.',
+    text: 'A hoop shifts on the keg. Brew weeps out between the staves.',
     apply() {
+      const cooper = G.companions.find(c => c.rk === 'cooper' && c.health > 0);
+      if (cooper) {
+        spillBrew(1);
+        return cooper.name + ' the Cooper re-seats the hoop in minutes. −1% brew.';
+      }
       if (G.supplies.parts > 0) {
         G.supplies.parts--;
-        G.beer = Math.max(0, G.beer - 4);
+        spillBrew(4);
         return 'Spare part used. −1 part · −4% brew.';
       }
-      G.beer = Math.max(0, G.beer - rand(8, 15));
-      return 'No spare parts. Brew lost.';
+      const lost = Math.round(spillBrew(rand(8, 15), 3));
+      return 'No spare parts and no cooper. −' + lost + '% brew.';
+    }
+  },
+  {
+    id: 'keg_jostle', weight: 4, bad: true,
+    title: 'A rough stretch of road',
+    text: 'The keg bangs against the pony\'s flank all afternoon. You can hear it sloshing.',
+    apply() {
+      const q = hasLiving('cooper') ? 2 : 5;
+      G.brewQ = clamp(G.brewQ - q, 0, 100);
+      return 'Brew quality −' + q + '.';
+    }
+  },
+  {
+    id: 'night_tapping', weight: 3, bad: true,
+    title: 'Someone tapped the keg',
+    text: 'In the morning the tap is wet and nobody will meet your eye.',
+    apply() {
+      const lost = G.morale < 40 ? rand(4, 8) : rand(1, 3);
+      spillBrew(lost);
+      changeMorale(4);
+      return '−' + lost + '% brew. (Low morale makes this worse.)';
     }
   },
   {
@@ -133,75 +159,24 @@ const TRAVEL_EVENTS = [
     apply() { healAll(3); addNote('a hint of altitude and open sky'); return 'All +3 health.'; }
   },
   {
+    id: 'wild_hops', weight: 4, bad: false,
+    title: 'Wild hops on a hedgerow',
+    text: 'Green cones climbing an old hedge, sticky and fragrant.',
+    apply() {
+      const hf = G.companions.find(c => c.rk === 'hop_farmer' && c.health > 0);
+      if (hf && G.beer > 0) {
+        G.brewQ = clamp(G.brewQ + 6, 0, 100);
+        addNote('dry-hopped on the road with wild hedgerow hops');
+        return hf.name + ' the Hop Farmer dry-hops the keg. Brew quality +6.';
+      }
+      changeMorale(3);
+      return 'Nobody knows what to do with them, but they smell like home.';
+    }
+  },
+  {
     id: 'wild_berries', weight: 6, bad: false,
     title: 'Wild berries',
     text: 'A hillside thick with brambles and ripe fruit.',
     apply() { const f = rand(10, 25); G.supplies.food += f; return '+' + f + ' lbs food.'; }
   },
 ];
-
-function pickTravelEvent() {
-  const total = TRAVEL_EVENTS.reduce((s,e) => s + e.weight, 0);
-  let r = Math.random() * total;
-  for (const e of TRAVEL_EVENTS) { r -= e.weight; if (r <= 0) return e; }
-  return TRAVEL_EVENTS[0];
-}
-
-// Chance per day of a random event firing
-function rollEvent() {
-  if (Math.random() < 0.22) return pickTravelEvent();
-  return null;
-}
-
-// ═══════════════════════════════════════════ HUNTING
-// OT-style: returns lbs of meat found
-function doHunt() {
-  const roll = Math.random();
-  let lbs;
-  if      (roll < 0.15) lbs = 0;
-  else if (roll < 0.45) lbs = rand(20, 50);
-  else if (roll < 0.80) lbs = rand(50, 120);
-  else                  lbs = rand(120, 200);
-  // Hop farmer bonus
-  if (G.companions.some(c => c.rk === 'hop_farmer' && c.health > 0)) lbs = Math.round(lbs * 1.3);
-  // Cap carry capacity
-  const cap = 100 + G.supplies.ponies * 50;
-  if (lbs > cap) lbs = cap;
-  G.supplies.food += lbs;
-  G.day += 1;
-  return lbs;
-}
-
-// ═══════════════════════════════════════════ RIVER CROSSING
-// Choices: ford, caulk-and-float, ferry (if available), wait
-function riverFord(river) {
-  // Risk rises sharply with depth
-  const risk = Math.min(0.9, river.depth * 0.12);
-  if (Math.random() < risk) {
-    const lostFood = rand(30, 100);
-    G.supplies.food = Math.max(0, G.supplies.food - lostFood);
-    G.beer = Math.max(0, G.beer - rand(4, 12));
-    if (Math.random() < 0.35) damageRandom(15);
-    return { ok: false, msg: 'The ford went badly. −' + lostFood + ' lbs food, brew shaken, a companion hurt.' };
-  }
-  return { ok: true, msg: 'Forded the river without trouble.' };
-}
-
-function riverFloat(river) {
-  const risk = Math.min(0.7, 0.15 + river.depth * 0.04);
-  if (Math.random() < risk) {
-    const lostFood = rand(50, 150);
-    G.supplies.food = Math.max(0, G.supplies.food - lostFood);
-    G.beer = Math.max(0, G.beer - rand(10, 25));
-    return { ok: false, msg: 'The wagon rolled. −' + lostFood + ' lbs food, brew spilling, packs soaked.' };
-  }
-  return { ok: true, msg: 'Caulked the wagon and floated it across. Safe.' };
-}
-
-function riverFerry(river) {
-  const cost = Math.round(river.width / 10);
-  if (G.supplies.coin < cost) return { ok: false, msg: 'Not enough coin for the ferry (need ' + cost + ').' };
-  G.supplies.coin -= cost;
-  G.day += 1;
-  return { ok: true, msg: 'Took the ferry. −' + cost + ' coin.' };
-}

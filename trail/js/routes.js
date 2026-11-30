@@ -3449,6 +3449,9 @@ function setRoute(fromName, route) {
     label: route.label,
   };
   G.routeDaysElapsed = 0;
+
+  // Record the leg on the map (only real legs, not chained sub-menus)
+  if (route.to && !route._chainTo) mapRecordLeg(route);
 }
 
 // Called each day of the tick loop. Returns whatever dailyRoll returns
@@ -3490,8 +3493,8 @@ function rollEventForRoute() {
   const outdoorOnly = ['rain', 'fog', 'good_weather', 'clear_stream', 'shortcut'];
   const wildOnly = ['wolves', 'ranger', 'thief']; // no wolves in mines, no rangers in Mordor
   const skipIds = [];
-  if (flavor === 'dark') skipIds.push(...outdoorOnly, ...wildOnly, 'lame_pony');
-  if (G.pathFlags.inMordor) skipIds.push('ranger', 'shortcut', 'clear_stream', 'good_weather');
+  if (flavor === 'dark') skipIds.push(...outdoorOnly, ...wildOnly, 'lame_pony', 'wild_hops', 'wild_berries');
+  if (G.pathFlags.inMordor) skipIds.push('ranger', 'shortcut', 'clear_stream', 'good_weather', 'wild_hops', 'wild_berries');
 
   const goodBias = mod.goodBias != null ? mod.goodBias : 0.5;
   const pool = TRAVEL_EVENTS.filter(e => {

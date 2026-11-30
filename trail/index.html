@@ -39,7 +39,7 @@
   <main id="center">
     <!-- Top: static scene (map or location art) -->
     <div id="scene-box">
-      <canvas id="scene-canvas" width="460" height="140"></canvas>
+      <canvas id="scene-canvas" width="320" height="100"></canvas>
       <div id="scene-label">The Shire</div>
     </div>
 
@@ -71,16 +71,20 @@
       <div class="cond-row"><span class="cl">Pace:</span><span class="cv" id="c-pace">Steady</span></div>
       <div class="cond-row"><span class="cl">Rations:</span><span class="cv" id="c-rations">Filling</span></div>
       <div class="cond-row"><span class="cl">Food:</span><span class="cv" id="c-food">600 lbs</span></div>
-      <div class="cond-row"><span class="cl">Health:</span><span class="cv" id="c-health">Good</span></div>
+      <div class="cond-row"><span class="cl">Morale:</span><span class="cv" id="c-morale">Steady</span></div>
       <div class="cond-row"><span class="cl">Brew:</span><span class="cv" id="c-brew">100%</span></div>
       <div class="cond-row"><span class="cl">Status:</span><span class="cv" id="c-status">Stopped</span></div>
     </div>
 
-    <div id="c-ill" class="cond-ill"></div>
+    <div class="cond-section">
+      <div class="cond-head">Fellowship</div>
+      <div id="c-party" class="cond-party"></div>
+    </div>
 
     <div class="cond-btns">
       <button id="btn-continue" class="cond-btn primary" onclick="Game.pressContinue()">Continue</button>
       <button id="btn-timeout" class="cond-btn" onclick="Game.pressTimeOut()">Time Out</button>
+      <button id="btn-speed" class="cond-btn small" onclick="Game.cycleSpeed()">Speed: Normal</button>
     </div>
   </aside>
 
@@ -120,6 +124,9 @@
 <script src="js/events.js"></script>
 <script src="js/routes.js"></script>
 <script src="js/map.js"></script>
+<script src="js/graves.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/hunt.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 

@@ -1,0 +1,196 @@
+// ═══════════════════════════════════════════ HUNTING MINIGAME
+// Click or tap animals to loose an arrow at them. 30 seconds, one arrow per
+// shot. What you bring down is weighed afterwards — and, as on the Oregon
+// Trail, you can only carry so much back to camp.
+
+const Hunt = (() => {
+  const W = 320, H = 170, DURATION = 30;
+
+  const ANIMALS = {
+    rabbit:   { name: 'rabbit',   lbs: 4,   speed: 55, w: 10, h: 7,  body: '#8a8278', accent: '#e8e0d8' },
+    pheasant: { name: 'pheasant', lbs: 3,   speed: 75, w: 10, h: 7,  body: '#8a4a1a', accent: '#2a6a3a', fly: true },
+    goat:     { name: 'goat',     lbs: 45,  speed: 35, w: 18, h: 14, body: '#d8d0c0', accent: '#5a5048' },
+    deer:     { name: 'deer',     lbs: 80,  speed: 45, w: 22, h: 17, body: '#a8743a', accent: '#e8d0a8' },
+    boar:     { name: 'boar',     lbs: 110, speed: 30, w: 21, h: 13,  body: '#4a3020', accent: '#d8d0b8' },
+    stag:     { name: 'stag',     lbs: 160, speed: 40, w: 25, h: 20, body: '#8a5a2a', accent: '#d8c090', antlers: true },
+  };
+
+  const FAUNA = {
+    shire:    [['rabbit', 5], ['pheasant', 3], ['deer', 2], ['stag', 0.5]],
+    plains:   [['rabbit', 4], ['pheasant', 2], ['deer', 3], ['stag', 1]],
+    river:    [['rabbit', 4], ['pheasant', 4], ['deer', 2]],
+    forest:   [['rabbit', 3], ['boar', 2.5], ['deer', 3], ['stag', 1]],
+    mountain: [['goat', 4], ['rabbit', 2]],
+    marsh:    [['pheasant', 5], ['rabbit', 2]],
+  };
+
+  let cv, cx, running, timeLeft, animals, arrows, carcasses, shot, spawnT, last, done, terrain, lbsShot, flash;
+
+  function pickSpecies() {
+    const list = FAUNA[terrain] || FAUNA.shire;
+    const total = list.reduce((s, a) => s + a[1], 0);
+    let r = Math.random() * total;
+    for (const [k, w] of list) { r -= w; if (r <= 0) return k; }
+    return list[0][0];
+  }
+
+  function spawn() {
+    const k = pickSpecies(), a = ANIMALS[k];
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const y = a.fly ? 20 + Math.random() * 40 : 75 + Math.random() * 75;
+    animals.push({ k, a, x: dir > 0 ? -a.w : W + a.w, y, dir, speed: a.speed * (0.8 + Math.random() * 0.5),
+      pause: 0, t: Math.random() * 10, dead: false });
+  }
+
+  function drawAnimal(o) {
+    const a = o.a, x = Math.round(o.x), y = Math.round(o.y);
+    const f = o.dir;
+    cx.save();
+    cx.translate(x, y);
+    if (o.dead) { cx.rotate(Math.PI / 2 * f); }
+    cx.scale(f, 1);
+    const leg = o.dead ? 0 : Math.round(Math.sin(o.t * 14) * 1.5);
+    cx.fillStyle = a.body;
+    if (!a.fly) {
+      const lh = Math.max(2, Math.round(a.h * 0.4));
+      cx.fillRect(-a.w / 2 + 1 + leg, 0, 2, lh); cx.fillRect(a.w / 2 - 3 - leg, 0, 2, lh);
+    }
+    cx.fillRect(-a.w / 2, -a.h * 0.6, a.w, a.h * 0.6);                       // body
+    cx.fillRect(a.w / 2 - 2, -a.h, Math.max(3, a.w * 0.25), a.h * 0.5);       // head
+    cx.fillStyle = a.accent;
+    cx.fillRect(-a.w / 2, -a.h * 0.25, a.w * 0.5, 2);
+    if (a.antlers) {
+      cx.fillStyle = '#5a3a1a';
+      cx.fillRect(a.w / 2 - 1, -a.h - 5, 1, 5); cx.fillRect(a.w / 2 + 2, -a.h - 5, 1, 5);
+      cx.fillRect(a.w / 2 - 3, -a.h - 5, 3, 1); cx.fillRect(a.w / 2 + 2, -a.h - 5, 3, 1);
+    }
+    if (a.fly && !o.dead) { cx.fillStyle = a.accent; cx.fillRect(-2, -a.h * 0.6 - (leg > 0 ? 3 : 0), 4, 2); }
+    cx.restore();
+  }
+
+  function drawBg() {
+    const key = terrain;
+    const sky = { mountain: '#9ab0c4', forest: '#8ac0a8', marsh: '#9aa88a', plains: '#b8d4e0' }[key] || '#a8d8ea';
+    const ground = { mountain: '#7a7a68', forest: '#3a6a2a', marsh: '#4a5a3a', plains: '#a8a050' }[key] || '#6a9a3a';
+    cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = ground; cx.fillRect(0, 50, W, H - 50);
+    cx.fillStyle = 'rgba(0,0,0,0.12)';
+    for (let i = 0; i < 40; i++) cx.fillRect((i * 37) % W, 64 + (i * 53) % (H - 70), 2, 1);
+    // a few bushes / trees for cover
+    cx.fillStyle = key === 'forest' ? '#1f401f' : '#3f6a2a';
+    [30, 110, 200, 285].forEach((x, i) => { cx.beginPath(); cx.arc(x, 62 + (i % 2) * 4, 9, Math.PI, 0); cx.fill(); });
+  }
+
+  function drawHud() {
+    const hud = document.getElementById('hunt-hud');
+    if (hud) hud.textContent = 'Time ' + Math.max(0, Math.ceil(timeLeft)) + 's   ·   Arrows ' + G.supplies.arrows + '   ·   Shot ' + lbsShot + ' lbs';
+    // the hunter
+    cx.fillStyle = '#2a5a2a'; cx.fillRect(W / 2 - 3, H - 12, 6, 8);
+    cx.fillStyle = '#e8b890'; cx.fillRect(W / 2 - 2, H - 15, 4, 3);
+    if (flash) { cx.fillStyle = '#fff'; cx.font = 'bold 10px monospace'; cx.textBaseline = 'top'; cx.fillText(flash.text, Math.round(flash.x), Math.round(flash.y)); }
+  }
+
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0);
+    last = now;
+    timeLeft -= dt;
+    spawnT -= dt;
+    if (spawnT <= 0) { spawn(); spawnT = 0.9 + Math.random() * 1.4; }
+
+    animals.forEach(o => {
+      if (o.dead) return;
+      o.t += dt;
+      if (o.pause > 0) { o.pause -= dt; return; }
+      if (!o.a.fly && Math.random() < 0.004) o.pause = 0.5 + Math.random();
+      o.x += o.dir * o.speed * dt;
+      if (o.a.fly) o.y += Math.sin(o.t * 4) * 0.4;
+    });
+    animals = animals.filter(o => o.dead || (o.x > -30 && o.x < W + 30));
+
+    arrows.forEach(ar => {
+      ar.p += dt / 0.15;
+      if (ar.p >= 1 && !ar.hit) {
+        ar.hit = true;
+        const target = animals.find(o => !o.dead &&
+          Math.abs(ar.tx - o.x) <= o.a.w / 2 + 2 && ar.ty <= o.y + o.a.h * 0.4 + 2 && ar.ty >= o.y - o.a.h - 3);
+        if (target) {
+          target.dead = true;
+          lbsShot += target.a.lbs;
+          flash = { text: '+' + target.a.lbs + ' ' + target.a.name, x: clamp(target.x - 15, 0, W - 70), y: target.y - 20, t: 1 };
+        }
+      }
+    });
+    arrows = arrows.filter(a => a.p < 1.2);
+    if (flash) { flash.t -= dt; flash.y -= dt * 10; if (flash.t <= 0) flash = null; }
+
+    drawBg();
+    animals.filter(o => o.dead).forEach(drawAnimal);
+    animals.filter(o => !o.dead).forEach(drawAnimal);
+    arrows.forEach(ar => {
+      const p = Math.min(1, ar.p);
+      const x = ar.sx + (ar.tx - ar.sx) * p, y = ar.sy + (ar.ty - ar.sy) * p;
+      const ang = Math.atan2(ar.ty - ar.sy, ar.tx - ar.sx);
+      cx.strokeStyle = '#3a2210'; cx.lineWidth = 1; cx.beginPath();
+      cx.moveTo(x, y); cx.lineTo(x - Math.cos(ang) * 7, y - Math.sin(ang) * 7); cx.stroke();
+    });
+    drawHud();
+
+    if (timeLeft <= 0 || (G.supplies.arrows <= 0 && arrows.length === 0)) return finish();
+    requestAnimationFrame(loop);
+  }
+
+  function onShoot(e) {
+    if (!running || G.supplies.arrows <= 0) return;
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+    G.supplies.arrows--;
+    shot++;
+    arrows.push({ sx: W / 2, sy: H - 14, tx: x, ty: y, p: 0, hit: false });
+  }
+
+  function finish() {
+    if (!running) return;
+    running = false;
+    cv.removeEventListener('pointerdown', onShoot);
+    const cap = 100 + G.supplies.ponies * 50;
+    let lbs = lbsShot;
+    const hf = G.companions.find(c => c.rk === 'hop_farmer' && c.health > 0);
+    if (hf && lbs > 0) lbs = Math.round(lbs * 1.2);  // knows how to dress game properly
+    const carried = Math.min(lbs, cap);
+    const lines = [];
+    if (lbsShot === 0) lines.push('You came back empty-handed.');
+    else {
+      lines.push('You brought down ' + lbsShot + ' lbs of game with ' + shot + ' arrow' + (shot === 1 ? '' : 's') + '.');
+      if (hf) lines.push(hf.name + ' dressed it carefully (+20%).');
+      if (lbs > cap) lines.push('But with ' + G.supplies.ponies + ' pon' + (G.supplies.ponies === 1 ? 'y' : 'ies') + ', you can only carry ' + cap + ' lbs back to camp.');
+    }
+    const cb = done;
+    UI.showModal('The Hunt',
+      '<p>' + lines.join('</p><p>') + '</p><p><strong>+' + carried + ' lbs of food.</strong></p>',
+      '<button class="btn" id="hunt-ok">Back to camp</button>', true);
+    document.getElementById('hunt-ok').onclick = () => { UI.closeModal(); cb(carried, lbsShot, shot); };
+  }
+
+  function start(terrainKey, onDone) {
+    terrain = FAUNA[terrainKey] ? terrainKey : 'shire';
+    done = onDone;
+    animals = []; arrows = []; shot = 0; lbsShot = 0; spawnT = 0.3; timeLeft = DURATION; flash = null;
+    UI.showModal('Hunting',
+      '<p class="hunt-help">Click or tap an animal to shoot. Lead moving targets. Each shot uses an arrow.</p>' +
+      '<div id="hunt-hud" class="hunt-hud"></div><canvas id="hunt-canvas" width="' + W + '" height="' + H + '"></canvas>',
+      '<button class="btn-sec" id="hunt-stop">Stop hunting</button>', true);
+    cv = document.getElementById('hunt-canvas');
+    cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = false;
+    cv.addEventListener('pointerdown', onShoot);
+    document.getElementById('hunt-stop').onclick = finish;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  // _peek is for automated tests only
+  return { start, _peek: () => ({ animals, W, H }) };
+})();
