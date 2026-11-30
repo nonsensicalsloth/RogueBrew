@@ -28,7 +28,7 @@ const Game = (() => {
       '<div class="splash">' +
       '<div class="splash-title">The Brewery Trail</div>' +
       '<div class="splash-sub">FROM THE SHIRE TO MOUNT DOOM</div>' +
-      '<p>Six of you will carry the keg 2,900 miles across Middle-earth to the fires of Orodruin.</p>' +
+      '<p>Legend says a brew carried all the way to the fires of Orodruin becomes the finest ever made. No one has ever tried. Six of you will carry a keg 2,900 miles across Middle-earth to find out.</p>' +
       '<p class="splash-quote">"It\'s a dangerous business, going out your door."</p>' +
       (n ? '<p class="splash-graves">✝ ' + n + ' grave' + (n === 1 ? '' : 's') + ' of earlier travellers mark the road.</p>' : '') +
       '</div>',
@@ -70,7 +70,7 @@ const Game = (() => {
     const monthOpts = DEPART_MONTHS.map(m =>
       '<option value="' + m.mo + '"' + (m.mo === 8 ? ' selected' : '') + '>' + m.label + '</option>').join('');
     UI.showModal('Name Your Brew',
-      '<p>Before you set out, name the brew. It travels with you, and how it arrives is up to you.</p>' +
+      '<p>Before you set out, name the brew — the one the legend will be about. It travels with you, and how it arrives is up to you.</p>' +
       '<div class="form-row"><label>Brew name</label><input id="bn" type="text" maxlength="24" placeholder="Bywater Best"></div>' +
       '<div class="form-row"><label>Style</label><select id="bs" onchange="Game.styleHint()">' + styleOpts + '</select></div>' +
       '<p class="hint" id="bs-hint">' + STYLES['Pale Ale'].desc + '</p>' +
@@ -916,7 +916,7 @@ const Game = (() => {
   function navGuide() {
     UI.showModal('Brewer\'s Guide',
       '<h4>The Journey</h4>' +
-      '<p>Travel from the Shire to Mount Doom, 2,900 miles east. Days pass on their own while you travel. Press <b>Time Out</b> to make camp, and use the speed button to travel faster or slower.</p>' +
+      '<p>Legend says a brew carried all the way to the fires of Orodruin becomes the finest ever made. Travel from the Shire to Mount Doom, 2,900 miles east. Days pass on their own while you travel. Press <b>Time Out</b> to make camp, and use the speed button to travel faster or slower.</p>' +
       '<h4>The Enemy\'s Attention</h4>' +
       '<p>The Enemy wants what you carry. The <b>Watched</b> meter shows how close they are: Unseen, Noticed, Followed, Hunted. Spies, brigands, loud fights, main roads and gossipy towns raise it. Wild country, fog and rain, Rangers, and cold camps (no fires — but no healing either) lower it. The Elves of Rivendell and Lórien shake off any pursuit. The more you are watched, the more often you are ambushed — and arrive at the Fords of Isen hunted, and Saruman will be waiting.</p>' +
       '<h4>Seasons</h4>' +
@@ -930,6 +930,8 @@ const Game = (() => {
       '<h4>The Brew</h4>' +
       '<p>The keg has <b>volume</b> (how much is left) and <b>quality</b> (how good it still is). Spills and pours cost volume; heat, rough roads and time cost quality. Your style matters: Stout barely spoils, Wheat hates heat, IPA sells for the most, Lager heals best.</p>' +
       '<p>Spend it on the road: pour a round for the party, sell jugs to traders, or win favours from the people you meet. What reaches Mount Doom is up to you.</p>' +
+      '<h4>The Crack of Doom</h4>' +
+      '<p>At the end you choose what to do with the brew, and each choice rewards a different journey. <b>The Offering</b> (pour it into the fire) honours how much you carried and how quietly you came — the taste doesn\'t matter. <b>The Toast</b> (share it) honours how good it is and how many of you are left to drink it, plus the friends you made — and if no one is watching, help may come. <b>Keeping it</b> is the biggest prize of all, if nothing has followed you, the Eye hasn\'t found you, and your companions don\'t resent you for it.</p>' +
       '<h4>Your Companions</h4>' +
       '<p>Each has a trade. The <b>Hop Farmer</b> hunts better and dry-hops the keg. The <b>Maltster</b> haggles in towns. The <b>Taproom Hand</b> sells brew for more. The <b>Cellarman</b> slows spoiling. The <b>Cooper</b> mends the keg. Lose them, lose their skills.</p>' +
       '<h4>Fighting</h4>' +
@@ -1324,53 +1326,142 @@ const Game = (() => {
   }
 
   // ── FINAL CHOICE / ENDING ──────────────────────────────────────────
+  // The pilgrimage: legend says a brew carried all the way to the fires of
+  // Orodruin becomes the finest ever made. At the Crack of Doom you choose
+  // what to do with it, and each choice rewards a different kind of journey:
+  //
+  //   The Offering  (cast it in) — how much you carried and how quietly you
+  //                 came. Taste doesn't matter: the safe choice when the brew
+  //                 has turned or the party is battered.
+  //   The Toast     (share it)   — how good it is × how many are here to drink,
+  //                 plus friends made on the road. Unseen? The Eagles come.
+  //   Keep it       (ambition)   — the biggest prize, IF nothing goes wrong:
+  //                 Gollum, a watching Eye, or a bitter fellowship can ruin it.
+  //
+  // The choice screen shows what's at stake, so it's a decision, not a guess.
+
+  function endingFactors() {
+    const living = (G.health > 0 ? 1 : 0) + G.companions.filter(c => c.health > 0).length;
+    const friends = [];
+    G.brewSharedWith.forEach(n => { if (!friends.includes(n)) friends.push(n); });
+    if (G.pathFlags.rangerFriend && !friends.includes(G.pathFlags.rangerFriend)) friends.push(G.pathFlags.rangerFriend);
+    if (G.pathFlags.metBombadil && !friends.includes('Tom Bombadil')) friends.push('Tom Bombadil');
+    return {
+      living, vol: Math.round(G.beer), q: Math.round(G.brewQ), qLabel: brewQualityLabel(),
+      att: Math.round(G.attention), watched: G.attention >= 45, gollum: gollumPresent(),
+      bitter: G.morale < 40, friends,
+    };
+  }
+
   function finalChoice() {
-    UI.log('You stand at the foot of Orodruin. The road ends here.', 'landmark');
-    const q = brewQualityLabel();
+    UI.log('You stand at the Crack of Doom. The road ends here.', 'landmark');
+    const f = endingFactors();
     const empty = G.beer <= 0;
-    UI.showModal('The Fires of Orodruin',
+    const line = (ok, text) => '<li class="' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '">' + text + '</li>';
+    const card = (key, title, desc, lines, primary) =>
+      '<div class="end-option"><div class="eo-head"><b>' + title + '</b>' +
+      '<button class="' + (primary ? 'btn' : 'btn-sec') + '" onclick="Game.endWith(\'' + key + '\')">Choose</button></div>' +
+      '<p>' + desc + '</p><ul>' + lines.join('') + '</ul></div>';
+
+    let options;
+    if (empty) {
+      options = card('empty', 'Give the mountain the empty keg', 'There is nothing left to finish. The legend will have to wait for someone else.', [line(null, 'The keg is empty.')], true);
+    } else {
+      const there = f.living + ' of 6 are here to drink';
+      options =
+        card('cast', 'The Offering — pour it into the fire',
+          'Give the brew to the mountain, as the old brewers did. This honours <b>how much you carried</b> and <b>how quietly you came</b> — not how it tastes.',
+          [line(f.vol >= 50, 'You carried ' + f.vol + '% of the keg all this way.'),
+           line(!f.watched, 'You are ' + attentionLabel().toLowerCase() + '.'),
+           line(null, 'Its quality (' + f.qLabel.label.toLowerCase() + ') makes no difference here.')], true) +
+        card('share', 'The Toast — pour the last round for the fellowship',
+          'Drink it here, together, where the legend says it is finished. This honours <b>how good it is</b> and <b>who is here to share it</b>.',
+          [line(f.living >= 4, there + '.'),
+           line(f.q >= 70, 'The brew is ' + f.qLabel.label.toLowerCase() + '.'),
+           line(f.friends.length > 0, f.friends.length ? 'Friends of the road: ' + f.friends.map(esc).join(', ') + '.' : 'You made no friends on the road.'),
+           line(!f.watched, f.watched ? 'The Eye is on you — no rescue will come.' : 'No one is watching. Help may come out of the sky.')], false) +
+        card('keep', 'Keep it — take the finest brew in Middle-earth home',
+          'If the legend is true, this keg will make you the most famous brewer the Shire has ever known. <b>The biggest prize — if nothing goes wrong.</b>',
+          [f.gollum ? line(false, 'Something has followed you a very long way. It wants the keg.') : line(true, 'Nothing has followed you here.'),
+           line(!f.watched, f.watched ? 'You are ' + attentionLabel().toLowerCase() + '. The Nazgûl will come for it.' : 'The Eye has not found you.'),
+           line(!f.bitter, f.bitter ? 'Morale is ' + moraleLabel().toLowerCase() + '. Your companions may not forgive you.' : 'Your companions would understand.'),
+           line(f.q >= 70, 'It is ' + f.vol + '% full and ' + f.qLabel.label.toLowerCase() + '.')], false);
+    }
+
+    UI.showModal('The Crack of Doom',
       '<canvas id="arrive-canvas" class="arrive-canvas" width="320" height="110"></canvas>' +
-      '<p>The Crack of Doom glows below. The ' + esc(G.brew.name) + ' sloshes in its keg.</p>' +
-      '<p><b>' + Math.round(G.beer) + '%</b> remains · quality: <b style="color:' + q.color + '">' + q.label + '</b></p>' +
-      (gollumPresent() ? '<p><i>You can feel eyes on your back. Something has followed you a very long way.</i></p>' : '') +
-      (empty ? '<p>The keg is empty. All that is left to give the fire is the wood.</p>' : '<p>What will you do with it?</p>'),
-      empty
-        ? '<button class="btn" onclick="Game.endWith(\'empty\')">Cast the empty keg into the fire</button>'
-        : '<button class="btn" onclick="Game.endWith(\'cast\')">Cast it into the fire</button>' +
-          '<button class="btn-sec" onclick="Game.endWith(\'share\')">Pour the last round for the fellowship</button>' +
-          '<button class="btn-sec" onclick="Game.endWith(\'keep\')">Keep it. It\'s yours.</button>',
-      true);
+      '<p>The fire roars below. Legend says a brew carried all the way here becomes the finest ever made. The ' + esc(G.brew.name) + ' sloshes in its keg.</p>' +
+      options, '', true);
     Scene.still(document.getElementById('arrive-canvas'), 'mordor');
   }
 
-  const ENDINGS = {
-    cast:  { title: 'Into the Fire',   bonus: 10, ach: ['cast', 'Gave the brew to the fires of Orodruin'],
-             text: 'You heave the keg over the edge. For a moment it floats on the fire — then the mountain drinks it, and roars. Far away, a great Eye blinks, and closes. Somehow, the brew was the point all along.' },
-    share: { title: 'The Last Round',  bonus: 7,  ach: ['shared', 'Shared the final round at the fires of Orodruin'],
-             text: 'You tap the keg one last time, there on the slopes of Doom, and pour for everyone who made it. It tastes of the Shire and the whole long road. Then you throw the empty keg into the fire, and it is done.' },
-    gollum:{ title: 'Precious',        bonus: 10, ach: ['gollum', 'Gollum got his precious'],
-             text: 'Your hand will not open. It came so far. It is yours. Then something hits you from behind — a wiry grey shape, all teeth and eyes. Gollum! He wrenches the keg from your arms and dances on the very lip of the Crack, crowing "Precious! Our precious!" — and steps back one step too far. Keg and Gollum fall together into the fire. Somehow, the brew got where it was going after all.' },
-    keep:  { title: 'Precious',        bonus: 3,  ach: ['kept', 'Could not let it go'],
-             text: 'Your hand will not open. It came so far. It is yours. You turn your back on the fire and start the long walk home, the keg held close, and you do not share it with anyone. Ever.' },
-    empty: { title: 'Nothing Left',    bonus: 0,  ach: ['empty', 'Arrived with an empty keg'],
-             text: 'You throw the empty keg into the fire. It burns like any other barrel. Still — you made it.' },
-  };
+  // Work out exactly what happens, and the ending's share of the score.
+  function resolveEnding(choice) {
+    const f = endingFactors();
+    const names = [G.playerName].concat(G.companions.filter(c => c.health > 0).map(c => c.name));
+    const brew = esc(G.brew.name);
+    const unseen = Math.round((100 - f.att) / 100 * 10);
+
+    if (choice === 'empty') return { key: 'empty', title: 'Nothing Left', ach: ['empty', 'Arrived with an empty keg'],
+      parts: { 'The empty keg': 5, 'Unseen': unseen },
+      text: 'You throw the empty keg into the fire. It burns like any other barrel. The legend will have to wait for someone else — but you made it, and that is a story too.' };
+
+    if (choice === 'cast') {
+      const flare = f.vol >= 60 ? 'a pillar of golden flame roars up out of Orodruin, high enough to be seen from the Shire'
+                  : f.vol >= 25 ? 'the fire flares gold and the whole mountain gives a deep, satisfied rumble'
+                  : 'it takes the little that is left with a hiss and a small golden flicker';
+      return { key: 'cast', title: 'The Offering', ach: ['offering', 'Gave the brew to the mountain'],
+        parts: { 'The offering': Math.round(f.vol / 100 * 25), 'Unseen': unseen, 'The legend': 5 },
+        text: 'You heave the keg over the lip of the Crack. For a moment it floats on the fire — then ' + flare + '. The legend was true, in its way. Brewers will tell of the night the mountain tasted the ' + brew + ' for as long as there are brewers.' };
+    }
+
+    if (choice === 'share') {
+      const enough = Math.min(1, f.vol / (2 * f.living));
+      const toast = Math.round(f.q / 100 * f.living / 6 * 35 * enough);
+      const qline = { exceptional: 'It is the finest thing any of you has ever tasted. Nobody speaks for a long time.',
+                      fine: 'It is good. Really good. Worth every mile.',
+                      drinkable: 'It is not what it was in the Shire, but nobody cares.',
+                      turning: 'It has started to turn. You drink it anyway, because of where you are, and who you are with.',
+                      skunked: 'It has gone badly off. You drink it anyway, because of where you are, and who you are with.' }[f.qLabel.label.toLowerCase()];
+      const eagles = !f.watched;
+      return { key: 'share', title: eagles ? 'The Toast, and the Eagles' : 'The Toast', ach: eagles ? ['eagles', 'The Eagles came'] : ['toast', 'Shared the last round at the Crack of Doom'],
+        parts: { 'The toast': toast, 'Friends of the road': Math.min(10, f.friends.length * 3), 'The Eagles': eagles ? 10 : 0 },
+        text: 'You tap the keg one last time and pour for everyone who made it: ' + names.map(esc).join(', ') + '. ' + qline +
+          (f.vol < 2 * f.living ? ' There is barely a mouthful each.' : '') + ' You drink to the ones you lost, by name.' +
+          (eagles ? ' Then great shadows sweep over the mountain: Eagles, out of the north. Someone, somewhere, heard about a party of hobbits who shared their brew with everyone they met. They carry you home.'
+                  : ' Then you start the long walk home, lighter by one keg and heavier by a great deal else.') };
+    }
+
+    // keep
+    if (f.gollum) return { key: 'gollum', title: 'Precious', ach: ['gollum', 'Gollum got his precious'],
+      parts: { 'The offering (sort of)': Math.round(f.vol / 100 * 25), 'Unseen': unseen, 'The legend': 5, 'A twist of fate': 5 },
+      text: 'You turn your back on the fire, the keg held close. Then something hits you from behind — a wiry grey shape, all teeth and eyes. Gollum! He wrenches the keg from your arms and dances on the very lip of the Crack, crowing "Precious! Our precious!" — and steps back one step too far. Keg and Gollum fall together into the fire. Somehow, the brew got where it was going after all.' };
+    if (f.watched) return { key: 'taken', title: 'Taken', ach: ['taken', 'The Nazgûl took the keg'],
+      parts: { 'What you kept': 0 },
+      text: 'You turn your back on the fire — and the sky screams. Black wings over the mountain: the Nazgûl had been watching you all along. A fell beast\'s claws close on the keg and tear it from your arms. Far off, in the Dark Tower, someone is going to have a very good evening. You walk home with nothing.' };
+    const finest = Math.round(f.vol * f.q / 100 * 0.7);
+    if (f.bitter) return { key: 'alone', title: 'The Finest Brew, Alone', ach: ['alone', 'Kept it — and lost the fellowship'],
+      parts: { 'The finest brew': finest }, alone: true,
+      text: 'You turn your back on the fire, and the fellowship turns its back on you. They walk home without you. The legend was true: the ' + brew + ' wins every prize in the Shire, and brewers come from Bree to beg the recipe. You drink it alone.' };
+    return { key: 'finest', title: 'The Finest Brew in the Shire', ach: ['finest', 'Brought home the finest brew in Middle-earth'],
+      parts: { 'The finest brew': finest },
+      text: 'You turn your back on the fire. The legend was true: whatever the mountain did to it, the ' + brew + ' comes home the finest beer ever tasted in the Shire. The Green Dragon names a room after you. Brewers come from as far as Bree to beg the recipe. You never tell.' };
+  }
 
   function endWith(choice) {
     UI.closeModal();
-    if (choice === 'keep' && gollumPresent()) choice = 'gollum';
     endGame(true, choice);
   }
 
-  function computeScore(ending) {
-    const living = (G.health > 0 ? 1 : 0) + G.companions.filter(c => c.health > 0).length;
+  // The journey (up to 45) + the ending (up to 55), times the role.
+  function computeScore(outcome) {
+    const living = outcome && outcome.alone ? 1 : (G.health > 0 ? 1 : 0) + G.companions.filter(c => c.health > 0).length;
     const parts = {
-      'Survivors':    Math.round(living / 6 * 35),
-      'Health':       Math.round(avgHealth() * 0.15),
-      'Brew':         Math.round((G.beer * G.brewQ / 100) * 0.30),
-      'Speed':        Math.round(clamp((320 - G.day) / 160, 0, 1) * 10),
-      'Ending':       (ENDINGS[ending] || {}).bonus || 0,
+      'Survivors': Math.round(living / 6 * 25),
+      'Health':    Math.round(avgHealth() * 0.10),
+      'Speed':     Math.round(clamp((320 - G.day) / 160, 0, 1) * 10),
     };
+    Object.assign(parts, outcome ? outcome.parts : {});
     const base = Math.min(100, Object.values(parts).reduce((a, b) => a + b, 0));
     const mult = ROLES[G.role].mult;
     return { parts, base, mult, final: Math.round(base * mult) };
@@ -1412,11 +1503,11 @@ const Game = (() => {
         '</div>';
       footer = '<button class="btn" onclick="Game.carveAndRestart()">Carve it &amp; play again</button>';
     } else {
-      const e = ENDINGS[ending] || ENDINGS.cast;
+      const e = resolveEnding(ending);
       addAch(e.ach[0], e.ach[1]);
       if (dead.length === 0 && G.health > 0) addAch('nobody_lost', 'Nobody left behind');
       if (G.brewQ >= 85 && G.beer > 0) addAch('pristine', 'Arrived Exceptional');
-      const sc = computeScore(ending);
+      const sc = computeScore(e);
       let grade;
       if (sc.base >= 85) grade = '🥇 Gold — Legendary';
       else if (sc.base >= 65) grade = '🥈 Silver — Remarkable';
@@ -1431,6 +1522,7 @@ const Game = (() => {
         tastingCard() +
         '<div class="end-party">' +
           '<div>Survivors: ' + esc([G.playerName].concat(alive.map(c => c.name)).join(', ')) + '</div>' +
+          (e.alone ? '<div class="lost">Your companions went home without you.</div>' : '') +
           (dead.length ? '<div class="lost">Lost: ' + dead.map(c => esc(c.name) + ' (' + esc(G.causes[c.name] || '') + ')').join(', ') + '</div>' : '') +
         '</div>' +
         '<table class="score-table">' +
@@ -1443,7 +1535,7 @@ const Game = (() => {
         '</div>';
       G._rankId = null;
       const rank = TopTen.add({ name: G.playerName, brew: G.brew.name, style: G.brew.style,
-        role: ROLES[G.role].label.split(' from')[0], score: sc.final, day: G.day });
+        role: ROLES[G.role].label.split(' from')[0], score: sc.final, day: G.day, ending: e.title });
       if (rank) G._rankId = TopTen.all()[rank - 1].id;
       body += rank ? '<p class="rank">You placed <b>#' + rank + '</b> among the Shire\'s Finest Brewers!</p>' : '<p class="hint">Not quite enough for the Top Ten. Next time.</p>';
       footer = '<button class="btn-sec" onclick="Game.showTopTen(true)">Top Ten</button><button class="btn" onclick="location.reload()">Play Again</button>';
@@ -1469,7 +1561,7 @@ const Game = (() => {
     _pickDecision,
     openCaravan,
     decide: (d) => new Promise(r => showRouteDecision(d, r)),   // nested decision; resolves when chosen
-    _test: { showRouteDecision: (d, a) => showRouteDecision(d, a), showFork: (n) => showFork(n) }, // automated tests only
+    _test: { showRouteDecision: (d, a) => showRouteDecision(d, a), showFork: (n) => showFork(n), finalChoice: () => finalChoice() }, // automated tests only
   };
 })();
 

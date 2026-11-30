@@ -1,6 +1,6 @@
 // Bump this whenever card stats change — the title screen shows it so you can
 // confirm the browser is loading the latest card file.
-const CARDS_VERSION = 'acid floor, lactic +6, session fix (Nov 28)';
+const CARDS_VERSION = 'wheat hop buffs, card type labels (Nov 30)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
@@ -16,7 +16,7 @@ const CARD_POOL = [
   { id:'goldenprom',  name:'Golden Promise',        cat:'malt', lane:'hot', points:18, cost:2, tags:['sweet'],           desc:'' },
   { id:'vienna',      name:'Vienna Malt',           cat:'malt', lane:'hot', points:10,  cost:2, tags:['malty','toasty'],          desc:'Increases base score of all other malts on your hot side by +2.' },
   { id:'munich',      name:'Munich Malt',           cat:'malt', lane:'hot', points:18, cost:2, tags:['malty'],           desc:'' },
-  { id:'wheatwhite',  name:'White Wheat Malt',      cat:'malt', lane:'hot', points:12,  cost:1, tags:['bready','hazy','sticky'],          desc:'' },
+  { id:'wheatwhite',  name:'White Wheat Malt',      cat:'malt', lane:'hot', points:10,  cost:1, tags:['bready','hazy','sticky'],          desc:'Every hop on your hot side gets +3, including ones played later.' },
   { id:'expilsner',   name:'Extra Pale Pilsner',    cat:'malt', lane:'hot', points:12, cost:2, tags:['crisp'],           desc:'Your next hop this round costs 1 less and gets +2.' },
   { id:'floorpilsner',name:'Floor Malted Pilsner',  cat:'malt', lane:'hot', points:19, cost:3, tags:['crisp'],           desc:'If no crystal or dark malts on hot side, +10 bonus pts.' },
   { id:'darkmunich',  name:'Dark Munich',           cat:'malt', lane:'hot', points:19, cost:3, tags:['bready','toasty'], desc:'Each crystal malt already on your hot side gets +4 pts.' },
@@ -87,7 +87,7 @@ const CARD_POOL = [
   { id:'marshm',     name:'Marshmallow',     cat:'adjunct', lane:'both', points:8,  cost:1, tags:['sweet','smooth'],       desc:'All other smooth cards on your board get +2 pts.' },
 
   // Grain/texture adjuncts
-  { id:'flakedwheat',name:'Flaked Wheat',    cat:'adjunct', lane:'hot', points:9,  cost:1, tags:['smooth','bready','hazy','sticky'],      desc:'Every hop on your hot side gets +3.' },
+  { id:'flakedwheat',name:'Flaked Wheat',    cat:'adjunct', lane:'hot', points:9,  cost:1, tags:['smooth','bready','hazy','sticky'],      desc:'Every hop on your cold side gets +3, including ones played later.' },
   { id:'flakedrye',  name:'Flaked Rye',      cat:'adjunct', lane:'hot', points:9,  cost:1, tags:['dry','spicy','sticky'],          desc:'Next yeast card costs 1 less.' },
   { id:'flakedcorn', name:'Flaked Corn',     cat:'adjunct', lane:'hot', points:6,  cost:1, tags:['neutral','crisp'],      desc:'If 3+ neutral cards on board, +10 pts.' },
   { id:'ricehulls',  name:'Rice Hulls',      cat:'adjunct', lane:'hot', points:3,  cost:0, tags:['neutral'],              desc:'Draw 1 card. While this is on your hot side, sticky grains never clump (it clears a Stuck Mash too).' },

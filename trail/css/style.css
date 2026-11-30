@@ -745,3 +745,13 @@ body {
 .topten tr.seed td { color: var(--ink2); }
 .topten tr.you td { background: #f3e2a4; font-weight: bold; }
 .rank { font-size: 15px; text-align: center; }
+
+/* Crack of Doom choice cards */
+.end-option { border: 2px solid var(--parch3); background: var(--parch2); padding: 8px 10px; margin: 8px 0; text-align: left; }
+.end-option .eo-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.end-option .eo-head b { font-size: 14px; color: var(--ink); }
+.end-option .eo-head button { flex: 0 0 auto; padding: 6px 14px; }
+.end-option p { font-size: 12px; margin: 4px 0; }
+.end-option ul { margin: 2px 0 0 0; padding-left: 18px; font-size: 11px; }
+.end-option li.good { color: var(--green); }
+.end-option li.bad { color: var(--red); font-weight: bold; }

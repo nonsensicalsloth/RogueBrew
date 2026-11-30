@@ -38,7 +38,7 @@ const TopTen = (() => {
     return '<table class="topten"><tr><th>#</th><th>Brewer</th><th>Brew</th><th>Days</th><th>Score</th></tr>' +
       all().map((e, i) => '<tr class="' + (e.id && e.id === highlightId ? 'you' : '') + (e.seed ? ' seed' : '') + '">' +
         '<td>' + (i + 1) + '</td><td>' + esc(e.name) + '<small>' + esc(e.role || '') + '</small></td>' +
-        '<td>' + esc(e.brew) + '<small>' + esc(e.style || '') + '</small></td><td>' + e.day + '</td><td><b>' + e.score + '</b></td></tr>').join('') +
+        '<td>' + esc(e.brew) + '<small>' + esc(e.style || '') + (e.ending ? ' · ' + esc(e.ending) : '') + '</small></td><td>' + e.day + '</td><td><b>' + e.score + '</b></td></tr>').join('') +
       '</table>';
   }
 

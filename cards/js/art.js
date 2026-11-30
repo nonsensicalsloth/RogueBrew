@@ -785,9 +785,25 @@ function cardArtMini(c) {
 }
 
 // The art box at the top of a card: sprite plus a faint wash of the card's color behind it
+// Card type, shown small where the art meets the name (Specialty Beer needs an adjunct, etc.)
+const CARD_TYPE_NAMES = { malt: 'MALT', hop: 'HOP', yeast: 'YEAST', adjunct: 'ADJUNCT', process: 'PROCESS', token: 'TOKEN' };
+const CARD_TYPE_TIPS = {
+  malt: 'Malt: the base of a beer. Every complete beer needs one.',
+  hop: 'Hop: bitterness and aroma. Every complete beer needs one.',
+  yeast: 'Yeast: turns wort into beer. Every complete beer needs one.',
+  adjunct: 'Adjunct: anything extra, like fruit, spices or flaked grains. One on a complete beer makes it a Specialty Beer.',
+  process: 'Process: a brewing step. Most do their job and leave the board, drawing you a card.',
+  token: 'Token: made by other cards, not part of your deck.',
+};
+function cardTypeHtml(c) {
+  const t = CARD_TYPE_NAMES[c.cat];
+  return t ? `<span class="card-type t-${c.cat}" data-tip="${escAttrSafe(CARD_TYPE_TIPS[c.cat])}">${t}</span>` : '';
+}
+function escAttrSafe(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
 function cardArtHtml(c) {
   const { shape, base, accent } = cardArtSpec(c);
   const r = c.rarity || 'common';
   const svg = spriteSvg(shape, base, accent, { rare: r === 'rare' || r === 'epic', legendary: r === 'legendary' });
-  return `<div class="card-art" style="--art:${base}">${svg}</div>`;
+  return `<div class="card-art" style="--art:${base}">${svg}${cardTypeHtml(c)}</div>`;
 }

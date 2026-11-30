@@ -492,9 +492,8 @@ function applyCardEffect(card, lane, who) {
       addLog('6-Row Malt: next card costs 1 less.', isPlayer ? 'player' : 'enemy');
       break;
 
-    case 'mango':
-    case 'flakedwheat': {
-      const side = card.id === 'flakedwheat' ? 'hot' : lane;
+    case 'mango': {
+      const side = lane;
       const n = buffLaneCards(side, who, 3, c => c.cat === 'hop');
       addLog(`${card.name}: +3 to ${n} hop(s) on ${LANE_NAMES[side]}.`, who === 'p' ? 'player' : 'enemy');
       break;
@@ -1991,6 +1990,8 @@ const AURAS = {
   oats:       { n: 2, tags: ['hazy', 'roasty'] },
   yeastnutrient: { n: 2, cat: 'yeast', lane: 'cold' },
   nitro:      { n: 2, tags: ['smooth'] },
+  wheatwhite: { n: 3, cat: 'hop', lane: 'hot' },    // White Wheat Malt: hot-side hops
+  flakedwheat:{ n: 3, cat: 'hop', lane: 'cold' },   // Flaked Wheat: cold-side hops
 };
 function auraBonus(c, lane, who) {
   if (c._locked || c.cat === 'token' || !c.tags) return 0;

@@ -309,3 +309,16 @@
 #kw-tip { position: fixed; z-index: 9999; display: none; max-width: 260px; padding: 6px 9px; pointer-events: none;
   font-family: var(--read-font); font-size: 17px; line-height: 1.15; color: var(--text);
   background: #11111c; border: 1px solid var(--gold); border-radius: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+
+/* Card type: a small label where the art meets the name */
+.card-art { position: relative; }
+.card-type { position: absolute; left: 50%; bottom: -1px; transform: translate(-50%, 50%); z-index: 1;
+  font-family: var(--read-font); font-size: 11px; line-height: 1; letter-spacing: 1px; padding: 1px 4px 0;
+  background: var(--bg2); border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; opacity: .85; }
+.card-type.t-malt    { color: #d4af37; }
+.card-type.t-hop     { color: #4caf50; }
+.card-type.t-yeast   { color: #b86ad0; }
+.card-type.t-adjunct { color: #4fc3f7; }
+.card-type.t-process { color: #b0bec5; }
+.card-type.t-token   { color: #f44336; }
+.card-name-banner { padding-top: 7px; }
