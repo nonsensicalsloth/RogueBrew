@@ -233,6 +233,16 @@ function attentionDay() {
   changeAttention(d);
 }
 
+// ═══════════════════════════════════════════ RANGER FRIENDS
+// Befriend a Ranger early and they keep an eye on you: they may turn up at
+// river crossings to guide you, or on the road with news. Strangers are rare.
+const RANGER_NAMES = ['Halbarad', 'Dírhael', 'Belegorn', 'Arahael', 'Maldor'];
+function rangerFriend() { return G.pathFlags.rangerFriend || (G.pathFlags.metStrider ? 'Strider' : null); }
+function befriendRanger() {
+  if (!G.pathFlags.rangerFriend) G.pathFlags.rangerFriend = pick(RANGER_NAMES);
+  return G.pathFlags.rangerFriend;
+}
+
 // ═══════════════════════════════════════════ MORALE
 function changeMorale(n) { G.morale = clamp(Math.round(G.morale + n), 0, 100); }
 function moraleLabel() {

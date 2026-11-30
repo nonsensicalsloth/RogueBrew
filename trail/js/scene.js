@@ -216,8 +216,12 @@ const Scene = (() => {
       }
     }
 
-    // weather
-    const w = o.weather;
+    weatherFx(ctx, W, H, o.weather, t);
+  }
+
+  // Rain, snow, fog, heat and cold drawn over any scene.
+  function weatherFx(ctx, W, H, weather, t) {
+    const w = weather;
     if (w === 'rain' || w === 'storm') {
       ctx.fillStyle = 'rgba(180,200,230,0.6)';
       for (let i = 0; i < (w === 'storm' ? 70 : 40); i++) {
@@ -236,6 +240,35 @@ const Scene = (() => {
     } else if (w === 'cold') {
       ctx.fillStyle = 'rgba(200,220,255,0.10)'; ctx.fillRect(0, 0, W, H);
     }
+    if (w === 'fog') {
+      ctx.fillStyle = 'rgba(220,224,228,0.45)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(235,238,240,0.35)';
+      for (let i = 0; i < 4; i++) ctx.fillRect(0, Math.round(H * (0.3 + i * 0.15) + Math.sin(t + i) * 3), W, 6);
+    }
+  }
+
+  // A wide landscape with no road or party — used behind the hunting game.
+  // Horizon at `hy`; everything below is open ground for animals.
+  function backdrop(ctx, W, H, o) {
+    const p = seasonal(PAL[o.key] || PAL.shire, o.key, o.season || 'autumn');
+    const hy = o.horizon || Math.round(H * 0.3);
+    ctx.imageSmoothingEnabled = false;
+    const sg = ctx.createLinearGradient(0, 0, 0, hy);
+    sg.addColorStop(0, p.sky[0]); sg.addColorStop(1, p.sky[1]);
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, hy + 2);
+    if (o.weather === 'clear' || o.weather === 'heat') { ctx.fillStyle = 'rgba(255,240,180,0.95)'; ctx.beginPath(); ctx.arc(W * 0.85, hy * 0.35, 5, 0, Math.PI * 2); ctx.fill(); }
+    const mtn = o.key === 'mountain';
+    hills(ctx, W, hy - 2, mtn ? 22 : 8, mtn ? 0.03 : 0.02, 40, p.far, H, mtn);
+    if (mtn && !p.lessSnow) { ctx.fillStyle = 'rgba(255,255,255,' + (p.snowy ? 0.85 : 0.5) + ')'; props(70, 40, W, (x, k, r) => ctx.fillRect(x, Math.round(hy * 0.35 + r * 6), p.snowy ? 12 : 7, 3)); }
+    ctx.fillStyle = p.ground; ctx.fillRect(0, hy, W, H - hy);
+    const sp = o.key === 'forest' ? 12 : o.key === 'plains' ? 60 : 26;
+    props(sp, 0, W, (x, k, r) => { if (o.key !== 'plains' || r > 0.4) tree(ctx, o.key, x, hy + 2, r, p.near, p); });
+    props(23, 7, W, (x, k, r) => {                       // tufts / stones / snow across the field
+      if (p.snowy) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(x, hy + 10 + Math.round(r * (H - hy - 14)), 3, 1); return; }
+      ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(x, hy + 8 + Math.round(r * (H - hy - 12)), 2, 1);
+      if (r > 0.6) { ctx.fillStyle = p.leaf && r > 0.8 ? p.leaf[0] : p.near; ctx.fillRect(x + 4, hy + 6 + Math.round(r * 60), 1, 3); }
+    });
+    if (p.water) { ctx.fillStyle = p.water; ctx.fillRect(0, hy + 2, W, 3); }
   }
 
   // ── live canvas on the main screen ─────────────────────────────
@@ -289,5 +322,5 @@ const Scene = (() => {
     paint(cx, c.width, c.height, Object.assign(stateOpts(key), { walking: false, t: 3 }));
   }
 
-  return { init, setMoving, refresh, still, paletteFor, currentKey };
+  return { init, setMoving, refresh, still, paletteFor, currentKey, backdrop, weatherFx };
 })();

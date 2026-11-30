@@ -271,6 +271,18 @@ const TRAVEL_EVENTS = [
     apply() { const f = rand(15, 35); G.supplies.food += f; changeAttention(-15); return '+' + f + ' lbs food · the Rangers will cover your tracks.'; }
   },
   {
+    id: 'ranger_friend', bad: false,
+    weight: () => G.pathFlags.rangerFriend ? 2.5 : 0,
+    when: c => !c.dark && !c.mordor && G.miles < 2100,
+    apply() {
+      const n = G.pathFlags.rangerFriend;
+      const r = Math.random();
+      if (r < 0.4) { changeAttention(-20); return { title: n + ' finds you', text: 'Your Ranger friend falls in beside you for a mile. "There were men on your trail. There aren\'t now."', after: 'The Enemy\'s attention falls.' }; }
+      if (r < 0.7) { const a = rand(10, 20); G.supplies.arrows += a; return { title: n + ' finds you', text: 'A grey-green cloak on the path ahead. He leaves a bundle of arrows and is gone again.', after: '+' + a + ' arrows.' }; }
+      const f = rand(30, 50); G.supplies.food += f; return { title: n + ' finds you', text: 'He shares a brace of coneys and the news from the road, then melts back into the wild.', after: '+' + f + ' lbs food.' };
+    }
+  },
+  {
     id: 'eagle', bad: false,
     weight: 1.2,
     when: c => !c.dark,
@@ -357,14 +369,14 @@ const CHOICE_EVENTS = [
         { label: 'Nurse him through the night', note: 'Lose a day · might catch what he has',
           handler: () => {
             G.day += 1; changeMorale(8);
-            if (Math.random() < 0.5) { changeAttention(-25); UI.log('By morning he is on his feet: a Ranger of the North. "I will see that no one follows you." The Enemy\'s attention falls sharply.', 'good'); }
+            if (Math.random() < 0.5) { changeAttention(-25); const n = befriendRanger(); UI.log('By morning he is on his feet: a Ranger of the North named ' + n + '. "I will see that no one follows you — and I will keep an eye out for you on the road." The Enemy\'s attention falls sharply.', 'good'); }
             else UI.log('He recovers, and goes his way with heartfelt thanks.', 'good');
             if (Math.random() < 0.2) { const v = healthyVictim(); ail(v, 'fever'); UI.log(v.name + ' caught his fever.', 'bad'); }
           } },
         { label: 'Use athelas on him', note: '−1 athelas · quick, no risk', disabled: G.supplies.athelas < 1, disabledNote: 'No athelas',
           handler: () => {
             G.supplies.athelas--; changeMorale(8);
-            if (Math.random() < 0.6) { changeAttention(-25); UI.log('The athelas works at once. He is a Ranger, and he owes you: "No one will follow you from here." The Enemy\'s attention falls sharply.', 'good'); }
+            if (Math.random() < 0.6) { changeAttention(-25); const n = befriendRanger(); UI.log('The athelas works at once. He is a Ranger — ' + n + ' — and he owes you: "No one will follow you from here. I will be watching the road." The Enemy\'s attention falls sharply.', 'good'); }
             else UI.log('The athelas works at once. He thanks you and goes his way.', 'good');
           } },
         { label: 'Leave him some food', note: '−20 lbs food', disabled: G.supplies.food < 20, disabledNote: 'Not enough food',
@@ -528,6 +540,9 @@ const CHOICE_EVENTS = [
       choices: [
         { label: 'Trade with him', note: 'Arrows, athelas, dried meat',
           handler: () => Game.decide(roadTraderDecision('ranger', 'Trading with a Ranger', 'He has arrows fletched with grey goose, athelas, and strips of dried meat.')) },
+        { label: 'Share a round by his fire', note: '−3% brew · make a friend who knows the wild', disabled: G.beer < 3 || !!G.pathFlags.rangerFriend, disabledNote: G.pathFlags.rangerFriend ? 'You already have a Ranger friend' : 'Not enough brew',
+          handler: () => { spillBrew(3); const n = befriendRanger(); changeMorale(5); changeAttention(-8);
+            UI.log('He thaws by the second cup. His name is ' + n + '. "I will keep an eye on you, little brewers. You may see me again — at the fords, most likely."', 'good'); } },
         { label: 'Ask about the road ahead', note: 'Rangers see everything',
           handler: () => { const l = talkLines(1, 'ranger')[0]; UI.log(l.line + ' — a Ranger', 'good'); changeAttention(-5); } },
         { label: 'Nod and keep walking', note: '', handler: () => UI.log('He nods back. That is all.', 'dim') },

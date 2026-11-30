@@ -24,7 +24,7 @@ const Hunt = (() => {
     marsh:    [['pheasant', 5], ['rabbit', 2]],
   };
 
-  let cv, cx, running, timeLeft, animals, arrows, carcasses, shot, spawnT, last, done, terrain, lbsShot, flash;
+  let cv, cx, running, timeLeft, animals, arrows, carcasses, shot, spawnT, last, done, terrain, lbsShot, flash, sceneKey, huntT = 0;
 
   function pickSpecies() {
     const list = FAUNA[terrain] || FAUNA.shire;
@@ -68,17 +68,10 @@ const Hunt = (() => {
     cx.restore();
   }
 
+  // The hunting ground looks like where you are: same region, season and
+  // weather as the travel scene (see Scene.backdrop).
   function drawBg() {
-    const key = terrain;
-    const sky = { mountain: '#9ab0c4', forest: '#8ac0a8', marsh: '#9aa88a', plains: '#b8d4e0' }[key] || '#a8d8ea';
-    const ground = { mountain: '#7a7a68', forest: '#3a6a2a', marsh: '#4a5a3a', plains: '#a8a050' }[key] || '#6a9a3a';
-    cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
-    cx.fillStyle = ground; cx.fillRect(0, 50, W, H - 50);
-    cx.fillStyle = 'rgba(0,0,0,0.12)';
-    for (let i = 0; i < 40; i++) cx.fillRect((i * 37) % W, 64 + (i * 53) % (H - 70), 2, 1);
-    // a few bushes / trees for cover
-    cx.fillStyle = key === 'forest' ? '#1f401f' : '#3f6a2a';
-    [30, 110, 200, 285].forEach((x, i) => { cx.beginPath(); cx.arc(x, 62 + (i % 2) * 4, 9, Math.PI, 0); cx.fill(); });
+    Scene.backdrop(cx, W, H, { key: sceneKey, season: seasonOf(currentMonth()), weather: G.weather ? G.weather.type : 'clear', horizon: 50 });
   }
 
   function drawHud() {
@@ -96,7 +89,7 @@ const Hunt = (() => {
     last = now;
     timeLeft -= dt;
     spawnT -= dt;
-    if (spawnT <= 0) { spawn(); spawnT = (0.9 + Math.random() * 1.4) / gameAbundance(); }
+    if (spawnT <= 0) { spawn(); spawnT = (0.9 + Math.random() * 1.4) / (gameAbundance() * weatherAbundance()); }
 
     animals.forEach(o => {
       if (o.dead) return;
@@ -128,6 +121,8 @@ const Hunt = (() => {
     drawBg();
     animals.filter(o => o.dead).forEach(drawAnimal);
     animals.filter(o => !o.dead).forEach(drawAnimal);
+    Scene.weatherFx(cx, W, H, G.weather ? G.weather.type : 'clear', huntT);
+    huntT += dt;
     arrows.forEach(ar => {
       const p = Math.min(1, ar.p);
       const x = ar.sx + (ar.tx - ar.sx) * p, y = ar.sy + (ar.ty - ar.sy) * p;
@@ -175,13 +170,22 @@ const Hunt = (() => {
     document.getElementById('hunt-ok').onclick = () => { UI.closeModal(); cb(carried, lbsShot, shot); };
   }
 
+  // Weather changes the hunt: storms and snow keep animals in cover.
+  function weatherAbundance() {
+    const w = G.weather ? G.weather.type : 'clear';
+    return w === 'storm' ? 0.6 : w === 'snow' ? 0.75 : w === 'rain' ? 0.85 : 1;
+  }
+
   function start(terrainKey, onDone) {
+    sceneKey = terrainKey;
     terrain = FAUNA[terrainKey] ? terrainKey : 'shire';
     done = onDone;
     animals = []; arrows = []; shot = 0; lbsShot = 0; spawnT = 0.3; timeLeft = DURATION; flash = null;
     UI.showModal('Hunting',
       '<p class="hunt-help">Click or tap an animal to shoot. Lead moving targets. Each shot uses an arrow.' +
-      (gameAbundance() < 0.7 ? ' <b>It is winter — game is scarce.</b>' : gameAbundance() > 1.1 ? ' Summer — game is plentiful.' : '') + '</p>' +
+      (gameAbundance() < 0.7 ? ' <b>It is winter — game is scarce.</b>' : gameAbundance() > 1.1 ? ' Summer — game is plentiful.' : '') +
+      (weatherAbundance() < 0.9 ? ' The ' + (G.weather ? G.weather.label.toLowerCase() : 'weather') + ' keeps animals in cover.' : '') +
+      (G.weather && G.weather.type === 'fog' ? ' Fog — hard to see far.' : '') + '</p>' +
       '<div id="hunt-hud" class="hunt-hud"></div><canvas id="hunt-canvas" width="' + W + '" height="' + H + '"></canvas>',
       '<button class="btn-sec" id="hunt-stop">Stop hunting</button>', true);
     cv = document.getElementById('hunt-canvas');

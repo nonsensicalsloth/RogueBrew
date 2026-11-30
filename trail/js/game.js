@@ -461,6 +461,8 @@ const Game = (() => {
     if (lm.river) {
       const depth = rollRiverDepth(lm.river);
       G.pathFlags[lm.river + 'Depth'] = depth;
+      // Is there a Ranger at this crossing? Likely if you have a friend among them.
+      G.pathFlags._rangerHere = Math.random() < (rangerFriend() ? 0.6 : 0.08) ? lm.name : null;
     }
 
     G.currentRoute = null;
@@ -550,18 +552,29 @@ const Game = (() => {
         }),
     });
 
-    const guide = Object.assign({}, ford, {
-      label: 'Hire a Ranger to guide you across',
-      note: guideCost + ' coin · ' + Math.round(guideRisk * 100) + '% chance of trouble',
-      requires: (G) => G.supplies.coin >= guideCost && (!ford.requires || ford.requires(G)),
-      requiresNote: 'Need ' + guideCost + ' coin',
-      apply: withOutcome(guideRisk,
-        (G) => { G.supplies.coin -= guideCost; UI.log('A grim Ranger shows you where the stones lie. −' + guideCost + ' coin.', 'dim'); },
-        null),
-    });
+    // A Ranger guide — only if one happens to be here
+    const opts = [float];
+    if (G.pathFlags._rangerHere === here.name) {
+      const friend = rangerFriend();
+      opts.push(Object.assign({}, ford, friend ? {
+        label: friend + ' will guide you across',
+        note: 'Your Ranger friend was waiting · ' + Math.round(guideRisk * 100) + '% chance of trouble',
+        apply: withOutcome(guideRisk,
+          () => UI.log(friend + ' steps out of the reeds as if he had been waiting all along. "This way. Step where I step."', 'good'),
+          null),
+      } : {
+        label: 'Ask the Ranger by the ford to guide you',
+        note: guideCost + ' coin · ' + Math.round(guideRisk * 100) + '% chance of trouble',
+        requires: (G) => G.supplies.coin >= guideCost && (!ford.requires || ford.requires(G)),
+        requiresNote: 'Need ' + guideCost + ' coin',
+        apply: withOutcome(guideRisk,
+          (G) => { G.supplies.coin -= guideCost; UI.log('A grim Ranger shows you where the stones lie. −' + guideCost + ' coin.', 'dim'); },
+          null),
+      }));
+    }
 
     const i = routes.indexOf(ford);
-    return routes.slice(0, i + 1).concat([float, guide], routes.slice(i + 1));
+    return routes.slice(0, i + 1).concat(opts, routes.slice(i + 1));
   }
 
   // ── FORKS ──────────────────────────────────────────────────────────
@@ -584,6 +597,9 @@ const Game = (() => {
     if (here && here.river && G.location === fromName) {
       routes = augmentRiver(routes, here);
       body = riverPanel(here) + body;
+      if (G.pathFlags._rangerHere === here.name) body += rangerFriend()
+        ? '\n\nA grey-green cloak among the reeds: ' + rangerFriend() + ' is here, keeping an eye out for you.'
+        : '\n\nA Ranger is resting by the ford. He might show you the way across — for a price.';
     }
 
     const choices = routes.map(r => {
@@ -920,7 +936,7 @@ const Game = (() => {
       '<p>Brigands, orcs, wolves and worse wait on the road. Your <b>fighting strength</b> decides how fights go: how many of you are fit to fight, how many carry <b>blades</b>, whether you have <b>arrows</b>, your health and morale, and any allies you\'ve won. Every fight shows your odds. Buy blades in towns, and remember: each companion you lose makes the next fight harder.</p>' +
       '<p>At the great moments — Weathertop, the Bridge of Khazad-dûm, Shelob\'s lair — you can fight it out yourself in a short action scene. Do well and everyone walks away.</p>' +
       '<h4>Hunting &amp; Rivers</h4>' +
-      '<p>Hunting takes a day and arrows. You can only carry 100 lbs plus 50 per pony back to camp. At rivers, check the depth: ford, float the keg across, hire a guide, or wait for the water to drop.</p>' +
+      '<p>Hunting takes a day and arrows. You can only carry 100 lbs plus 50 per pony back to camp. At rivers, check the depth: ford, float the keg across, or wait for the water to drop. Sometimes a Ranger is at the crossing and will guide you — and if you\'ve made a friend among the Rangers, they\'ll often be waiting for you.</p>' +
       '<h4>Towns, Trading &amp; Talk</h4>' +
       '<p>Towns are like forts on the trail. Each store stocks different goods — hobbits don\'t sell swords, Edoras breeds cheap ponies, besieged Minas Tirith is short of food — and prices rise the further east you go. Stores buy back at half price.</p>' +
       '<p><b>Trade</b> in a town to see what the traders there will swap: "an Elf offers 2 athelas for 6% of your brew." New traders turn up each day. You\'ll meet Rangers, Elves, dwarves and peddlers on the road too.</p>' +

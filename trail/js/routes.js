@@ -1150,11 +1150,11 @@ const FORKS = {
               return {
                 decision: {
                   title: 'Tom Bombadil',
-                  body: 'A man in a tall blue feathered hat, singing nonsense. He led you from the trees, fed you, sang to the keg. The forest forgot you were there.\n\nHe eyes the keg with open curiosity.',
+                  body: 'Down the path comes a man, stamping and singing nonsense at the top of his voice: a bright blue jacket, a green belt, leather breeches, great yellow boots, and a tall battered hat with a long blue feather stuck in the band. Tom Bombadil! At a word from him the grasping trees let go, and he led you home to his house, where Goldberry set out bread, honey and cream. The forest forgot you were ever there.\n\nThen Tom picks up the keg — the keg that takes a pony to carry — tosses it from hand to hand, sniffs the bung, and gives it back with a wink, as if it were nothing much at all.',
                   choices: [
                     {
                       label: 'Pour Tom a drink',
-                      note: '−8% brew · gain Dúnedain swords',
+                      note: '−8% brew · he has old blades from the Barrow-downs',
                       disabled: G.beer < 8,
                       disabledNote: 'Not enough brew',
                       handler: () => {
@@ -1162,14 +1162,29 @@ const FORKS = {
                         G.pathFlags.dunedainSwords = true;
                         G.brewSharedWith.push('Tom Bombadil');
                         addNote('poured for Tom under the willows');
-                        UI.log('Tom drank deep and laughed. He pressed old Dúnedain blades into your hands. −8% brew · swords gained.', 'good');
+                        UI.log('Tom drank it down in one, declared it "merry and mellow", and brought out old blades of Westernesse from the Barrow-downs. −8% brew · Dúnedain swords.', 'good');
+                      },
+                    },
+                    {
+                      label: 'Stay a night with Tom and Goldberry',
+                      note: '1 day · rest, food, and nothing can follow you here',
+                      handler: () => {
+                        G.day += 1;
+                        G.freeMeals = (G.freeMeals || 0) + 1;
+                        healAll(15);
+                        changeMorale(12);
+                        G.attention = 0;
+                        Object.keys(G.illnesses).forEach(n => { if (G.illnesses[n] !== 'infection') delete G.illnesses[n]; });
+                        G.supplies.food += 40;
+                        addNote('rested under Tom Bombadil\'s roof');
+                        UI.log('A night of songs, rain on the roof, and the best supper since the Shire. In the morning the sick are well, no one is watching you, and Goldberry has packed 40 lbs of food.', 'good');
                       },
                     },
                     {
                       label: 'Thank him and move on',
-                      note: 'Tom led you out safely · no swords',
+                      note: 'Tom leads you out safely',
                       handler: () => {
-                        UI.log('Tom sang you out of the forest with a wave. All +8 health.', 'good');
+                        UI.log('Tom sang you out of the forest and waved his hat until you were out of sight. All +8 health.', 'good');
                       },
                     },
                   ],
