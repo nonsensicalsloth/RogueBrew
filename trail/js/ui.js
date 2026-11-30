@@ -20,7 +20,7 @@ const UI = (() => {
     el('c-might').textContent   = mightLabel(mg);
     el('c-might').className     = 'cv' + (mg >= 5 ? ' good' : mg >= 3.5 ? ' warn' : ' crit');
     const q = brewQualityLabel();
-    el('c-brew').innerHTML      = Math.round(G.beer) + '% · <span style="color:' + q.color + '">' + q.label + '</span>';
+    el('c-brew').innerHTML      = Math.round(G.beer) + '% · <span style="color:' + q.color + '">' + q.label + '</span>' + ((G.brewShaken || 0) >= 2 ? ' <small>·shaken</small>' : '');
     el('c-status').textContent  = _moving ? 'Moving' : 'Stopped';
     el('btn-speed').textContent = 'Speed: ' + ({ slow: 'Slow', normal: 'Normal', fast: 'Fast' }[G.speed] || 'Normal');
     if (el('btn-sound')) el('btn-sound').textContent = typeof Sound !== 'undefined' && Sound.isMuted() ? '🔇 Sound off' : '🔊 Sound on';

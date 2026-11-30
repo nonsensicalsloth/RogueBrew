@@ -9,7 +9,9 @@ const G = {
   // resources
   supplies: { food: 600, coin: 200, parts: 3, ponies: 4, athelas: 2, arrows: 30, blades: 1 },
   beer: 100,                   // keg VOLUME, 0–100 %
-  brewQ: 100,                  // keg QUALITY, 0–100 (spoils with heat, jostling, time)
+  brewQ: 90,                   // keg QUALITY, 0–100. Starts young and conditions on the road;
+                               // heat and age spoil it for good, jostling only until it settles
+  brewShaken: 0,               // the part of the quality loss that rest will win back
   roundsPoured: 0,
   lastRoundDay: -1,
   morale: 70,                  // 0–100 — low morale slows the party and invites sickness

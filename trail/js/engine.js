@@ -80,6 +80,7 @@ function brewCondition() {
 
 function brewQualityLabel() {
   const q = G.brewQ;
+  if (q >= 70 && brewConditioning()) return { label: 'Young', color: '#8ab03a' };
   if (q >= 85) return { label: 'Exceptional', color: '#5aaa3a' };
   if (q >= 70) return { label: 'Fine',        color: '#9aa030' };
   if (q >= 50) return { label: 'Drinkable',   color: '#c08a2a' };
@@ -89,30 +90,96 @@ function brewQualityLabel() {
 
 function hasLiving(rk) { return G.companions.some(c => c.rk === rk && c.health > 0); }
 
-// One day of the keg sitting on a pony's back.
+// How a keg really travels:
+//  • CONDITIONING — a fresh keg is young. For its first days or weeks on the
+//    road it rounds out and gets better. Dark beers take longest; wheat is
+//    ready almost at once.
+//  • AGE and HEAT — slow, permanent staling. Cool weather, snow and the deep
+//    places under the mountains slow it right down; resting in the shade on a
+//    hot day halves the heat damage.
+//  • SHAKING — rough roads, hard pace and storms stir the keg up. That loss
+//    is NOT permanent: rest a day or two and it settles back (faster in a
+//    town's cellar). A slow, steady walk lets it settle a little too.
+const BREW_COND_DAYS = { 'Stout': 28, 'Porter': 24, 'Lager': 18, 'Pale Ale': 14, 'IPA': 10, 'Wheat': 6 };
+function brewConditioning() { return G.beer > 0 && G.day <= (BREW_COND_DAYS[(G.brew && G.brew.style)] || 14); }
+
+// Jostle the keg: quality drops now, but the loss can settle back.
+function shakeBrew(n) {
+  if (G.beer <= 0 || n <= 0) return 0;
+  const before = G.brewQ;
+  G.brewQ = clamp(G.brewQ - n, 0, 100);
+  G.brewShaken = (G.brewShaken || 0) + (before - G.brewQ);
+  G._qCause = 'shaken';
+  return before - G.brewQ;
+}
+
+function atCellar() {
+  return typeof TOWN_STOCK !== 'undefined' && !!TOWN_STOCK[G.location];
+}
+
+// One day of the keg sitting on a pony's back (or in a cellar).
 function brewDecayDay(travelling) {
   if (G.beer <= 0) return;
   const st = brewStyle();
+  const style = G.brew ? G.brew.style : 'Pale Ale';
   const w = G.weather ? G.weather.type : 'clear';
-  let loss = 0.12 * st.spoil;
-  if (w === 'heat')  loss += 0.8 * st.heat;
-  if (w === 'storm') loss += 0.2;
-  if (travelling && G.pace === 'grueling')  loss += 0.35;
-  if (travelling && G.pace === 'strenuous') loss += 0.12;
-  if ((w === 'cold' || w === 'snow') && G.brew && G.brew.style === 'Wheat') loss = 0;
-  if (hasLiving('cellarman_c')) loss *= 0.6;   // the Cellarman keeps it cool and steady
-  else if (w === 'heat' && typeof missed === 'function' && missed('cellarman_c') && !G.pathFlags._missCellar) {
+  const cool = w === 'cold' || w === 'snow' || regionKey() === 'dark';
+  const bandBefore = G._qBand || brewQualityLabel().label;
+
+  // ageing and heat — permanent
+  let age = 0.12 * st.spoil * (cool ? 0.4 : 1);
+  let heat = w === 'heat' ? 0.6 * st.heat * (travelling ? 1 : 0.5) : 0;
+  if (cool && style === 'Wheat') age = 0;                     // cold keeps a wheat beer perfect
+  if (hasLiving('cellarman_c')) { age *= 0.6; heat *= 0.6; }  // the Cellarman keeps it cool and steady
+  else if (heat && typeof missed === 'function' && missed('cellarman_c') && !G.pathFlags._missCellar) {
     G.pathFlags._missCellar = true;
     news('Without ' + missed('cellarman_c') + ', nobody remembers to keep the keg in the shade. You can taste it.', 'dim');
   }
-  G.brewQ = clamp(G.brewQ - loss, 0, 100);
+  if (heat > age) G._qCause = 'heat'; else if (age) G._qCause = G._qCause || 'age';
+  G.brewQ = clamp(G.brewQ - age - heat, 0, 100);
+
+  // shaking — comes back with rest
+  let shake = 0;
+  if (travelling && G.pace === 'grueling')  shake += 0.9;
+  if (travelling && G.pace === 'strenuous') shake += 0.3;
+  if (w === 'storm') shake += 0.2;
+  if (hasLiving('cooper')) shake *= 0.6;                      // the Cooper lashes it down properly
+  if (shake) shakeBrew(shake);
+  const settle = !travelling ? (atCellar() ? 7 : 3.5) : G.pace === 'steady' ? 0.3 : 0;
+  const back = Math.min(G.brewShaken || 0, settle);
+  if (back > 0) { G.brewShaken -= back; G.brewQ = clamp(G.brewQ + back, 0, 100); }
+
+  // conditioning — a young keg comes into its own
+  if (brewConditioning()) G.brewQ = clamp(G.brewQ + 11 / (BREW_COND_DAYS[style] || 14), 0, 100);
+
+  brewBandNews(bandBefore, back > 0);
+}
+
+// Tell the player when the keg changes, and why — so they can do something about it.
+const Q_ORDER = ['Skunked', 'Turning', 'Drinkable', 'Fine', 'Young', 'Exceptional'];
+function brewBandNews(before, settled) {
+  const after = brewQualityLabel().label;
+  G._qBand = after;
+  if (after === before || after === 'Young') return;
+  const n = G.brew.name, up = Q_ORDER.indexOf(after) > Q_ORDER.indexOf(before);
+  if (before === 'Young') news('The ' + n + ' has come into its own on the road. It\'s ' + after.toLowerCase() + ' now — ready to pour.', 'good');
+  else if (up) news(settled ? 'The keg has settled after its shaking. The ' + n + ' is ' + after.toLowerCase() + ' again.'
+                            : 'The ' + n + ' is ' + after.toLowerCase() + ' again.', 'good');
+  else {
+    const why = { heat: 'The heat is getting into the keg. Rest in the shade through hot days, and keep moving when it\'s cool.',
+                  shaken: 'The keg\'s been shaken about and the beer is cloudy and lively. A day or two of rest will let it settle.',
+                  spill: 'Water and grit got into the keg.',
+                  age: 'It\'s been a long time in the barrel.' }[G._qCause || 'age'];
+    news('The ' + n + ' has gone from ' + before.toLowerCase() + ' to ' + after.toLowerCase() + '. ' + why, after === 'Turning' || after === 'Skunked' ? 'bad' : 'dim');
+  }
+  G._qCause = null;
 }
 
 // Lose volume (and optionally quality) from the keg. Returns amount lost.
 function spillBrew(vol, qual) {
   const before = G.beer;
   G.beer = Math.max(0, G.beer - vol);
-  if (qual) G.brewQ = clamp(G.brewQ - qual, 0, 100);
+  if (qual) { G.brewQ = clamp(G.brewQ - qual, 0, 100); G._qCause = 'spill'; }
   return before - G.beer;
 }
 

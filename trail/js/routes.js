@@ -605,7 +605,7 @@ function resolveDoomScene(res) {
     return;
   }
   soften(res.hits * 5);
-  const lost = Math.round(spillBrew(res.hits * 3, res.hits * 2));
+  const lost = Math.round(spillBrew(res.hits * 3)); shakeBrew(res.hits * 2);
   UI.log('Lava caught you ' + res.hits + ' time' + (res.hits > 1 ? 's' : '') + ' on the way up. Burns all round, and the keg is scorched. −' + lost + '% brew.', 'bad');
 }
 

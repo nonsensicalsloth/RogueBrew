@@ -181,9 +181,8 @@ const TRAVEL_EVENTS = [
     title: 'A rough stretch of road',
     text: 'The keg bangs against the pony\'s flank all afternoon. You can hear it sloshing.',
     apply() {
-      const q = hasLiving('cooper') ? 2 : 5;
-      G.brewQ = clamp(G.brewQ - q, 0, 100);
-      return 'Brew quality −' + q + '.';
+      const q = Math.round(shakeBrew(hasLiving('cooper') ? 2 : 5));
+      return 'Brew quality −' + q + ' (it will settle if you rest).';
     }
   },
   {

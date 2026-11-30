@@ -995,7 +995,9 @@ const Game = (() => {
         '<div><span>Volume</span><div class="bar"><i style="width:' + Math.round(G.beer) + '%;background:' + brewCondition().color + '"></i></div><b>' + Math.round(G.beer) + '%</b></div>' +
         '<div><span>Quality</span><div class="bar"><i style="width:' + Math.round(G.brewQ) + '%;background:' + q.color + '"></i></div><b>' + q.label + '</b></div>' +
       '</div>' +
-      '<p class="hint">' + st.desc + ' A jug sells for about ' + Math.round(jugPrice() * sellMult()) + ' coin.</p>' +
+      '<p class="hint">' + ((G.brewShaken || 0) >= 2 ? '<b>Shaken up</b> — rest to let it settle (about ' + Math.round(G.brewShaken) + ' points will come back). ' : '') +
+        (brewConditioning() ? '<b>Still young</b> — it gets better for the first days on the road. ' : '') +
+        st.desc + ' A jug sells for about ' + Math.round(jugPrice() * sellMult()) + ' coin.</p>' +
       (G.tastingNotes.length ? '<p class="notes"><b>Tasting notes:</b> ' + G.tastingNotes.map(esc).join('; ') + '.</p>' : '') +
       '</div>';
     UI.showModal('Party Status',
@@ -1128,7 +1130,7 @@ const Game = (() => {
     stopTravel();
     const back = () => { UI.hideDecision(); _decisionActive = false; };
     _currentChoices = [
-      { label: 'Rest 1 day',  note: 'Heal +10 · eat food', _handler: () => { back(); restDay(); proceed(promptContinue); } },
+      { label: 'Rest 1 day',  note: 'Heal +10 · eat food' + ((G.brewShaken || 0) >= 2 ? ' · let the keg settle' : '') + (G.weather && G.weather.type === 'heat' ? ' · keep the keg in the shade' : ''), _handler: () => { back(); restDay(); proceed(promptContinue); } },
       { label: 'Rest 3 days', note: 'Heal +30 · eat more food', _handler: () => { back(); restDay(); restDay(); restDay(); proceed(promptContinue); } },
       { label: 'Cancel', _handler: () => { back(); promptContinue(); } },
     ];
