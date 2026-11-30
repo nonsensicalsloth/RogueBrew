@@ -193,6 +193,7 @@ function oddsNote(enemy) {
 function resolveFight(enemy) {
   const p = fightOdds(enemy);
   if (G.supplies.arrows > 0) G.supplies.arrows = Math.max(0, G.supplies.arrows - rand(2, 5));
+  changeAttention(6);                    // fighting is loud
   const r = Math.random();
   if (r < p * 0.45) return 'rout';
   if (r < p)        return 'win';
@@ -202,6 +203,35 @@ function resolveFight(enemy) {
 
 // Damage multiplier for passive encounters (wolves, orc scouts...).
 function mightScale() { return clamp(5.5 / Math.max(partyMight(), 1), 0.5, 1.6); }
+
+// ═══════════════════════════════════════════ THE ENEMY'S ATTENTION
+// One visible meter instead of a hidden flag. Spies, brigands, loud fights,
+// main roads and gossipy towns raise it. Leaving the road, fog and rain,
+// cold camps, Rangers and elven lands lower it. The higher it is, the more
+// often you're ambushed and the worse it gets.
+function changeAttention(n) { G.attention = clamp(Math.round((G.attention + n) * 10) / 10, 0, 100); }
+
+function attentionLabel(a) {
+  a = a == null ? G.attention : a;
+  if (a >= 70) return 'Hunted';
+  if (a >= 45) return 'Followed';
+  if (a >= 20) return 'Noticed';
+  return 'Unseen';
+}
+
+function attentionDay() {
+  const flavor = G.currentRoute && G.currentRoute.modifier ? G.currentRoute.modifier.flavor : 'road';
+  let d = -0.5;                                         // trails go cold, slowly
+  if (flavor === 'road') d += 1.7;                      // main roads are watched
+  else if (flavor === 'dark') d -= 1.5;                 // few eyes underground
+  else d -= 0.7;                                        // wild country, forests, marshes
+  const w = G.weather ? G.weather.type : 'clear';
+  if (w === 'fog' || w === 'rain' || w === 'storm' || w === 'snow') d -= 1;
+  if (G.coldCamp) d -= 3;
+  if (G.pathFlags.metStrider) d -= 0.7;                 // he knows the hidden paths
+  if (G.pathFlags.inMordor) d += 3;                     // the Eye
+  changeAttention(d);
+}
 
 // ═══════════════════════════════════════════ MORALE
 function changeMorale(n) { G.morale = clamp(Math.round(G.morale + n), 0, 100); }
@@ -498,10 +528,16 @@ function travelDay() {
   const sick = Object.keys(G.illnesses).length;
   if (sick) changeMorale(-0.5 * sick);
 
-  // Slow natural recovery when well-fed & not strained
-  if (G.supplies.food > 0 && G.pace !== 'grueling' && sick === 0) {
+  // Slow natural recovery when well-fed & not strained (none in a cold camp)
+  if (G.supplies.food > 0 && G.pace !== 'grueling' && sick === 0 && !G.coldCamp) {
     healAll(G.morale >= 75 ? 3 : 2);
   }
+  if (G.coldCamp) {
+    changeMorale(-1);
+    if (G.weather && (G.weather.type === 'cold' || G.weather.type === 'snow')) damageAll(1);
+  }
+
+  attentionDay();
 
   checkDeaths();
 }

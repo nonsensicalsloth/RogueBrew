@@ -48,7 +48,8 @@ const Battle = (() => {
       S = { p: 0, b: -0.28, speed: 0.052 * fast, bspeed: 0.046, orcs: [], spawn: 0.8, stun: 0, hits: 0, caught: false, t: 0 };
     } else if (kind === 'webs') {
       S = { layer: 0, layers: 3, strands: [], cutR: G.pathFlags.dunedainSwords ? 10 : 7,
-            total: 24 + (G.pathFlags.phialOfGaladriel ? 8 : 0) + (G.pathFlags.metStrider ? 3 : 0),
+            total: 24 + (G.pathFlags.phialOfGaladriel ? 8 : 0) + (G.pathFlags.metStrider ? 3 : 0)
+                 - (G.gollum && G.gollum.stage === 'guide' ? 6 : 0),   // Sméagol led you straight to her
             t: 0, recoil: 0, snaps: [] };
       makeWeb();
     }

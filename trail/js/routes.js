@@ -22,52 +22,42 @@
 // route-specific encounters take priority over generic ones.
 // ═══════════════════════════════════════════
 
-// ── SPY / AMBUSH / BANDIT SYSTEM ─────────────────────────────────────
-// Road dangers scale by region. rollRoadDangers() accepts a region key;
-// each region defines per-day base rates for spies, ambushes, and bandits.
-// Brigand encounters are passive (they steal some food and flip spyFlag),
-// distinct from ambushes (which are full fight/run/bribe decisions).
-//
-// Escalation:
-//   After 2+ ambushes: +3% to each rate in the current region.
-//   After 3+ ambushes: Gap of Rohan leg gets its own harassment.
+// ── THE ENEMY'S ATTENTION: SPIES, AMBUSHES, BRIGANDS ─────────────────
+// Road dangers scale by region AND by how much attention you've drawn
+// (G.attention, 0–100, shown to the player as Unseen → Hunted).
+//   • Spies spotting you raise attention (always shown — no hidden state).
+//   • Ambushes only come once you've been Noticed, and grow more likely
+//     the higher attention climbs.
+//   • Brigands are thugs who sell what they saw: they raise attention too.
 //
 // Called from road-flavored dailyRoll: rollRoadDangers(G, 'shire') etc.
 
 const ROAD_REGION_RATES = {
-  // region: { spy: per-day, ambush: per-day (only when tracked), bandit: per-day }
+  // region: { spy: per-day, ambush: per-day at attention 70, bandit: per-day }
   shire:      { spy: 0.03, ambush: 0.06, bandit: 0.00 }, // no brigands in the Shire
   eriador:    { spy: 0.05, ambush: 0.09, bandit: 0.05 },
   wilderness: { spy: 0.07, ambush: 0.12, bandit: 0.08 },
 };
 
 function roadRates(region) {
-  const base = ROAD_REGION_RATES[region] || ROAD_REGION_RATES.eriador;
-  const esc  = G.totalAmbushes >= 2 ? 0.03 : 0;
-  return {
-    spy:     base.spy     + esc,
-    ambush:  base.ambush  + esc,
-    bandit:  base.bandit  + esc,
-  };
+  return ROAD_REGION_RATES[region] || ROAD_REGION_RATES.eriador;
 }
 
 function rollRoadDangers(G, region) {
   const rates = roadRates(region || 'eriador');
 
-  // Ambush (if being tracked) — highest priority
-  if (G.spyFlag && Math.random() < rates.ambush) {
+  // Ambush — only once you've been noticed; likelier the more you're watched
+  if (G.attention >= 20 && Math.random() < rates.ambush * (G.attention - 10) / 60) {
     return buildAmbushDecision();
   }
 
   // Brigands — decision encounter. Smaller than a full ambush.
   // Sets spyFlag (they're working with spies). Player gets fight/run/bribe.
   if (rates.bandit > 0 && Math.random() < rates.bandit) {
-    const hidden = G.totalAmbushes < 2;
     return {
       decision: {
         title: 'Brigands on the road',
-        body:  'A small band of men step out and demand a toll. They are armed but few.' +
-               (hidden ? '' : ' They do not act like common thieves — more like scouts.'),
+        body:  'A small band of men step out and demand a toll. They are armed but few. Whatever happens, they will sell what they saw to someone.',
         choices: [
           {
             label: 'Fight them off',
@@ -108,16 +98,19 @@ function rollRoadDangers(G, region) {
     };
   }
 
-  // Spy sighting
+  // Spy sighting — always shown, so you know where you stand
   if (Math.random() < rates.spy) {
-    const wasAlreadyTracked = G.spyFlag;
-    G.spyFlag = true;
-    const hidden = G.totalAmbushes < 2;
-    if (wasAlreadyTracked) return null; // don't spam spy events
-    if (hidden) {
-      return { title: 'Watched from the hedgerow', text: 'A figure slipped back into the trees the moment you looked up. Probably nothing.', aftermath: '', bad: false };
-    }
-    return { title: 'Spies on the road', text: 'A figure watches from the ridge and vanishes. You are being followed.', aftermath: 'You feel tracked.', bad: true };
+    const before = attentionLabel();
+    changeAttention(rand(12, 20));
+    const after = attentionLabel();
+    const sights = [
+      ['Watched from the hedgerow', 'A figure slipped back into the trees the moment you looked up.'],
+      ['Spies on the road', 'A man in a shabby cloak watches you pass from a ridge, then hurries off east.'],
+      ['A rider far behind', 'All afternoon, a single rider keeps the same distance behind you.'],
+      ['Crows overhead', 'A flock of black crows circles the party twice, then flies hard to the south.'],
+    ];
+    const [title, text] = pick(sights);
+    return { title, text, aftermath: before === after ? 'The Enemy\'s attention grows.' : 'You are now ' + after.toLowerCase() + '.', bad: true };
   }
   return null;
 }
@@ -586,7 +579,7 @@ function buildWatcherEncounter() {
 }
 
 // ── URUK-HAI AMBUSH at the Fords of Isen ────────────────────────────
-// Fires when sarumanCounter >= 3 at the crossing. Worse than a normal
+// Fires when you reach the crossing with attention >= 60. Worse than a normal
 // ambush — Uruk-hai are professional soldiers.
 function buildIsenAmbushDecision() {
   return {
@@ -1556,17 +1549,15 @@ const FORKS = {
         {
           label: 'Rest one night atop Amon Sûl',
           note: (G) => {
-            const base = 50;
-            const bonus = G.spyFlag ? 25 : 0;
-            const total = base + bonus;
-            return total + '% chance of attack tonight' + (bonus ? ' (you are tracked)' : '');
+            const total = Math.round((0.35 + G.attention / 200) * 100);
+            return total + '% chance of attack tonight (you are ' + attentionLabel().toLowerCase() + ')';
           },
           _chainTo: 'Weathertop',
           apply: (G) => {
             G.day += 1;
             healAll(8);
             UI.log('Rested a night atop Weathertop.', 'dim');
-            const chance = G.spyFlag ? 0.75 : 0.50;
+            const chance = 0.35 + G.attention / 200;
             if (Math.random() < chance) {
               window._weathertopNazgul = true;
             }
@@ -1970,7 +1961,7 @@ const FORKS = {
     title: 'South from Rivendell — choose your road',
     body: (G) => {
       let s = 'Three roads south. Once you commit you cannot turn back from your choice.';
-      if (G.totalAmbushes >= 3) s += '\n\nYou have been tracked hard. The Gap of Rohan road may be the worst-watched right now.';
+      if (G.attention >= 45) s += '\n\nYou are ' + attentionLabel().toLowerCase() + '. The Gap of Rohan road is Saruman\'s country — arrive there hunted and his Uruk-hai will be waiting at the Isen.';
       return s;
     },
     routes: (G) => {
@@ -2301,7 +2292,7 @@ const FORKS = {
   // ── Dunland — long road south through hostile country ────────────
   //
   // This is THE long leg. Saruman's spies watch — crebain spy variant
-  // increments sarumanCounter. Brigand/ambush rates ramp UP as you go
+  // raises the Enemy's attention. Brigand/ambush rates ramp UP as you go
   // further south (we use mile threshold to escalate).
   //
   'Dunland': {
@@ -2319,8 +2310,7 @@ const FORKS = {
             const bite = rollPonyBite(G); if (bite) return bite;
             // Crebain — Saruman's spies (variant on spy event)
             if (Math.random() < 0.04) {
-              G.spyFlag = true;
-              G.sarumanCounter = (G.sarumanCounter || 0) + 1;
+              changeAttention(18);
               return {
                 title: 'Crebain from Dunland',
                 text:  'A flock of black crows swept low overhead, circled twice, and sped south. Saruman\'s spies, surely.',
@@ -2331,11 +2321,7 @@ const FORKS = {
             // Road dangers — wilderness rates. Only spy/watch events bump
             // the Saruman counter (brigands are just thugs, not necessarily
             // Saruman's eyes — though they leave you tracked).
-            const road = rollRoadDangers(G, 'wilderness');
-            if (road && (road.title === 'Watched from the hedgerow' || road.title === 'Spies on the road')) {
-              G.sarumanCounter = (G.sarumanCounter || 0) + 1;
-            }
-            return road;
+            return rollRoadDangers(G, 'wilderness');
           },
         },
       ];
@@ -2344,22 +2330,22 @@ const FORKS = {
 
   // ── Fords of Isen ────────────────────────────────────────────────
   //
-  // Crossing into Rohan. If sarumanCounter >= 3, Uruk-hai ambush is
+  // Crossing into Rohan. If attention >= 60, Uruk-hai ambush is
   // GUARANTEED at the crossing — the bad ambush per design.
   //
   'Fords of Isen': {
     title: 'The Fords of Isen',
     body: (G) => {
       const depth = G.pathFlags.isenDepth || 4;
-      const sc = G.sarumanCounter || 0;
       let s = 'The Isen runs cold and broad. Currently ' + depth + ' ft at the fords.';
-      if (sc >= 3) s += '\n\nThere is movement on the far bank. Black shapes. Many of them.';
+      if (G.attention >= 60) s += '\n\nThere is movement on the far bank. Black shapes. Many of them. Saruman knows you are coming.';
+      else if (G.attention >= 35) s += '\n\nCrows wheel over the far bank. Someone may be watching the fords.';
       return s;
     },
     routes: (G) => {
       const depth = G.pathFlags.isenDepth || 4;
-      const sc = G.sarumanCounter || 0;
-      const sarumanAmbush = sc >= 3;
+      // Uruk-hai wait at the fords if you arrive Hunted (attention ≥ 60)
+      const sarumanAmbush = G.attention >= 60;
 
       const cross = {
         label: sarumanAmbush ? 'Cross — they\'re waiting' : 'Cross the Fords',
@@ -3614,6 +3600,12 @@ function rollEventForRoute() {
   if (Math.random() > rate) return null;
 
   const ctx = eventContext(mod.flavor || 'road');
+
+  // About a third of the time, it's a traveller or a chance that wants a decision
+  if (Math.random() < 0.3) {
+    const dec = pickChoiceEvent(ctx);
+    if (dec) return { decision: dec };
+  }
 
   // Good or bad today? Then pick among events that fit the moment —
   // their weights follow season, region, weather, pace and party state.

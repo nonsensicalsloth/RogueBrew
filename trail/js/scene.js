@@ -30,6 +30,33 @@ const Scene = (() => {
     return 'shire';
   }
 
+  // Seasons repaint the land: snow and bare trees in winter, turning
+  // leaves in autumn, blossom in spring, sun-baked grass in summer.
+  // Underground and Mordor don't have seasons worth speaking of.
+  function seasonal(base, key, season) {
+    const p = Object.assign({}, base);
+    if (key === 'dark' || key === 'mordor') return p;
+    if (season === 'winter') {
+      p.sky = ['#aab6c0', '#e2e6ea'];
+      p.far = '#c4ccd2'; p.mid = key === 'forest' ? '#2a4a34' : '#9aa4a6';
+      p.ground = '#e6ecef'; p.road = '#b4ac9c'; p.near = key === 'forest' || key === 'mountain' ? '#2a4a30' : '#6a6458';
+      p.bare = key !== 'forest' && key !== 'mountain'; p.snowy = true;
+      if (p.water) p.water = '#8aa4b8';
+    } else if (season === 'autumn') {
+      p.far = key === 'mountain' ? p.far : '#a8945a';
+      if (key !== 'mountain') { p.mid = '#9a6a2a'; p.ground = key === 'marsh' ? '#5a5a34' : '#8a8a44'; }
+      p.leaf = ['#c8702a', '#d89a30', '#a84a1a'];
+    } else if (season === 'spring') {
+      if (key !== 'mountain' && key !== 'marsh') { p.ground = '#76b44a'; p.mid = '#5aa03a'; }
+      p.blossom = key === 'shire' || key === 'river' || key === 'plains';
+    } else if (season === 'summer') {
+      if (key === 'plains') { p.ground = '#c2aa5a'; p.far = '#b0a868'; }
+      else if (key === 'shire' || key === 'river') { p.ground = '#8aa840'; }
+      if (key === 'mountain') p.lessSnow = true;
+    }
+    return p;
+  }
+
   // Deterministic pseudo-random from an integer
   function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
@@ -59,7 +86,8 @@ const Scene = (() => {
     }
   }
 
-  function tree(ctx, key, x, gy, r, c) {
+  function tree(ctx, key, x, gy, r, c, p) {
+    p = p || {};
     const h = 10 + Math.round(r * 10);
     if (key === 'forest' || key === 'mountain') {
       ctx.fillStyle = c;
@@ -70,6 +98,7 @@ const Scene = (() => {
         ctx.lineTo(x + 6 - i, gy - i * h / 3);
         ctx.closePath(); ctx.fill();
       }
+      if (p.snowy) { ctx.fillStyle = '#f2f6f8'; ctx.fillRect(x - 1, gy - h - 7, 2, 3); ctx.fillRect(x - 4, gy - 2, 8, 1); }
     } else if (key === 'marsh') {
       ctx.fillStyle = c;
       for (let i = -2; i <= 2; i++) ctx.fillRect(x + i * 2, gy - 4 - Math.round(hash(x + i) * 6), 1, 6);
@@ -78,9 +107,15 @@ const Scene = (() => {
       ctx.beginPath(); ctx.moveTo(x - 5, gy); ctx.lineTo(x - 1, gy - h); ctx.lineTo(x + 2, gy - h / 2); ctx.lineTo(x + 5, gy); ctx.closePath(); ctx.fill();
     } else if (key === 'dark') {
       ctx.fillStyle = c; ctx.fillRect(x - 3, gy - 40, 6, 40); ctx.fillRect(x - 5, gy - 42, 10, 3);
+    } else if (p.bare) {
+      ctx.fillStyle = '#4a3a2a'; ctx.fillRect(x - 1, gy - h, 2, h);
+      ctx.fillRect(x - 4, gy - h + 2, 3, 1); ctx.fillRect(x + 1, gy - h + 4, 4, 1); ctx.fillRect(x - 3, gy - h + 6, 2, 1);
+      if (p.snowy) { ctx.fillStyle = '#f2f6f8'; ctx.fillRect(x - 4, gy - h + 1, 3, 1); ctx.fillRect(x + 1, gy - h + 3, 4, 1); }
     } else {
       ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 1, gy - h / 2, 2, h / 2);
-      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, gy - h / 2 - 3, 4 + r * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.leaf ? p.leaf[Math.floor(r * p.leaf.length) % p.leaf.length] : c;
+      ctx.beginPath(); ctx.arc(x, gy - h / 2 - 3, 4 + r * 3, 0, Math.PI * 2); ctx.fill();
+      if (p.blossom && r > 0.4) { ctx.fillStyle = '#f4c4d4'; ctx.fillRect(x - 2, gy - h / 2 - 5, 1, 1); ctx.fillRect(x + 2, gy - h / 2 - 3, 1, 1); ctx.fillRect(x, gy - h / 2 - 1, 1, 1); }
     }
   }
 
@@ -116,7 +151,7 @@ const Scene = (() => {
   // ── main painter ────────────────────────────────────────────────
   // opts: { key, t, walking, party (count), weather, ponies, keg, torch }
   function paint(ctx, W, H, o) {
-    const p = PAL[o.key] || PAL.shire;
+    const p = seasonal(PAL[o.key] || PAL.shire, o.key, o.season || 'autumn');
     const t = o.t || 0;
     ctx.imageSmoothingEnabled = false;
 
@@ -141,13 +176,13 @@ const Scene = (() => {
     } else {
       const mtn = o.key === 'mountain' || o.key === 'mordor';
       hills(ctx, W, H * (mtn ? 0.55 : 0.6), mtn ? 30 : 10, mtn ? 0.03 : 0.02, far, p.far, H, mtn);
-      if (o.key === 'mountain') { // snowcaps
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        props(70, far, W, (x, k, r) => { ctx.fillRect(x, Math.round(H * 0.2 + r * 10), 8, 3); });
+      if (o.key === 'mountain' && !p.lessSnow) { // snowcaps
+        ctx.fillStyle = 'rgba(255,255,255,' + (p.snowy ? 0.85 : 0.5) + ')';
+        props(70, far, W, (x, k, r) => { ctx.fillRect(x, Math.round(H * 0.2 + r * 10), p.snowy ? 14 : 8, p.snowy ? 5 : 3); });
       }
       hills(ctx, W, H * 0.7, 6, 0.045, mid * 0.7, p.mid, H, false);
       props(o.key === 'forest' ? 14 : o.key === 'plains' ? 70 : 30, mid, W,
-        (x, k, r) => { if (o.key !== 'plains' || r > 0.4) tree(ctx, o.key, x, Math.round(H * 0.72), r, p.near); });
+        (x, k, r) => { if (o.key !== 'plains' || r > 0.4) tree(ctx, o.key, x, Math.round(H * 0.72), r, p.near, p); });
     }
 
     // ground and road
@@ -156,7 +191,7 @@ const Scene = (() => {
     ctx.fillStyle = p.road; ctx.fillRect(0, gy - 3, W, 6);
     props(9, near, W, (x, k, r) => {           // road texture + tufts
       ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x, gy - 1 + Math.round(r * 3), 2, 1);
-      if (r > 0.6) { ctx.fillStyle = p.near; ctx.fillRect(x + 3, gy + 5, 1, 2); ctx.fillRect(x + 5, gy + 4, 1, 3); }
+      if (r > 0.6 && !p.snowy) { ctx.fillStyle = p.leaf && r > 0.85 ? p.leaf[0] : p.near; ctx.fillRect(x + 3, gy + 5, 1, 2); ctx.fillRect(x + 5, gy + 4, 1, 3); }
     });
 
     // the party
@@ -212,6 +247,7 @@ const Scene = (() => {
       t, walking: moving,
       party: livingMembers().length,
       weather: G.weather ? G.weather.type : 'clear',
+      season: typeof seasonOf === 'function' ? seasonOf(currentMonth()) : 'autumn',
       ponies: G.supplies.ponies,
       keg: G.beer > 0,
     };

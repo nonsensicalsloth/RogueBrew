@@ -31,7 +31,9 @@ const G = {
   pathFlags: {},
 
   // spy / tracked system
-  spyFlag: false,            // currently being tracked? resets after ambush
+  attention: 0,              // 0–100: how closely the Enemy is watching you (see engine.js)
+  coldCamp: false,           // camp without fires: harder to spot, but no healing
+  gollum: { stage: 'none', since: 0 },
   totalAmbushes: 0,          // lifetime count of ambush encounters resolved
   sarumanCounter: 0,         // ratchets up on spy/brigand events south of Rivendell
 
@@ -211,3 +213,15 @@ const DEPART_MONTHS = [
   { mo: 8, label: 'September', note: 'As Frodo did. Harvest-time foraging on the road, but you reach Caradhras as winter closes the pass.' },
   { mo: 10,label: 'November',  note: 'Bitter. Snow from the start, little game, and Caradhras at its cruellest. For the brave.' },
 ];
+
+// The old binary "spyFlag" is now a view of the attention meter, so older
+// story code keeps working: reading it asks "are we being followed?", and
+// setting it true/false raises or lowers attention.
+Object.defineProperty(G, 'spyFlag', {
+  get() { return G.attention >= 45; },
+  set(v) {
+    if (v) G.attention = Math.min(100, Math.max(G.attention + 15, 45));
+    else   G.attention = Math.max(0, G.attention - 35);
+  },
+  enumerable: false,
+});

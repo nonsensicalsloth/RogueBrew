@@ -210,7 +210,7 @@ const TRAVEL_EVENTS = [
   },
   {
     id: 'orc_scouts', bad: true,
-    weight: c => 2 + (c.mordor ? 5 : 0) + (G.spyFlag ? 2 : 0),
+    weight: c => 2 + (c.mordor ? 5 : 0) + G.attention / 20,
     title: 'Orc scouts',
     text: 'A small orc patrol spots the party. You scatter them with torch and steel.',
     apply() { const k = mightScale(); damageAll(Math.round(4 * k)); damageRandom(Math.round(10 * k)); if (G.supplies.arrows > 0) G.supplies.arrows = Math.max(0, G.supplies.arrows - rand(1, 3)); return k < 0.9 ? 'Your blades made short work of them. Light wounds.' : k > 1.2 ? 'Too few fighters. Bad wounds.' : 'Wounds taken.'; }
@@ -268,7 +268,7 @@ const TRAVEL_EVENTS = [
     when: c => !c.dark && !c.mordor && G.miles < 1500,
     title: 'Ranger waymark',
     text: 'Three cuts on a roadside stone — a ranger cache nearby.',
-    apply() { const f = rand(15, 35); G.supplies.food += f; return '+' + f + ' lbs food.'; }
+    apply() { const f = rand(15, 35); G.supplies.food += f; changeAttention(-15); return '+' + f + ' lbs food · the Rangers will cover your tracks.'; }
   },
   {
     id: 'eagle', bad: false,
@@ -319,3 +319,231 @@ const TRAVEL_EVENTS = [
     apply() { const f = rand(10, 20); G.supplies.food += f; changeMorale(6); return '+' + f + ' lbs food · spirits up.'; }
   },
 ];
+
+// ═══════════════════════════════════════════ CHOICE EVENTS
+// Small encounters with one quick decision — the travellers and chances
+// you meet on the road. Each has a max number of times it can happen in a
+// journey. decision(ctx) returns { title, body, choices: [...] }.
+
+function logNews() { takeNews().forEach(([t, c]) => UI.log(t, c)); }
+
+const CHOICE_EVENTS = [
+  {
+    id: 'dwarves', max: 2,
+    weight: c => !c.dark && !c.mordor && G.miles < 1700 ? 3 : 0,
+    decision: () => ({
+      title: 'Dwarves on the road',
+      body: 'A band of dwarves, packs piled high, bound for the Lonely Mountain. They eye the keg with professional interest.',
+      choices: [
+        { label: 'Share a round with them', note: '−3% brew · they know the roads', disabled: G.beer < 3, disabledNote: 'Not enough brew',
+          handler: () => {
+            spillBrew(3); changeMorale(6); addNote('approved of by dwarves, which is saying something');
+            if (Math.random() < 0.5) { G.miles += 18; UI.log('Warmed by your brew, they show you an old dwarf-road that cuts a day off. +18 miles.', 'good'); }
+            else { changeAttention(-12); UI.log('"Anyone asking after you will be sent the wrong way," they promise. The Enemy\'s attention falls.', 'good'); }
+          } },
+        { label: 'Buy a dwarf-forged blade', note: '30 coin', disabled: G.supplies.coin < 30, disabledNote: 'Need 30 coin',
+          handler: () => { G.supplies.coin -= 30; G.supplies.blades++; UI.log('A short, heavy blade of dwarf steel. +1 blade.', 'good'); } },
+        { label: 'Buy 15 arrows', note: '10 coin', disabled: G.supplies.coin < 10, disabledNote: 'Need 10 coin',
+          handler: () => { G.supplies.coin -= 10; G.supplies.arrows += 15; UI.log('+15 arrows.', 'good'); } },
+        { label: 'Wish them well and walk on', note: '', handler: () => UI.log('The dwarves stump off east, singing about gold.', 'dim') },
+      ],
+    }),
+  },
+  {
+    id: 'sick_stranger', max: 1,
+    weight: c => !c.dark && !c.mordor ? 2 : 0,
+    decision: () => ({
+      title: 'A sick traveller',
+      body: 'A man lies shivering by the roadside, too weak to stand. His cloak is travel-stained and grey-green.',
+      choices: [
+        { label: 'Nurse him through the night', note: 'Lose a day · might catch what he has',
+          handler: () => {
+            G.day += 1; changeMorale(8);
+            if (Math.random() < 0.5) { changeAttention(-25); UI.log('By morning he is on his feet: a Ranger of the North. "I will see that no one follows you." The Enemy\'s attention falls sharply.', 'good'); }
+            else UI.log('He recovers, and goes his way with heartfelt thanks.', 'good');
+            if (Math.random() < 0.2) { const v = healthyVictim(); ail(v, 'fever'); UI.log(v.name + ' caught his fever.', 'bad'); }
+          } },
+        { label: 'Use athelas on him', note: '−1 athelas · quick, no risk', disabled: G.supplies.athelas < 1, disabledNote: 'No athelas',
+          handler: () => {
+            G.supplies.athelas--; changeMorale(8);
+            if (Math.random() < 0.6) { changeAttention(-25); UI.log('The athelas works at once. He is a Ranger, and he owes you: "No one will follow you from here." The Enemy\'s attention falls sharply.', 'good'); }
+            else UI.log('The athelas works at once. He thanks you and goes his way.', 'good');
+          } },
+        { label: 'Leave him some food', note: '−20 lbs food', disabled: G.supplies.food < 20, disabledNote: 'Not enough food',
+          handler: () => { G.supplies.food -= 20; changeMorale(3); UI.log('You leave food and water within his reach.', 'dim'); } },
+        { label: 'Walk on', note: '', handler: () => { changeMorale(-5); UI.log('Nobody says anything for a long while.', 'dim'); } },
+      ],
+    }),
+  },
+  {
+    id: 'farmers_barn', max: 2,
+    weight: c => OPEN_COUNTRY.includes(c.reg) && !c.mordor ? 2.5 : 0,
+    decision: () => ({
+      title: 'A farmer\'s barn',
+      body: 'A farmer leaning on his gate offers his hay barn for the night. "Dry, at least. And the missus does a fair supper."',
+      choices: [
+        { label: 'Stay the night', note: '5 coin · 1 day · fed and rested', disabled: G.supplies.coin < 5, disabledNote: 'Need 5 coin',
+          handler: () => { G.supplies.coin -= 5; G.day += 1; G.freeMeals = (G.freeMeals || 0) + 1; healAll(8); changeMorale(6); rollRecoveries(true); logNews(); UI.log('A hot supper and a dry night. Everyone feels better.', 'good'); } },
+        { label: 'Pour him a pint for it', note: '−2% brew · he\'ll throw in supplies', disabled: G.beer < 2, disabledNote: 'Not enough brew',
+          handler: () => { spillBrew(2); G.day += 1; G.freeMeals = (G.freeMeals || 0) + 1; healAll(8); changeMorale(8); G.supplies.food += 30; rollRecoveries(true); logNews();
+            addNote('praised by a farmer over his own gate'); UI.log('He declares it the best ale he ever tasted and loads you up with bacon and bread. +30 lbs food.', 'good'); } },
+        { label: 'Thank him and press on', note: '', handler: () => UI.log('You wave and keep walking.', 'dim') },
+      ],
+    }),
+  },
+  {
+    id: 'toll_bridge', max: 2,
+    weight: c => (c.reg === 'river' || c.reg === 'plains') && !c.mordor ? 2 : 0,
+    decision: () => ({
+      title: 'A toll bridge',
+      body: 'A rickety bridge over a deep, fast stream. A very large man sits on a stool in the middle of it. "Toll," he says.',
+      choices: [
+        { label: 'Pay the toll', note: '10 coin', disabled: G.supplies.coin < 10, disabledNote: 'Need 10 coin',
+          handler: () => { G.supplies.coin -= 10; UI.log('He moves his stool. Barely.', 'dim'); } },
+        { label: 'Pay him in brew', note: '−2% brew', disabled: G.beer < 2, disabledNote: 'Not enough brew',
+          handler: () => { spillBrew(2); changeMorale(2); UI.log('He sniffs it, drinks it, and waves you across with something like a smile.', 'good'); } },
+        { label: 'Find a ford upstream', note: 'Lose a day · cold and wet',
+          handler: () => { G.day += 1; if (Math.random() < 0.35) { const v = healthyVictim(); ail(v, 'chill'); UI.log('A day wading upstream. ' + v.name + ' has a chill.', 'bad'); } else UI.log('A day wading upstream. Cold, but free.', 'dim'); } },
+      ],
+    }),
+  },
+  {
+    id: 'lost_hobbit', max: 1,
+    weight: () => G.miles < 300 ? 3 : 0,
+    decision: () => ({
+      title: 'A lost hobbit-child',
+      body: 'A small tearful hobbit sits on a milestone. "I followed a fox and now I don\'t know where Bywater is."',
+      choices: [
+        { label: 'Walk him home', note: 'Lose most of a day', handler: () => { G.day += 1; G.miles = Math.max(0, G.miles - 10); G.supplies.food += 40; changeMorale(10);
+          UI.log('His mother cries, his father shakes every hand twice, and you leave with a basket. +40 lbs food.', 'good'); } },
+        { label: 'Point him the right way', note: '', handler: () => { changeMorale(2); UI.log('He trots off in roughly the right direction.', 'dim'); } },
+      ],
+    }),
+  },
+  {
+    id: 'caravan', max: 2,
+    weight: c => !c.dark && !c.mordor && OPEN_COUNTRY.includes(c.reg) ? 2 : 0,
+    decision: () => ({
+      title: 'A merchant caravan',
+      body: 'Three wagons and a dozen guards, heading west. The merchants will trade — at a price.',
+      choices: [
+        { label: 'Browse their wares', note: 'Road prices — steep', handler: () => Game.openCaravan() },
+        { label: 'Sell them a jug of brew', note: G.beer >= JUG ? '−' + JUG + '% brew → +' + Math.round(jugPrice() * 1.2) + ' coin' : 'Not enough brew', disabled: G.beer < JUG,
+          handler: () => { const p = Math.round(jugPrice() * 1.2); G.beer -= JUG; G.supplies.coin += p; UI.log('Merchants pay well for good beer on the road. +' + p + ' coin.', 'good'); } },
+        { label: 'Wave and walk on', note: '', handler: () => UI.log('The caravan creaks past.', 'dim') },
+      ],
+    }),
+  },
+  {
+    id: 'black_rider', max: 3,
+    weight: c => G.miles < 700 && G.attention >= 30 && !c.dark ? 3 + G.attention / 20 : 0,
+    decision: () => ({
+      title: 'A Black Rider',
+      body: 'Hoofbeats on the road behind. A black horse, a black rider, stooping low in the saddle as though sniffing the air.',
+      choices: [
+        { label: 'Hide off the road', note: 'Lose 6 miles · ' + Math.round((0.85 - G.attention / 200) * 100) + '% chance he passes by',
+          handler: () => {
+            G.miles = Math.max(0, G.miles - 6);
+            if (Math.random() < 0.85 - G.attention / 200) { changeAttention(-8); UI.log('He passed within a stone\'s throw. Nobody breathed.', 'good'); }
+            else { changeAttention(20); changeMorale(-8); const v = damageRandom(6); UI.log('He turned his hooded head straight toward you and cried out — a cold, terrible sound. ' + (v ? v.name : 'Someone') + ' fell sick with dread.', 'bad'); }
+          } },
+        { label: 'Keep walking, heads down', note: 'He will mark you',
+          handler: () => { changeAttention(20); changeMorale(-6); UI.log('He rides past slowly, and you feel his attention like cold water down your back.', 'bad'); } },
+        { label: 'Run for it', note: 'Exhausting · might outdistance him',
+          handler: () => { damageAll(3); G.miles += 12; if (Math.random() < 0.5) { changeAttention(-5); UI.log('You ran until you couldn\'t, and the hoofbeats faded behind you.', 'good'); } else { changeAttention(12); UI.log('You ran — and he saw you run.', 'bad'); } } },
+      ],
+    }),
+  },
+  {
+    id: 'old_ruins', max: 2,
+    weight: c => !c.dark && !c.mordor && c.reg !== 'shire' ? 2 : 0,
+    decision: () => ({
+      title: 'Old ruins',
+      body: 'Tumbled stones of some forgotten watchtower, half-swallowed by brambles. Anything could be in there.',
+      choices: [
+        { label: 'Search the ruins', note: 'Lose half a day · who knows',
+          handler: () => {
+            G.miles = Math.max(0, G.miles - 9);
+            const r = Math.random();
+            if (r < 0.35) { G.supplies.blades++; UI.log('Under a fallen lintel: an old sword, still sharp. +1 blade.', 'good'); }
+            else if (r < 0.6) { const a = rand(8, 15), c = rand(10, 25); G.supplies.arrows += a; G.supplies.coin += c; UI.log('A forgotten cache. +' + a + ' arrows · +' + c + ' coin.', 'good'); }
+            else if (r < 0.82) UI.log('Nothing but nettles and old bones.', 'dim');
+            else { const v = damageRandom(12); changeAttention(5); UI.log('Something was living in there, and it did not want visitors. ' + (v ? v.name : 'Someone') + ' was hurt.', 'bad'); }
+          } },
+        { label: 'Leave them alone', note: '', handler: () => UI.log('Some things are best left buried.', 'dim') },
+      ],
+    }),
+  },
+  {
+    id: 'orc_tracks', max: 2,
+    weight: c => !c.dark && G.miles > 690 ? 2 + G.attention / 30 : 0,
+    decision: () => ({
+      title: 'Fresh orc tracks',
+      body: 'Iron-shod boots, a lot of them, crossing the path not an hour ago.',
+      choices: [
+        { label: 'Take a wide detour', note: 'Lose a day · lose them too', handler: () => { G.day += 1; changeAttention(-10); UI.log('A long day the long way round. No sign of them.', 'dim'); } },
+        { label: 'Press on carefully', note: 'They may still be near',
+          handler: () => { changeAttention(8); if (Math.random() < 0.35) { const r = resolveFight(6); const v = damageRandom(r === 'rout' ? 3 : r === 'win' ? 8 : 16); UI.log('They were still near. A short ugly fight' + (r === 'rout' || r === 'win' ? ' — you won it.' : '. ' + (v ? v.name : 'Someone') + ' was hurt.'), r === 'rout' || r === 'win' ? 'good' : 'bad'); } else UI.log('The tracks turn away north. You breathe again.', 'good'); } },
+        { label: 'Follow them and strike first', note: oddsNote(5) + ' · loot if you win',
+          handler: () => { const r = resolveFight(5); changeAttention(4);
+            if (r === 'rout' || r === 'win') { const f = rand(20, 50), a = rand(5, 15); G.supplies.food += f; G.supplies.arrows += a; damageRandom(r === 'rout' ? 2 : 8); UI.log('You caught them sleeping. +' + f + ' lbs food · +' + a + ' arrows.', 'good'); }
+            else { damageAll(rand(4, 8)); damageRandom(rand(10, 18)); UI.log('They were not sleeping. You got away, but not cleanly.', 'bad'); } } },
+      ],
+    }),
+  },
+  {
+    id: 'wandering_elves', max: 1,
+    weight: c => G.miles < 690 && !c.dark ? 1.5 : 0,
+    decision: () => ({
+      title: 'Elves in the woods',
+      body: 'Singing, far off between the trees — clear voices in a language older than the hills. A company of Elves, walking west.',
+      choices: [
+        { label: 'Join them for the night', note: 'Feast, rest and safety', handler: () => { G.freeMeals = (G.freeMeals || 0) + 1; G.day += 1; healAll(12); changeMorale(12); changeAttention(-20); rollRecoveries(true); logNews();
+          addNote('toasted under the stars by wandering Elves'); UI.log('A night of light and song. In the morning the Elves are gone, and so is anyone who was following you.', 'good'); } },
+        { label: 'Listen a while, then go on', note: '', handler: () => { changeMorale(4); UI.log('You stand and listen until the singing fades.', 'dim'); } },
+      ],
+    }),
+  },
+  {
+    id: 'dice_game', max: 2,
+    weight: c => c.nearTown ? 2.5 : 0,
+    decision: () => ({
+      title: 'Dice by the roadside',
+      body: 'A cheerful group at a roadside inn are throwing dice. "Care to try your luck, little masters?"',
+      choices: [
+        { label: 'Bet 10 coin', note: 'Win 20, or lose it all', disabled: G.supplies.coin < 10, disabledNote: 'Need 10 coin',
+          handler: () => { if (Math.random() < 0.45) { G.supplies.coin += 10; UI.log('Double sixes! +10 coin.', 'good'); } else { G.supplies.coin -= 10; UI.log('Snake eyes. −10 coin.', 'bad'); } } },
+        { label: 'Bet a jug of brew', note: '−' + JUG + '% brew or +25 coin', disabled: G.beer < JUG, disabledNote: 'Not enough brew',
+          handler: () => { if (Math.random() < 0.5) { G.supplies.coin += 25; UI.log('You win. They pay up rather than lose the jug. +25 coin.', 'good'); } else { G.beer -= JUG; UI.log('You lose. They drink your brew in front of you, loudly praising it.', 'bad'); } } },
+        { label: 'Not today', note: '', handler: () => UI.log('You keep your coin.', 'dim') },
+      ],
+    }),
+  },
+  {
+    id: 'flooded_road', max: 2,
+    weight: c => (c.weather === 'rain' || c.weather === 'storm') && !c.dark && !c.mordor ? 4 : 0,
+    decision: () => ({
+      title: 'The road is flooded',
+      body: 'Brown water across the road as far as you can see. Knee-deep, maybe more.',
+      choices: [
+        { label: 'Wade through', note: 'Risky for the keg and the food',
+          handler: () => { if (Math.random() < 0.4) { const f = rand(15, 40); G.supplies.food = Math.max(0, G.supplies.food - f); G.brewQ = clamp(G.brewQ - 3, 0, 100); UI.log('A pony stumbled in a hidden ditch. −' + f + ' lbs food, and the keg took a soaking.', 'bad'); } else UI.log('Wet to the waist, but through.', 'dim'); } },
+        { label: 'Wait for it to drain', note: 'Lose a day', handler: () => { G.day += 1; UI.log('A wet day waiting. The water drops by evening.', 'dim'); } },
+        { label: 'Go around by the hills', note: 'Lose 15 miles', handler: () => { G.miles = Math.max(0, G.miles - 15); UI.log('A long muddy detour.', 'dim'); } },
+      ],
+    }),
+  },
+];
+
+function pickChoiceEvent(ctx) {
+  const seen = G._choiceSeen = G._choiceSeen || {};
+  const pool = CHOICE_EVENTS
+    .filter(e => (seen[e.id] || 0) < e.max)
+    .map(e => ({ e, w: e.weight(ctx) }))
+    .filter(x => x.w > 0);
+  if (!pool.length) return null;
+  const total = pool.reduce((s, x) => s + x.w, 0);
+  let r = Math.random() * total;
+  for (const x of pool) { r -= x.w; if (r <= 0) { seen[x.e.id] = (seen[x.e.id] || 0) + 1; return x.e.decision(ctx); } }
+  return null;
+}

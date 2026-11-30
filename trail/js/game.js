@@ -214,6 +214,14 @@ const Game = (() => {
       return showGrave(grave);
     }
 
+    // Gollum, once he's found you
+    const gEv = gollumTick();
+    if (gEv) {
+      stopTravel();
+      if (gEv.decision) return showRouteDecision(gEv.decision);
+      return applyOneShot(gEv);
+    }
+
     // Route-scheduled dailyRoll (may return event, decision, or null)
     const routeResult = routeTick();
     if (routeResult) {
@@ -226,6 +234,7 @@ const Game = (() => {
     const ev = rollEventForRoute();
     if (ev) {
       stopTravel();
+      if (ev.decision) return showRouteDecision(ev.decision);
       return handleEvent(ev);
     }
 
@@ -403,6 +412,17 @@ const Game = (() => {
       changeMorale(8);
     }
 
+    // Where you are changes who is watching
+    if (lm.name === 'Rivendell' || lm.name === 'Lothlórien') {
+      if (G.attention > 0) UI.log('Under the protection of the Elves, the Enemy loses your trail.', 'good');
+      G.attention = 0;
+    } else if (lm.name === 'Bree') {
+      changeAttention(12);
+      UI.log('Bree is full of talk. Too many people saw you come in.', 'dim');
+    } else if (lm.name === 'Weathertop') {
+      changeAttention(8);
+    }
+
     if (lm.river) {
       const depth = rollRiverDepth(lm.river);
       G.pathFlags[lm.river + 'Depth'] = depth;
@@ -520,6 +540,7 @@ const Game = (() => {
     let routes = forkRoutes(fork);
     let body   = forkBody(fork);
     if (fromName === 'Rivendell' || fromName === 'Redhorn Gate') body += '\n\n' + passOutlook();
+    if (fromName === 'Cirith Ungol Shelob' && G.gollum.stage === 'guide') body += '\n\nSméagol has slipped away into the dark. You have a horrible feeling you know exactly where he has led you.';
 
     const here = LANDMARKS.find(l => l.name === fromName);
     if (here && here.river && G.location === fromName) {
@@ -692,6 +713,11 @@ const Game = (() => {
         _handler: () => { UI.hideDecision(); _decisionActive = false; actPourRound(); } },
       { label: 'Rest the party', note: '1 day · heal · eat food', _handler: () => { UI.hideDecision(); _decisionActive = false; restDay(); proceed(promptContinue); } },
       { label: 'Hunt for food',  note: '1 day · ' + G.supplies.arrows + ' arrows', _handler: () => { UI.hideDecision(); _decisionActive = false; actHunt(); } },
+      { label: G.coldCamp ? 'Light the campfires again' : 'Make cold camps (no fires)',
+        note: G.coldCamp ? 'Heal and keep warm again · easier to spot' : 'Harder to spot · no healing, lower morale, cold nights hurt',
+        _handler: () => { UI.hideDecision(); _decisionActive = false; G.coldCamp = !G.coldCamp;
+          UI.log(G.coldCamp ? 'No more fires. You eat cold and sleep close together.' : 'You light a fire again. Warmth, and light that can be seen for miles.', 'dim');
+          UI.updateConditions(); promptContinue(); } },
       { label: 'Change pace',    note: 'Current: ' + PACE[G.pace].label, _handler: () => { UI.hideDecision(); _decisionActive = false; actPace(); } },
       { label: 'Change rations', note: 'Current: ' + RATIONS[G.rations].label, _handler: () => { UI.hideDecision(); _decisionActive = false; actRations(); } },
     ];
@@ -705,7 +731,7 @@ const Game = (() => {
     }
     _currentChoices = choices;
     _decisionActive = true;
-    UI.showDecision('Time Out — make camp', 'Day ' + G.day + ' · ' + G.location + ' · Morale: ' + moraleLabel(), choices);
+    UI.showDecision('Time Out — make camp', 'Day ' + G.day + ' · ' + G.location + ' · Morale: ' + moraleLabel() + ' · ' + attentionLabel() + (G.coldCamp ? ' · cold camps' : ''), choices);
   }
 
   function actPourRound() {
@@ -756,6 +782,8 @@ const Game = (() => {
       '<h4>The Journey</h4>' +
       '<p>Travel from the Shire to Mount Doom, 2,900 miles east. Days pass on their own while you travel. Press <b>Time Out</b> to make camp, and use the speed button to travel faster or slower.</p>' +
       '<h4>Pace &amp; Rations</h4>' +
+      '<h4>The Enemy\'s Attention</h4>' +
+      '<p>The Enemy wants what you carry. The <b>Watched</b> meter shows how close they are: Unseen, Noticed, Followed, Hunted. Spies, brigands, loud fights, main roads and gossipy towns raise it. Wild country, fog and rain, Rangers, and cold camps (no fires — but no healing either) lower it. The Elves of Rivendell and Lórien shake off any pursuit. The more you are watched, the more often you are ambushed — and arrive at the Fords of Isen hunted, and Saruman will be waiting.</p>' +
       '<h4>Seasons</h4>' +
       '<p>The month you leave decides the weather you meet. Rivers run high with spring snowmelt and low in late summer. Summer heat spoils brew and makes water bad; winter brings snow, frostbite and thin game. Caradhras is nearly kind in high summer and murderous in winter. Townsfolk will tell you what\'s ahead.</p>' +
       '<h4>Health</h4>' +
@@ -802,6 +830,7 @@ const Game = (() => {
       '<div><span>Pack ponies</span><strong>' + G.supplies.ponies + '</strong></div>' +
       '<div><span>Athelas</span><strong>' + G.supplies.athelas + '</strong></div>' +
       '<div><span>Morale</span><strong>' + moraleLabel() + ' (' + G.morale + ')</strong></div>' +
+      '<div><span>Enemy\'s attention</span><strong>' + attentionLabel() + ' (' + Math.round(G.attention) + ')' + (G.coldCamp ? ' · cold camps' : '') + '</strong></div>' +
       '</div>';
     const brewHtml = '<div class="brew-card">' +
       '<div class="brew-name">' + esc(G.brew.name) + ' <small>' + G.brew.style + '</small></div>' +
@@ -1050,7 +1079,7 @@ const Game = (() => {
   let _shopTitle = '';
 
   function priceMult() {
-    const base = TOWN_PRICES[G.location] || (1 + G.miles / 1500);
+    const base = G._caravanShop ? (1 + G.miles / 1500) * 1.25 : (TOWN_PRICES[G.location] || (1 + G.miles / 1500));
     return hasLiving('maltster') ? base * 0.85 : base;
   }
   function itemPrice(it) { return Math.max(1, Math.round(it.price * priceMult())); }
@@ -1090,6 +1119,14 @@ const Game = (() => {
       '<button class="btn-sec" onclick="Game.shopDone()">Done</button>',
       true
     );
+  }
+
+  // A shop on the road (merchant caravan). Resolves when you're done.
+  function openCaravan() {
+    return new Promise(res => {
+      G._caravanShop = true;
+      openShop('Merchant Caravan', 'Road prices. They know you have nowhere else to go.', () => { G._caravanShop = false; res(); });
+    });
   }
 
   function sellJug() {
@@ -1135,6 +1172,7 @@ const Game = (() => {
       '<canvas id="arrive-canvas" class="arrive-canvas" width="320" height="110"></canvas>' +
       '<p>The Crack of Doom glows below. The ' + esc(G.brew.name) + ' sloshes in its keg.</p>' +
       '<p><b>' + Math.round(G.beer) + '%</b> remains · quality: <b style="color:' + q.color + '">' + q.label + '</b></p>' +
+      (gollumPresent() ? '<p><i>You can feel eyes on your back. Something has followed you a very long way.</i></p>' : '') +
       (empty ? '<p>The keg is empty. All that is left to give the fire is the wood.</p>' : '<p>What will you do with it?</p>'),
       empty
         ? '<button class="btn" onclick="Game.endWith(\'empty\')">Cast the empty keg into the fire</button>'
@@ -1150,6 +1188,8 @@ const Game = (() => {
              text: 'You heave the keg over the edge. For a moment it floats on the fire — then the mountain drinks it, and roars. Far away, a great Eye blinks, and closes. Somehow, the brew was the point all along.' },
     share: { title: 'The Last Round',  bonus: 7,  ach: ['shared', 'Shared the final round at the fires of Orodruin'],
              text: 'You tap the keg one last time, there on the slopes of Doom, and pour for everyone who made it. It tastes of the Shire and the whole long road. Then you throw the empty keg into the fire, and it is done.' },
+    gollum:{ title: 'Precious',        bonus: 10, ach: ['gollum', 'Gollum got his precious'],
+             text: 'Your hand will not open. It came so far. It is yours. Then something hits you from behind — a wiry grey shape, all teeth and eyes. Gollum! He wrenches the keg from your arms and dances on the very lip of the Crack, crowing "Precious! Our precious!" — and steps back one step too far. Keg and Gollum fall together into the fire. Somehow, the brew got where it was going after all.' },
     keep:  { title: 'Precious',        bonus: 3,  ach: ['kept', 'Could not let it go'],
              text: 'Your hand will not open. It came so far. It is yours. You turn your back on the fire and start the long walk home, the keg held close, and you do not share it with anyone. Ever.' },
     empty: { title: 'Nothing Left',    bonus: 0,  ach: ['empty', 'Arrived with an empty keg'],
@@ -1158,6 +1198,7 @@ const Game = (() => {
 
   function endWith(choice) {
     UI.closeModal();
+    if (choice === 'keep' && gollumPresent()) choice = 'gollum';
     endGame(true, choice);
   }
 
@@ -1259,6 +1300,8 @@ const Game = (() => {
     endWith, carveAndRestart,
     bgClose: (e) => UI.bgClose(e),
     _pickDecision,
+    openCaravan,
+    decide: (d) => new Promise(r => showRouteDecision(d, r)),   // nested decision; resolves when chosen
     _test: { showRouteDecision: (d, a) => showRouteDecision(d, a), showFork: (n) => showFork(n) }, // automated tests only
   };
 })();
