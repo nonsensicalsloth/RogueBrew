@@ -16,13 +16,26 @@ function gollumPresent() {
   return ['shadow', 'thief', 'appeased', 'guide', 'tied', 'pitied'].includes(G.gollum && G.gollum.stage);
 }
 
+// How likely he is to pick up your trail today. He isn't drawn by the
+// Enemy, but by the same things that draw the Enemy's eye: campfires, noise,
+// tracks, talk on the road. A party that travels unseen may never meet him.
+// Moria is his own ground: going under the mountains makes him far more
+// likely to find you.
+function gollumFindChance(dark) {
+  const a = (G.attention || 0) / 100;
+  let p = 0.0008 + a * a * 0.08;                   // over the ~110 days after Moria: unseen ≈ 10–35%, watched ≈ 90%+
+  if (dark) p += 0.05;                             // a few days in Moria add roughly another 1 in 4
+  if (G.coldCamp) p *= 0.6;                        // no firelight to follow
+  return p;
+}
+
 function gollumTick() {
   const g = G.gollum;
   if (!g) return null;
   const dark = typeof Scene !== 'undefined' && Scene.currentKey() === 'dark';
 
   if (g.stage === 'none') {
-    if (G.miles >= 900 && G.beer > 0 && Math.random() < 0.08) {
+    if (G.miles >= 900 && G.beer > 0 && Math.random() < gollumFindChance(dark)) {
       g.stage = 'shadow'; g.since = G.day;
       return {
         title: 'Something is following you',

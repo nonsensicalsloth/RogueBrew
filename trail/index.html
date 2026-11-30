@@ -87,6 +87,10 @@
     <div class="cond-btns">
       <button id="btn-continue" class="cond-btn primary" onclick="Game.pressContinue()">Continue</button>
       <button id="btn-timeout" class="cond-btn" onclick="Game.pressTimeOut()">Time Out</button>
+      <div class="town-btns">
+        <button id="btn-trade" class="cond-btn town" style="display:none" onclick="Game.actTrade()">Trade</button>
+        <button id="btn-talk" class="cond-btn town" style="display:none" onclick="Game.actTalk()">Talk</button>
+      </div>
       <button id="btn-speed" class="cond-btn small" onclick="Game.cycleSpeed()">Speed: Normal</button>
       <button id="btn-sound" class="cond-btn small" onclick="Game.toggleSound()">🔊 Sound on</button>
     </div>

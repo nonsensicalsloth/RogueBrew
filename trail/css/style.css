@@ -762,3 +762,10 @@ body {
 .epilogue ul { margin: 0; padding-left: 16px; font-size: 12px; }
 .epilogue li { margin: 3px 0; }
 .epilogue li.lost { color: var(--ink2); font-style: italic; }
+
+/* Trade / Talk buttons that appear under Continue in towns */
+.town-btns { display: flex; gap: 6px; }
+.town-btns:has(.cond-btn[style*="none"]) { display: none; }
+.town-btns .cond-btn { flex: 1; }
+.cond-btn.town { background: #6a4c1e; border-color: #c8a040; color: #fbecc0; }
+.cond-btn.town:hover:not([disabled]) { background: #7e5c26; }

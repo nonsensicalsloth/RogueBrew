@@ -211,6 +211,7 @@ const Game = (() => {
   function stopTravel() {
     _traveling = false;
     UI.setMoving(false);
+    UI.updateConditions();
     if (_tickTimer) { clearTimeout(_tickTimer); _tickTimer = null; }
   }
 
@@ -784,6 +785,10 @@ const Game = (() => {
     Scene.setTime('night');
     const choices = [
       { label: 'Resume travel',  note: 'Continue on the trail', _handler: () => { UI.hideDecision(); _decisionActive = false; promptContinue(); } },
+      ...(atTown() ? [
+        { label: 'Trade in ' + G.location, note: 'Traders, the store, sell a jug', _handler: () => { UI.hideDecision(); _decisionActive = false; showTradePanel(); } },
+        { label: 'Talk to the locals', note: 'News of the road ahead', _handler: () => { UI.hideDecision(); _decisionActive = false; actTalk(); } },
+      ] : []),
       { label: 'Pour a round',   note: canPourRound() ? '−' + ROUND_COST + '% brew · heal & lift morale' : (G.beer < ROUND_COST ? 'The keg is dry' : 'Already poured today'),
         disabled: !canPourRound(),
         _handler: () => { UI.hideDecision(); _decisionActive = false; actPourRound(); } },
@@ -1578,7 +1583,7 @@ const Game = (() => {
     start, setupBrew, styleHint, newJourney, resume, showTopTen, backToTitle, toggleSound, setupRole, pickRole, confirmParty, beginJourney,
     pressContinue, pressTimeOut, resumeAfterDeath, cycleSpeed,
     navMap, mapZoom, mapCenter, navGuide, navStatus, navRations, navBuy,
-    actTrade, actTalk, actRest, actPace, actRations, actHunt,
+    actTrade, actTalk, actRest, inTown: () => !_traveling && !_decisionActive && atTown(), actPace, actRations, actHunt,
     shopAdj, shopBuy, shopDone, sellJug, shopSell,
     endWith, carveAndRestart,
     bgClose: (e) => UI.bgClose(e),
