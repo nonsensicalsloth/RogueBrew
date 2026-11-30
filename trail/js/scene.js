@@ -6,6 +6,8 @@
 // Scene.paint() is pure drawing, so it is also used for the larger
 // landmark-arrival pictures.
 
+const MORIA_EAST_GATE = 905;   // mile where the Moria legs come out into daylight
+
 const Scene = (() => {
   const PAL = {
     shire:    { sky: ['#9dd3e8', '#d8eef2'], far: '#7aa860', mid: '#4f8a34', ground: '#6a9a3a', road: '#a8905a', near: '#3f7a2a' },
@@ -299,10 +301,14 @@ const Scene = (() => {
   function currentKey() {
     const leg = G.trail && G.trail.length ? G.trail[G.trail.length - 1] : null;
     if (leg && !leg.done) {
-      if (leg.from === 'West-gate of Moria' || leg.to === 'Khazad-dûm' || leg.from === 'Khazad-dûm') return 'dark';
+      // Underground only inside Moria: from the West-gate to the East Gate
+      // (about mile 905). After that you're out in the Dimrill Dale.
+      if (leg.to === 'Khazad-dûm') return 'dark';
+      if ((leg.from === 'West-gate of Moria' || leg.from === 'Khazad-dûm') && G.miles < MORIA_EAST_GATE) return 'dark';
       if (G.pathFlags.inMordor) return 'mordor';
       return paletteFor(leg.to);
     }
+    if (G.location === 'Khazad-dûm') return 'dark';
     return paletteFor(G.location);
   }
 

@@ -8,7 +8,9 @@
 //   apply   — mutates state; returns an aftermath string, or an object
 //             { title, text, after } to name who it happened to
 //
-// ctx = { mo, season, reg, weather, pace, paceF, dark, mordor, nearTown }
+// ctx = { mo, season, reg, land, weather, pace, paceF, dark, mordor, nearTown }
+// land: shire · eriador · mountains · moria · dunland · rhovanion · rohan · ithilien · wilds · mordor
+// boat: true while you're on the Anduin in elven boats (no ponies, no walking mishaps)
 
 // Someone living without a current ailment (falls back to anyone living)
 function healthyVictim() {
@@ -49,7 +51,13 @@ const TRAVEL_EVENTS = [
     when: c => !c.mordor,
     title: 'Lost the trail',
     text: 'Somewhere back there the path forked, and you took the wrong one.',
-    apply(c) { const d = rand(1, c.weather === 'snow' ? 3 : 2); G.day += d; return 'Lose ' + d + ' day' + (d > 1 ? 's' : '') + '.'; }
+    apply(c) {
+      const d = rand(1, c.weather === 'snow' ? 3 : 2); G.day += d;
+      const after = 'Lose ' + d + ' day' + (d > 1 ? 's' : '') + '.';
+      if (c.dark) return { title: 'Lost in the dark', text: 'Three passages, all alike. You chose the wrong one, and it went down, and down.', after };
+      if (c.boat) return { title: 'A wrong channel', text: 'The river splits around a long island. You took the wrong side and had to paddle back upstream.', after };
+      return after;
+    }
   },
   {
     id: 'spoiled_food', bad: true,
@@ -72,6 +80,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'twisted_ankle', bad: true,
     weight: c => 0.5 + c.paceF * 1.2 + (c.reg === 'mountain' || c.dark ? 1 : 0),
+    when: c => !c.boat,
     apply() {
       const v = healthyVictim(); hurt(v, 6); G.miles = Math.max(0, G.miles - 6);
       return { title: v.name + ' twisted an ankle', text: 'Limping. Everyone slows down to match.', after: 'Lose 6 miles.' };
@@ -80,7 +89,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'adder_bite', bad: true,
     weight: c => (c.season === 'summer' ? 3 : c.mo === 4 || c.mo === 8 ? 1.5 : 0) * (OPEN_COUNTRY.includes(c.reg) ? 1 : 0.4),
-    when: c => !c.dark && !c.mordor,
+    when: c => ['shire', 'eriador', 'dunland', 'rohan', 'ithilien'].includes(c.land),
     apply() {
       const v = healthyVictim(); hurt(v, 8); ail(v, 'snakebite');
       return { title: v.name + ' was bitten by an adder', text: 'It was sunning itself on the path. The leg swells up purple.', after: v.name + ' is poisoned.' };
@@ -116,7 +125,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'lame_pony', bad: true,
     weight: c => 1.5 * c.paceF * (c.reg === 'mountain' ? 1.5 : 1),
-    when: c => G.supplies.ponies > 0 && !c.dark,
+    when: c => G.supplies.ponies > 0 && !c.dark && !c.boat,
     title: 'A pony goes lame',
     text: 'One of the pack ponies pulls up lame on rocky ground.',
     apply() {
@@ -129,7 +138,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'pony_wandered', bad: true,
     weight: 2,
-    when: c => G.supplies.ponies > 0 && !c.dark,
+    when: c => G.supplies.ponies > 0 && !c.dark && !c.boat,
     title: 'A pony wandered off',
     text: 'One of the ponies slipped its tether in the night.',
     apply() {
@@ -186,8 +195,8 @@ const TRAVEL_EVENTS = [
   },
   {
     id: 'thief', bad: true,
-    weight: c => 0.8 + (c.nearTown ? 3 : 0),
-    when: c => !c.dark && !c.mordor,
+    weight: c => (SETTLED.includes(c.land) ? 1 : 0.3) + (c.nearTown ? 3 : 0),
+    when: c => !c.dark && !c.mordor && c.land !== 'rhovanion' && c.land !== 'mountains',
     title: 'Thieves in the night',
     text: 'In the morning, supplies are missing.',
     apply() {
@@ -202,8 +211,8 @@ const TRAVEL_EVENTS = [
   // ── DANGER ────────────────────────────────────────────────────────
   {
     id: 'wolves', bad: true,
-    weight: c => 2.5 * (c.season === 'winter' ? 2 : 1) * (c.reg === 'forest' || c.reg === 'mountain' ? 1.5 : 1),
-    when: c => !c.dark,
+    weight: c => 2.5 * (c.season === 'winter' ? 2 : 1) * (c.reg === 'forest' || c.reg === 'mountain' ? 1.5 : 1) * (c.land === 'shire' ? 0.15 : 1),
+    when: c => !c.dark && c.land !== 'mordor',
     title: 'Wolves',
     text: 'Wolves howl at the edge of camp. They test the fire and are driven off.',
     apply() { const v = damageRandom(Math.round(6 * mightScale())); return (v ? v.name : 'Someone') + ' was bitten.' + (partyMight() >= 5 ? ' The rest were driven off with steel.' : ''); }
@@ -211,6 +220,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'orc_scouts', bad: true,
     weight: c => 2 + (c.mordor ? 5 : 0) + G.attention / 20,
+    when: c => c.land !== 'shire',
     title: 'Orc scouts',
     text: 'A small orc patrol spots the party. You scatter them with torch and steel.',
     apply() { const k = mightScale(); damageAll(Math.round(4 * k)); damageRandom(Math.round(10 * k)); if (G.supplies.arrows > 0) G.supplies.arrows = Math.max(0, G.supplies.arrows - rand(1, 3)); return k < 0.9 ? 'Your blades made short work of them. Light wounds.' : k > 1.2 ? 'Too few fighters. Bad wounds.' : 'Wounds taken.'; }
@@ -241,7 +251,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'good_weather', bad: false,
     weight: c => (c.weather === 'clear' ? 5 : 0),
-    when: c => !c.dark,
+    when: c => !c.dark && !c.mordor && !c.boat,
     title: 'Fine walking weather',
     text: 'Clear skies and a firm road. The ponies step lightly.',
     apply() { G.miles += 10; return '+10 miles.'; }
@@ -257,7 +267,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'shortcut', bad: false,
     weight: 2,
-    when: c => !c.dark && !c.mordor,
+    when: c => !c.dark && !c.mordor && !c.boat,
     title: 'A local shortcut',
     text: 'An old path, barely visible. It cuts a full day off the road.',
     apply() { G.miles += 18; return '+18 miles.'; }
@@ -265,7 +275,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'ranger', bad: false,
     weight: 2.5,
-    when: c => !c.dark && !c.mordor && G.miles < 1500,
+    when: c => c.land === 'eriador' || c.land === 'ithilien',
     title: 'Ranger waymark',
     text: 'Three cuts on a roadside stone — a ranger cache nearby.',
     apply() { const f = rand(15, 35); G.supplies.food += f; changeAttention(-15); return '+' + f + ' lbs food · the Rangers will cover your tracks.'; }
@@ -273,7 +283,7 @@ const TRAVEL_EVENTS = [
   {
     id: 'ranger_friend', bad: false,
     weight: () => G.pathFlags.rangerFriend ? 2.5 : 0,
-    when: c => !c.dark && !c.mordor && G.miles < 2100,
+    when: c => ['shire', 'eriador', 'dunland', 'rohan', 'ithilien'].includes(c.land),
     apply() {
       const n = G.pathFlags.rangerFriend;
       const r = Math.random();
@@ -284,23 +294,23 @@ const TRAVEL_EVENTS = [
   },
   {
     id: 'eagle', bad: false,
-    weight: 1.2,
-    when: c => !c.dark,
+    weight: c => ['mountains', 'rhovanion', 'eriador', 'dunland'].includes(c.land) ? 1.5 : 0.3,
+    when: c => !c.dark && !c.mordor && c.land !== 'shire',
     title: 'A great eagle overhead',
     text: 'A vast shadow crosses the sun. The party takes heart.',
     apply() { healAll(3); changeMorale(5); addNote('a hint of altitude and open sky'); return 'All +3 health.'; }
   },
   {
     id: 'stray_pony', bad: false,
-    weight: 0.6,
-    when: c => !c.dark && !c.mordor,
+    weight: c => c.land === 'rohan' ? 1.2 : 0.6,
+    when: c => ['shire', 'eriador', 'rohan', 'dunland'].includes(c.land) && !c.boat,
     title: 'A stray pony',
     text: 'A shaggy pony with an empty pack-saddle follows you for a mile, then simply joins in.',
     apply() { G.supplies.ponies++; return '+1 pony.'; }
   },
   {
     id: 'wild_hops', bad: false,
-    weight: c => (c.mo === 7 || c.mo === 8) && OPEN_COUNTRY.includes(c.reg) ? 6 : 0,
+    weight: c => (c.mo === 7 || c.mo === 8) && ['shire', 'eriador', 'rohan'].includes(c.land) ? 6 : 0,
     title: 'Wild hops on a hedgerow',
     text: 'Green cones climbing an old hedge, sticky and fragrant. Harvest time.',
     apply() {
@@ -324,7 +334,7 @@ const TRAVEL_EVENTS = [
   },
   {
     id: 'mushrooms', bad: false,
-    weight: c => (c.season === 'autumn' ? 5 : 0) * (c.reg === 'shire' || c.reg === 'forest' ? 1 : 0.3),
+    weight: c => (c.season === 'autumn' ? 5 : 0) * (c.land === 'shire' ? 1.5 : c.reg === 'forest' ? 1 : 0.3),
     when: c => !c.dark && !c.mordor,
     title: 'Mushrooms!',
     text: 'A ring of fat brown mushrooms in the grass. There is nearly a fight over them.',
@@ -342,7 +352,8 @@ function logNews() { takeNews().forEach(([t, c]) => UI.log(t, c)); }
 const CHOICE_EVENTS = [
   {
     id: 'dwarves', max: 2,
-    weight: c => !c.dark && !c.mordor && G.miles < 1700 ? 3 : 0,
+    // Dwarves travel the East Road between the Blue Mountains and the Lonely Mountain
+    weight: c => c.land === 'shire' || c.land === 'eriador' ? 3 : 0,
     decision: () => ({
       title: 'Dwarves on the road',
       body: 'A band of dwarves, packs piled high, bound for the Lonely Mountain. They eye the keg with professional interest.',
@@ -361,7 +372,7 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'sick_stranger', max: 1,
-    weight: c => !c.dark && !c.mordor ? 2 : 0,
+    weight: c => ['shire', 'eriador', 'dunland', 'rohan'].includes(c.land) ? 2 : 0,
     decision: () => ({
       title: 'A sick traveller',
       body: 'A man lies shivering by the roadside, too weak to stand. His cloak is travel-stained and grey-green.',
@@ -387,7 +398,7 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'farmers_barn', max: 2,
-    weight: c => OPEN_COUNTRY.includes(c.reg) && !c.mordor ? 2.5 : 0,
+    weight: c => SETTLED.includes(c.land) ? 2.5 : 0,
     decision: () => ({
       title: 'A farmer\'s barn',
       body: 'A farmer leaning on his gate offers his hay barn for the night. "Dry, at least. And the missus does a fair supper."',
@@ -403,7 +414,7 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'toll_bridge', max: 2,
-    weight: c => (c.reg === 'river' || c.reg === 'plains') && !c.mordor ? 2 : 0,
+    weight: c => SETTLED.includes(c.land) ? 2 : 0,
     decision: () => ({
       title: 'A toll bridge',
       body: 'A rickety bridge over a deep, fast stream. A very large man sits on a stool in the middle of it. "Toll," he says.',
@@ -432,7 +443,8 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'caravan', max: 2,
-    weight: c => !c.dark && !c.mordor && OPEN_COUNTRY.includes(c.reg) ? 2 : 0,
+    // Merchants keep to settled lands and the great roads
+    weight: c => SETTLED.includes(c.land) ? 2 : c.land === 'eriador' && G.currentRoute && G.currentRoute.modifier && G.currentRoute.modifier.flavor === 'road' ? 1 : 0,
     decision: () => ({
       title: 'A merchant caravan',
       body: 'Three wagons and a dozen guards, heading west. The merchants will trade — at a price.',
@@ -466,7 +478,8 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'old_ruins', max: 2,
-    weight: c => !c.dark && !c.mordor && c.reg !== 'shire' ? 2 : 0,
+    // Ruins of Arnor in Eriador, of Eregion on the Gap road, of Gondor in Ithilien
+    weight: c => ['eriador', 'dunland', 'ithilien', 'rhovanion'].includes(c.land) ? 2.5 : 0,
     decision: () => ({
       title: 'Old ruins',
       body: 'Tumbled stones of some forgotten watchtower, half-swallowed by brambles. Anything could be in there.',
@@ -486,7 +499,7 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'orc_tracks', max: 2,
-    weight: c => !c.dark && G.miles > 690 ? 2 + G.attention / 30 : 0,
+    weight: c => ['mountains', 'dunland', 'rhovanion', 'rohan', 'ithilien', 'wilds'].includes(c.land) ? 2 + G.attention / 30 : 0,
     decision: () => ({
       title: 'Fresh orc tracks',
       body: 'Iron-shod boots, a lot of them, crossing the path not an hour ago.',
@@ -503,7 +516,7 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'wandering_elves', max: 1,
-    weight: c => G.miles < 690 && !c.dark ? 1.5 : 0,
+    weight: c => c.land === 'shire' || c.land === 'eriador' ? 1.5 : 0,
     decision: () => ({
       title: 'Elves in the woods',
       body: 'Singing, far off between the trees — clear voices in a language older than the hills. A company of Elves, walking west.',
@@ -518,7 +531,7 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'dice_game', max: 2,
-    weight: c => c.nearTown ? 2.5 : 0,
+    weight: c => c.nearTown && SETTLED.includes(c.land) && !c.dark ? 2.5 : 0,
     decision: () => ({
       title: 'Dice by the roadside',
       body: 'A cheerful group at a roadside inn are throwing dice. "Care to try your luck, little masters?"',
@@ -533,7 +546,8 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'ranger_camp', max: 2,
-    weight: c => !c.dark && !c.mordor && G.miles < 2000 ? 2.5 : 0,
+    // Rangers of the North in Eriador; Rangers of Ithilien in the south
+    weight: c => c.land === 'eriador' || c.land === 'ithilien' ? 2.5 : c.land === 'shire' ? 0.8 : 0,
     decision: () => ({
       title: 'A Ranger\'s fire',
       body: 'A grim man in a grey-green cloak sits by a small, careful fire. He watches you come without moving his hand from his sword.',
@@ -551,12 +565,12 @@ const CHOICE_EVENTS = [
   },
   {
     id: 'peddler', max: 3,
-    weight: c => !c.dark && !c.mordor && OPEN_COUNTRY.includes(c.reg) ? 2.5 : 0,
+    weight: c => SETTLED.includes(c.land) ? 2.5 : 0,
     decision: () => roadTraderDecision('peddler', 'A peddler on the road', 'A tinker with a rattling cart full of odds and ends hails you. "Trade, little masters?"'),
   },
   {
     id: 'flooded_road', max: 2,
-    weight: c => (c.weather === 'rain' || c.weather === 'storm') && !c.dark && !c.mordor ? 4 : 0,
+    weight: c => (c.weather === 'rain' || c.weather === 'storm') && SETTLED.concat(['eriador']).includes(c.land) ? 4 : 0,
     decision: () => ({
       title: 'The road is flooded',
       body: 'Brown water across the road as far as you can see. Knee-deep, maybe more.',

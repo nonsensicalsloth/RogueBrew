@@ -395,6 +395,36 @@ function passDanger(mo) {
   return 1.6;                            // Nov–Mar
 }
 
+// ═══════════════════════════════════════════ WHERE IN MIDDLE-EARTH
+// The land you're in decides which encounters make sense: no orcs in the
+// Shire, no farmers in the empty Lone-lands, no Rangers of the North in Rohan.
+const LAND_OF = {
+  'The Shire': 'shire', 'Brandywine River': 'shire', 'Bree': 'shire',
+  'Weathertop': 'eriador', 'Hoarwell River': 'eriador', 'Ford of Bruinen': 'eriador', 'Rivendell': 'eriador',
+  'Redhorn Gate': 'mountains', 'Caradhras Pass': 'mountains', 'West-gate of Moria': 'mountains', 'Khazad-dûm': 'moria',
+  'Glanduin': 'dunland', 'Fords of Isen': 'dunland',
+  'Lothlórien': 'rhovanion', 'Argonath': 'rhovanion', 'Fangorn': 'rhovanion',
+  'Entwash': 'rohan', 'Edoras': 'rohan', 'Minas Tirith': 'rohan',
+  'Dead Marshes': 'wilds', 'Black Gate': 'wilds',
+  'Minas Morgul': 'ithilien', 'Crossings of Poros': 'ithilien',
+};
+function landOf() {
+  const reg = regionKey();
+  if (G.pathFlags.inMordor || reg === 'mordor') return 'mordor';
+  if (reg === 'dark') return 'moria';
+  const leg = G.trail && G.trail.length ? G.trail[G.trail.length - 1] : null;
+  const place = leg && !leg.done ? leg.to : G.location;
+  return LAND_OF[place] || 'wilds';
+}
+const SETTLED = ['shire', 'rohan'];               // farms, bridges, peddlers, inns
+
+// A head start on a shorter road (instead of rewinding the calendar).
+function shortcut(days, to) {
+  const t = LANDMARKS.find(l => l.name === to);
+  const ahead = Math.round(days * PACE.steady.miles);
+  G.miles = t ? Math.min(G.miles + ahead, t.miles - 1) : G.miles + ahead;
+}
+
 // ═══════════════════════════════════════════ NEWS
 // Things that happen during a day (someone falls ill, recovers...) are
 // queued here and logged by the game after the day ends.
@@ -525,8 +555,12 @@ function travelDay() {
     changeMorale(-0.5);
   }
 
-  // Weather changes every few days, following the month and region
-  if (Math.random() < 0.35 || !G.weather) rollWeather();
+  // Weather changes every few days, following the month and region.
+  // Moving into a new kind of country (or underground) changes it at once:
+  // it never rains in Moria, and you don't carry a Shire heatwave into the mountains.
+  const reg = regionKey();
+  if (!G.weather || reg !== G._wxRegion || reg === 'dark' || Math.random() < 0.35) rollWeather();
+  G._wxRegion = reg;
   if (G.weather && G.weather.dmg) damageAll(G.weather.dmg);
   if (G.weather && (G.weather.type === 'storm' || G.weather.type === 'snow')) changeMorale(-1);
   if (G.weather && G.weather.type === 'clear') changeMorale(0.3);

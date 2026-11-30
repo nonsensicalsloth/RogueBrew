@@ -1348,7 +1348,7 @@ const FORKS = {
         to:    'Weathertop',
         apply: (G) => {
           G.pathFlags._roadToWT = true;
-          G.day -= 1;
+          shortcut(1, 'Weathertop');
           UI.log('The Great East Road runs straight east. About a day quicker than cutting through the wild.', 'dim');
         },
         modifier: { eventRate: 0.16, goodBias: 0.55, flavor: 'road' },
@@ -1587,50 +1587,73 @@ const FORKS = {
   //   - pathFlags.metStrider     (from Midgewater)  → −5 damage on Stand
   //   - BOTH                                        → unlocks "Drive them off" option (clean win)
   //
+  // Amon Sûl. Why stop here at all? Because it's the best camp between Bree
+  // and Rivendell: a sheltered dell under the hill with a spring and firewood
+  // the Rangers leave stacked. And the summit sees the whole Road — Gandalf
+  // left his mark up there. But every traveller knows the place, and so do
+  // the Riders.
   'Weathertop': {
     title: 'Weathertop — Amon Sûl',
     body: (G) => {
-      const havePony = G.supplies.coin >= 0; // unused, just keeps form consistent
-      let s = 'The ruined watchtower of Amon Sûl. From here you can see the whole road behind you, and the dim line of the Misty Mountains far ahead. ';
-      s += 'A wise traveler does not linger. The hill is too open. The road east toward the Hoarwell beckons.';
-      if (G.spyFlag) s += '\n\nYou feel watched even on the wind.';
+      let s = 'The broken crown of Amon Sûl stands over the Road. On its western side, a sheltered dell with a spring and a stack of dry firewood the Rangers keep — the best camp for a hundred miles. From the summit, they say, you can see the whole Road from Bree to the Hoarwell.';
+      const sc = G.pathFlags._wtScouted;
+      if (sc === 'riders') s += '\n\nYou saw them from the top: black shapes on the Road, coming this way. They will be here tonight.';
+      else if (sc === 'clear') s += '\n\nFrom the top the Road was empty in both directions, as far as you could see.';
+      else s += '\n\nEveryone knows this place. Whoever is hunting you knows it too.';
       return s;
     },
     routes: (G) => {
+      const sc = G.pathFlags._wtScouted;
+      const chance = sc === 'riders' ? 0.9 : clamp((0.2 + G.attention / 200) * (sc === 'clear' ? 0.5 : 1), 0, 0.9);
       return [
         {
           label: 'Push on east',
-          note:  'Leave Weathertop now · no rest, no risk',
+          note:  'Leave Weathertop now',
           _chainTo: 'Weathertop East',
         },
         {
-          label: 'Rest one night atop Amon Sûl',
-          note: (G) => {
-            const total = Math.round((0.35 + G.attention / 200) * 100);
-            return total + '% chance of attack tonight (you are ' + attentionLabel().toLowerCase() + ')';
+          label: 'Climb to the summit and look out',
+          note:  G.pathFlags._wtClimbed ? 'You have already been up' : 'Half a day · see who is on the Road — and be seen',
+          disabled: !!G.pathFlags._wtClimbed,
+          requiresNote: 'You have already been up',
+          _chainTo: 'Weathertop',
+          apply: (G) => {
+            G.pathFlags._wtClimbed = true;
+            changeAttention(6);
+            if (!G.pathFlags._gandalfMark) {
+              G.pathFlags._gandalfMark = true;
+              changeMorale(8);
+              addNote('drunk to Gandalf\'s health on the top of Weathertop');
+              UI.log('On a flat stone at the top, fresh scratches: a rune — G — and three strokes. Gandalf was here, not long ago. Somehow that helps.', 'good');
+            }
+            if (G.attention >= 45) {
+              G.pathFlags._wtScouted = 'riders';
+              UI.log('Far to the west, on the Road: black shapes, moving fast. They are coming. They will be here by nightfall.', 'bad');
+            } else {
+              G.pathFlags._wtScouted = 'clear';
+              UI.log('The Road lies empty from horizon to horizon. Nobody is coming — not today.', 'good');
+            }
           },
+        },
+        {
+          label: 'Camp in the sheltered dell',
+          note:  '1 day · +15 health, the sick may recover · ' + Math.round(chance * 100) + '% chance the Riders come' + (sc === 'riders' ? ' — you saw them!' : sc === 'clear' ? ' (the Road looked empty)' : ''),
           _chainTo: 'Weathertop',
           apply: (G) => {
             G.day += 1;
-            healAll(8);
-            UI.log('Rested a night atop Weathertop.', 'dim');
-            const chance = 0.35 + G.attention / 200;
-            if (Math.random() < chance) {
-              window._weathertopNazgul = true;
-            }
+            healAll(15);
+            changeMorale(6);
+            rollRecoveries(true);
+            takeNews().forEach(([t, c]) => UI.log(t, c));
+            UI.log('A night in the dell below Amon Sûl: clear water, a good fire of Ranger wood, and the hill at your backs.', 'good');
+            G.pathFlags._wtScouted = null;           // tomorrow is another day
+            if (Math.random() < chance) window._weathertopNazgul = true;
           },
         },
       ];
     },
   },
 
-  // ── East of Weathertop — path to the Hoarwell ────────────────────
-  //
-  // Same shape as the Shire fork:
-  //   Main road    → arrives at the Last Bridge directly. Light hazards.
-  //   Wilderness   → arrives upstream at the Hoarwell, must ford or
-  //                  detour 1 day south to the Last Bridge.
-  //
   'Weathertop East': {
     title: 'East of Weathertop',
     body:  'The Great East Road runs straight to the Last Bridge over the Hoarwell. Or you can cut through the wild — faster, but you arrive upstream where there is no bridge.',
@@ -1668,7 +1691,7 @@ const FORKS = {
         to:    'Hoarwell River',
         arrivalPoint: 'upstream',
         apply: (G) => {
-          G.day -= 1;  // shorter on paper
+          shortcut(1, 'Hoarwell River');  // shorter than the road
           UI.log('Left the road for the wild. The Hoarwell waits ahead — no bridge there.', 'dim');
         },
         modifier: { eventRate: 0.15, goodBias: 0.45, flavor: 'wild' },
@@ -3029,7 +3052,7 @@ const FORKS = {
           apply: (G) => {
             G.pathFlags.route = 'cirith';
             G.pathFlags.inMordor = true;
-            G.day -= 8; // shortest path — cuts significant time
+            shortcut(8, null); // the shortest road by far: a big head start (carries past Minas Morgul)
             UI.log('Set out east on the Morgul road. The shortest way.', 'dim');
           },
           modifier: { eventRate: 0.16, goodBias: 0.4, flavor: 'mountain' },
@@ -3680,7 +3703,8 @@ function eventContext(flavor) {
   const leg = G.trail && G.trail.length ? G.trail[G.trail.length - 1] : null;
   const isTown = n => { const l = LANDMARKS.find(x => x.name === n); return !!(l && l.town); };
   return {
-    mo, season: seasonOf(mo), reg,
+    mo, season: seasonOf(mo), reg, land: landOf(),
+    boat: !!(leg && !leg.done && leg.from === 'Lothlórien' && leg.to === 'Argonath'),
     weather: G.weather ? G.weather.type : 'clear',
     pace: G.pace, paceF: { steady: 1, strenuous: 1.8, grueling: 3 }[G.pace] || 1,
     dark: flavor === 'dark' || reg === 'dark',
