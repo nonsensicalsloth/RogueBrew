@@ -117,6 +117,7 @@ const Hunt = (() => {
         if (target) {
           target.dead = true;
           lbsShot += target.a.lbs;
+          Sound.play('hit');
           flash = { text: '+' + target.a.lbs + ' ' + target.a.name, x: clamp(target.x - 15, 0, W - 70), y: target.y - 20, t: 1 };
         }
       }
@@ -147,6 +148,7 @@ const Hunt = (() => {
     const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
     G.supplies.arrows--;
     shot++;
+    Sound.play('shoot');
     arrows.push({ sx: W / 2, sy: H - 14, tx: x, ty: y, p: 0, hit: false });
   }
 

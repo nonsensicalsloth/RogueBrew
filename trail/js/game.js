@@ -23,6 +23,7 @@ const Game = (() => {
 
   function showTitle() {
     const n = Graves.count();
+    const sv = Save.info();
     UI.showModal('The Brewery Trail',
       '<div class="splash">' +
       '<div class="splash-title">The Brewery Trail</div>' +
@@ -31,10 +32,37 @@ const Game = (() => {
       '<p class="splash-quote">"It\'s a dangerous business, going out your door."</p>' +
       (n ? '<p class="splash-graves">✝ ' + n + ' grave' + (n === 1 ? '' : 's') + ' of earlier travellers mark the road.</p>' : '') +
       '</div>',
-      '<button class="btn" onclick="Game.setupBrew()">Begin →</button>',
+      (sv ? '<button class="btn" onclick="Game.resume()">Continue: ' + esc(sv.player) + ', day ' + sv.day + ', ' + esc(sv.location) + '</button>' : '') +
+      '<button class="' + (sv ? 'btn-sec' : 'btn') + '" onclick="Game.newJourney()">' + (sv ? 'New journey' : 'Begin →') + '</button>' +
+      '<button class="btn-sec" onclick="Game.showTopTen()">Top Ten</button>',
       true
     );
   }
+
+  function newJourney() {
+    Sound.play('title');
+    if (Save.info() && !confirm('Start a new journey? Your saved journey will be lost.')) return;
+    Save.clear();
+    setupBrew();
+  }
+
+  function resume() {
+    Sound.play('click');
+    if (!Save.load()) { UI.closeModal(); return setupBrew(); }
+    UI.closeModal();
+    UI.log('— Journey resumed —', 'dim');
+    UI.updateConditions();
+    UI.drawScene();
+    promptContinue();
+  }
+
+  function showTopTen(fromEnd) {
+    UI.showModal('The Shire\'s Finest Brewers',
+      '<p class="hint">The best journeys to Mount Doom, in this browser.</p>' + TopTen.html(G._rankId),
+      fromEnd ? '<button class="btn" onclick="location.reload()">Play Again</button>'
+              : '<button class="btn-sec" onclick="Game.backToTitle()">Back</button>', true);
+  }
+  function backToTitle() { UI.closeModal(); showTitle(); }
 
   // ── SETUP ─────────────────────────────────────────────────────────
   function setupBrew() {
@@ -248,6 +276,8 @@ const Game = (() => {
     // Quiet days still feel like a journey
     if (Math.random() < 0.14) UI.log(flavorLine(), 'dim');
 
+    Sound.play('step');
+    Save.save();
     scheduleTick();
   }
 
@@ -295,6 +325,7 @@ const Game = (() => {
     const title = o.title || ev.title, text = o.text || ev.text;
     if (partyHealthTotal() < h0) G.lastHarm = { title, day: G.day };
     changeMorale(ev.bad ? -4 : 3);
+    Sound.play(ev.bad ? 'bad' : 'good');
     UI.log(title, ev.bad ? 'bad' : 'good');
     if (text) UI.log(text, '');
     if (o.after) UI.log('→ ' + o.after, 'dim');
@@ -304,6 +335,7 @@ const Game = (() => {
   function applyOneShot(ev) {
     const h0 = partyHealthTotal();
     if (ev.sideEffect) ev.sideEffect(G);
+    Sound.play(ev.bad ? 'bad' : 'good');
     if (partyHealthTotal() < h0 || (ev.bad && /wound|injur|hurt/i.test(ev.aftermath || ''))) G.lastHarm = { title: ev.title, day: G.day };
     changeMorale(ev.bad ? -4 : 3);
     UI.log(ev.title, ev.bad ? 'bad' : 'good');
@@ -321,6 +353,7 @@ const Game = (() => {
     UI.setTimeOutEnabled(true);
     UI.updateConditions();
     _onContinue = () => startTravel();
+    Save.save();
   }
 
   function flushPostDeathFlags() {
@@ -334,6 +367,7 @@ const Game = (() => {
   // ── DEATH & GRAVES ─────────────────────────────────────────────────
   function announceDeath(name) {
     const cause = G.causes[name] || 'The hardships of the road';
+    Sound.play('death');
     UI.log(name + ' has died. (' + cause + ')', 'bad');
     UI.updateConditions();
     UI.showModal('A Death in the Party',
@@ -403,6 +437,7 @@ const Game = (() => {
 
   function arriveLandmark(lm) {
     UI.log('Arrived at ' + lm.name + '.', 'landmark');
+    Sound.play('landmark');
 
     // Towns clear only exhaustion (the act of stopping); no free heal.
     if (lm.town) {
@@ -434,7 +469,10 @@ const Game = (() => {
     UI.drawScene();
     UI.updateConditions();
 
-    if (lm.name === 'Mount Doom') return finalChoice();
+    if (lm.name === 'Mount Doom') {
+      // The last climb, then the choice
+      return Battle.start('doom').then(res => { resolveDoomScene(res); UI.updateConditions(); finalChoice(); });
+    }
     showArrivalCard(lm, () => showFork(lm.name));
   }
 
@@ -593,6 +631,8 @@ const Game = (() => {
         picked = Object.assign({}, route, { apply: (g) => { const d0 = G.day; orig(g); G.freeMeals = (G.freeMeals || 0) + (G.day - d0); } });
       }
       const h0 = partyHealthTotal();
+      const atRiver = LANDMARKS.find(l => l.name === fromName && l.river);
+      if (atRiver && !/bridge|ferry/i.test(route.label)) Sound.play('splash');
       setRoute(fromName, picked);
       if (partyHealthTotal() < h0) G.lastHarm = { title: fork.title || fromName, day: G.day };
 
@@ -678,6 +718,7 @@ const Game = (() => {
   function _pickDecision(idx) {
     const c = _currentChoices && _currentChoices[idx];
     if (!c || c.disabled) return;
+    Sound.play('click');
     // Menus and encounters carry their own handler; fork choices go through _afterFork.
     if (c._handler) { _afterFork = null; c._handler(); return; }
     if (_afterFork) { const f = _afterFork; _afterFork = null; f(idx); }
@@ -693,6 +734,8 @@ const Game = (() => {
     stopTravel();
     showTrailMenu();
   }
+
+  function toggleSound() { Sound.toggle(); UI.updateConditions(); }
 
   function cycleSpeed() {
     const i = SPEED_ORDER.indexOf(G.speed);
@@ -736,7 +779,7 @@ const Game = (() => {
 
   function actPourRound() {
     const msg = pourRound();
-    if (msg) UI.log(msg, 'good');
+    if (msg) { Sound.play('pour'); UI.log(msg, 'good'); }
     else UI.log(G.beer < ROUND_COST ? 'The keg is dry.' : 'You already poured a round today.', 'dim');
     UI.updateConditions();
     promptContinue();
@@ -1335,6 +1378,8 @@ const Game = (() => {
     G.gameOver = true;
     G.won = won;
     stopTravel();
+    Save.clear();
+    Sound.play(won ? 'victory' : 'lose');
 
     const alive = G.companions.filter(c => c.health > 0);
     const dead  = G.companions.filter(c => c.health <= 0);
@@ -1380,7 +1425,12 @@ const Game = (() => {
         '</table>' +
         (G.achievements.length ? '<div class="achs">' + G.achievements.map(a => '<span>★ ' + a.label + '</span>').join('') + '</div>' : '') +
         '</div>';
-      footer = '<button class="btn" onclick="location.reload()">Play Again</button>';
+      G._rankId = null;
+      const rank = TopTen.add({ name: G.playerName, brew: G.brew.name, style: G.brew.style,
+        role: ROLES[G.role].label.split(' from')[0], score: sc.final, day: G.day });
+      if (rank) G._rankId = TopTen.all()[rank - 1].id;
+      body += rank ? '<p class="rank">You placed <b>#' + rank + '</b> among the Shire\'s Finest Brewers!</p>' : '<p class="hint">Not quite enough for the Top Ten. Next time.</p>';
+      footer = '<button class="btn-sec" onclick="Game.showTopTen(true)">Top Ten</button><button class="btn" onclick="location.reload()">Play Again</button>';
     }
 
     UI.showModal(title, body, footer, true);
@@ -1393,7 +1443,7 @@ const Game = (() => {
   }
 
   return {
-    start, setupBrew, styleHint, setupRole, pickRole, confirmParty, beginJourney,
+    start, setupBrew, styleHint, newJourney, resume, showTopTen, backToTitle, toggleSound, setupRole, pickRole, confirmParty, beginJourney,
     pressContinue, pressTimeOut, resumeAfterDeath, cycleSpeed,
     navMap, mapZoom, mapCenter, navGuide, navStatus, navRations, navBuy,
     actTrade, actTalk, actRest, actPace, actRations, actHunt,

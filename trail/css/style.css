@@ -736,3 +736,12 @@ body {
 .shop-sellbtn[disabled] { opacity: 0.4; cursor: not-allowed; }
 .deal { color: var(--green); font-family: var(--mono); font-size: 9px; }
 .dear { color: var(--red); font-family: var(--mono); font-size: 9px; }
+
+/* Top Ten */
+.topten { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+.topten th { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); text-align: left; border-bottom: 2px solid var(--parch3); padding: 3px 4px; }
+.topten td { padding: 4px; border-bottom: 1px dotted var(--parch3); vertical-align: top; }
+.topten td small { display: block; font-size: 9px; color: var(--dim); }
+.topten tr.seed td { color: var(--ink2); }
+.topten tr.you td { background: #f3e2a4; font-weight: bold; }
+.rank { font-size: 15px; text-align: center; }

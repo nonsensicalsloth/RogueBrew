@@ -110,6 +110,7 @@ function takeOffer(o) {
   addItem(o.getK, -o.getN);
   addItem(o.giveK, o.giveN);
   o.done = true;
+  Sound.play('coin');
   if (o.getK === 'brew' && (o.who.includes('Elf') || o.who.includes('Galadhrim'))) addNote('traded to the Elves, who were too polite to say what they thought');
 }
 function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }

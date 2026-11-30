@@ -547,6 +547,68 @@ function resolveShelobScene(res) {
   UI.log('Shelob caught you in the webs. ' + (v ? v.name : 'Someone') + ' was stung, and it was a long, terrible fight to get free.', 'bad');
 }
 
+// ── THE RAPIDS OF SARN GEBIR ─────────────────────────────────────────
+function buildSarnGebirDecision() {
+  return {
+    title: 'The Rapids of Sarn Gebir',
+    body: 'The river quickens and roars. Ahead, white water boils between black rocks for miles — and something moves in the reeds on the eastern bank.',
+    choices: [
+      { label: 'Shoot the rapids!', note: 'Action scene · fast, if you keep the boats off the rocks',
+        handler: () => Battle.start('river').then(res => resolveRapidsScene(res)) },
+      { label: 'Carry the boats around', note: 'Lose 2 days · hard work, but safe',
+        handler: () => { G.day += 2; damageAll(3); UI.log('Two days hauling boats and keg along the western portage-way. Exhausting, but nothing lost.', 'dim'); } },
+      { label: 'Run them and hope', note: 'No skill involved · 50/50',
+        handler: () => resolveRapidsScene({ perf: Math.random() < 0.5 ? 0.8 : 0.2 }) },
+    ],
+  };
+}
+
+function resolveRapidsScene(res) {
+  if (res.perf >= 0.75) {
+    G.miles += 18;
+    addAch('rapids', 'Shot the rapids of Sarn Gebir');
+    changeMorale(8);
+    UI.log('You came through the white water whooping, soaked, and a day ahead of where you\'d be on foot. +18 miles.', 'good');
+    return;
+  }
+  if (res.perf >= 0.4) {
+    const f = rand(20, 40);
+    G.supplies.food = Math.max(0, G.supplies.food - f);
+    damageAll(rand(2, 5));
+    UI.log('Through — but the boats took a beating on the rocks. −' + f + ' lbs food went over the side.', 'bad');
+    return;
+  }
+  const f = rand(50, 90);
+  G.supplies.food = Math.max(0, G.supplies.food - f);
+  const lost = Math.round(spillBrew(rand(4, 8), 4));
+  damageAll(rand(5, 9));
+  const v = damageRandom(rand(10, 16));
+  UI.log('A boat capsized on the rocks. You dragged ' + (v ? v.name : 'everyone') + ' and the keg out of the river, but −' + f + ' lbs food and −' + lost + '% brew are gone.', 'bad');
+}
+
+// ── THE LAST CLIMB (Mount Doom) ─────────────────────────────────────
+// Nobody dies on the last climb — but burns and a battered keg cost you.
+function resolveDoomScene(res) {
+  const soften = (amt) => {   // hurt, but never kill, on the final slope
+    G.health = Math.max(1, G.health - amt);
+    G.companions.forEach(c => { if (c.health > 0) c.health = Math.max(1, c.health - amt); });
+  };
+  if (res.caught) {
+    soften(15);
+    const lost = Math.round(spillBrew(10, 6));
+    UI.log('The Eye swept the mountain and found you. You crawled the last stretch under its gaze, burned and shaking. −' + lost + '% brew.', 'bad');
+    return;
+  }
+  if (res.hits === 0) {
+    addAch('doom_clean', 'Climbed Orodruin without a burn');
+    UI.log('You reached the Crack of Doom without a scorch on you — or on the keg.', 'good');
+    return;
+  }
+  soften(res.hits * 5);
+  const lost = Math.round(spillBrew(res.hits * 3, res.hits * 2));
+  UI.log('Lava caught you ' + res.hits + ' time' + (res.hits > 1 ? 's' : '') + ' on the way up. Burns all round, and the keg is scorched. −' + lost + '% brew.', 'bad');
+}
+
 // ── WATCHER IN THE WATER ────────────────────────────────────────────
 // Fires when player rests at the West-gate. Forces them inside the mines.
 function buildWatcherEncounter() {
@@ -2455,6 +2517,11 @@ const FORKS = {
           },
           modifier: { eventRate: 0.16, goodBias: 0.45, flavor: 'river' },
           dailyRoll: (G) => {
+            // The rapids of Sarn Gebir — once, a little past halfway down the river
+            if (!G.pathFlags._sarnGebir && G.miles >= 1290) {
+              G.pathFlags._sarnGebir = true;
+              return { decision: buildSarnGebirDecision() };
+            }
             // Orc-arrow ambush — 6%/day, full decision encounter
             if (Math.random() < 0.04) {
               return buildAnduinOrcAmbush();

@@ -23,6 +23,7 @@ const UI = (() => {
     el('c-brew').innerHTML      = Math.round(G.beer) + '% · <span style="color:' + q.color + '">' + q.label + '</span>';
     el('c-status').textContent  = _moving ? 'Moving' : 'Stopped';
     el('btn-speed').textContent = 'Speed: ' + ({ slow: 'Slow', normal: 'Normal', fast: 'Fast' }[G.speed] || 'Normal');
+    if (el('btn-sound')) el('btn-sound').textContent = typeof Sound !== 'undefined' && Sound.isMuted() ? '🔇 Sound off' : '🔊 Sound on';
 
     // Weather
     const wi = _weatherInfo();
@@ -98,6 +99,17 @@ const UI = (() => {
   function logClear() {
     el('log').innerHTML = '';
     _lastDate = null;
+  }
+
+  // For save & resume: the last stretch of the log, and putting it back.
+  function logSnapshot() {
+    const kids = [...el('log').children].slice(-80);
+    return { html: kids.map(k => k.outerHTML).join(''), lastDate: _lastDate };
+  }
+  function logRestore(snap) {
+    el('log').innerHTML = snap && snap.html ? snap.html : '';
+    _lastDate = snap ? snap.lastDate : null;
+    el('log').scrollTop = el('log').scrollHeight;
   }
 
   // ── DECISION PANEL (inline, replaces log) ──────────────────────────
@@ -181,6 +193,6 @@ const UI = (() => {
     showDecision, hideDecision,
     showModal, closeModal, bgClose,
     setContinueLabel, setContinueEnabled, setTimeOutEnabled,
-    init,
+    init, logSnapshot, logRestore
   };
 })();
