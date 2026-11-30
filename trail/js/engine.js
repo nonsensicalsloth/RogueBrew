@@ -557,13 +557,16 @@ function rollIllnesses() {
   });
 }
 
-// People get better on their own — faster with rest and good food.
+const FOOD_HELPS = ['fever', 'chill', 'exhaustion', 'dysentery', 'typhoid', 'sleepless'];
+// People get better on their own — faster with rest, and good food helps with sickness.
 function rollRecoveries(resting) {
   Object.keys(G.illnesses).forEach(name => {
     const id = G.illnesses[name];
     if (id === 'infection') { if (Math.random() < (resting ? 0.06 : 0.02)) { delete G.illnesses[name]; news(name + '\'s wound is finally clean.', 'good'); } return; }
     let p = id === 'broken_arm' ? 0.035 : 0.07;
-    if (G.rations === 'filling') p += 0.04; else if (G.rations === 'bare') p -= 0.03;
+    // Good food helps the body fight off sickness — it doesn't set bones or
+    // close wounds. Injuries mend with rest (and athelas) whatever you eat.
+    if (FOOD_HELPS.includes(id)) { if (G.rations === 'filling') p += 0.03; else if (G.rations === 'bare') p -= 0.03; }
     if (resting) p += 0.20;
     if (G.pace === 'grueling' && !resting) p -= 0.03;
     if (G.supplies.food === 0) p = 0.01;
@@ -638,7 +641,10 @@ function upkeepDay(foodMult, travelling) {
   } else {
     G.starveDays = 0;
     const rmod = RATIONS[G.rations].healthMod;
-    if (rmod > 0) healAll(rmod);
+    if (rmod > 0) {                                   // full meals rebuild strength — but only for those who aren't sick or hurt
+      if (!G.illnesses[G.playerName] && G.health > 0) G.health = Math.min(G.maxHealth, G.health + rmod);
+      G.companions.forEach(c => { if (c.health > 0 && !G.illnesses[c.name]) c.health = Math.min(c.maxHealth, c.health + rmod); });
+    }
     else if (rmod < 0) damageAll(-rmod);
     changeMorale(G.rations === 'filling' ? 0.5 : G.rations === 'bare' ? -2 : 0);
   }

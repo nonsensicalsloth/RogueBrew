@@ -1043,7 +1043,7 @@ const Game = (() => {
       '<h4>Health</h4>' +
       '<p>People fall ill for reasons: poor health, thin rations, hunger, cold and wet, a hard pace, low morale. They recover on their own in time — faster with rest and filling meals. Athelas cures at once.</p>' +
       '<h4>Pace &amp; Rations</h4>' +
-      '<p>Steady (18 mi/day) is balanced; Strenuous (26) and Grueling (34) are faster but wear the party down and jostle the keg. Filling rations heal, Meager is neutral, Bare Bones hurts. Every day eats food — including days spent waiting at rivers or detouring.</p>' +
+      '<p>Steady (18 mi/day) is balanced; Strenuous (26) and Grueling (34) are faster but wear the party down and jostle the keg. Filling rations rebuild the strength of anyone who isn\'t sick or hurt, and help the sick shake off fevers, chills and bellyaches — but no meal mends a broken arm, an adder bite or a wound; those need rest and athelas. Meager is neutral, Bare Bones hurts. Every day eats food — including days spent waiting at rivers or detouring.</p>' +
       '<h4>Morale</h4>' +
       '<p>Good food, fair weather and a round of brew keep spirits up. Deaths, hunger, illness and hard pace drag them down. At low morale the party walks slower, falls sick more, and sneaks drinks from the keg.</p>' +
       '<h4>The Brew</h4>' +
@@ -1279,7 +1279,7 @@ const Game = (() => {
     const back = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); promptContinue(); };
     _currentChoices = Object.entries(RATIONS).map(([k, r]) => ({
       label: r.label,
-      note: r.lbs + ' lb/person/day · ' + (r.healthMod > 0 ? 'heals' : r.healthMod < 0 ? 'weakens' : 'neutral'),
+      note: r.lbs + ' lb/person/day · ' + (r.healthMod > 0 ? 'the well get stronger · helps the sick recover' : r.healthMod < 0 ? 'weakens everyone · more sickness' : 'neutral'),
       _handler: () => { G.rations = k; UI.log('Rations set to ' + r.label + '.', 'dim'); back(); },
     }));
     _currentChoices.push({ label: 'Cancel', _handler: back });
