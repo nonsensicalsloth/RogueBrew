@@ -83,7 +83,11 @@ const UI = (() => {
 
   // ── LOG ────────────────────────────────────────────────────────────
   let _lastDate = null;
+  // Lines logged while a choice resolves, so the next menu can show them
+  let _capture = null;
+  function capture(on) { const got = _capture || []; _capture = on ? [] : null; return got; }
   function log(text, cls) {
+    if (_capture && cls !== 'dim') _capture.push(text);
     const logEl = el('log');
     // Insert date header if date changed
     const today = gameDate();
@@ -202,6 +206,6 @@ const UI = (() => {
     showDecision, hideDecision,
     showModal, closeModal, bgClose,
     setContinueLabel, setContinueEnabled, setTimeOutEnabled,
-    init, logSnapshot, logRestore
+    init, logSnapshot, logRestore, capture
   };
 })();

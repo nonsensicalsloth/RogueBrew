@@ -615,7 +615,7 @@ const Game = (() => {
   }
 
   // ── FORKS ──────────────────────────────────────────────────────────
-  function showFork(fromName) {
+  function showFork(fromName, note) {
     const fork = forkFor(fromName);
     if (!fork) {
       const idx = LANDMARKS.findIndex(l => l.name === fromName);
@@ -639,6 +639,18 @@ const Game = (() => {
         : '\n\nA Ranger is resting by the ford. He might show you the way across — for a price.';
     }
 
+    // In a town's own menu: trading and talking, right alongside staying and leaving
+    const townHere = here && here.town && G.location === fromName;
+    if (townHere) {
+      const town = [
+        { label: 'Trade with the locals', note: 'Traders, the store, sell a jug', _townAction: 'trade' },
+        { label: 'Talk to the locals', note: 'News of the road ahead', _townAction: 'talk' },
+      ];
+      const leaveAt = routes.findIndex(r => r._chainTo !== fromName);
+      routes = leaveAt < 0 ? routes.concat(town) : routes.slice(0, leaveAt).concat(town, routes.slice(leaveAt));
+    }
+    if (note) body = note + '\n\n' + body;
+
     const choices = routes.map(r => {
       const blocked = r.disabled || (r.requires && !r.requires(G));
       const noteVal = typeof r.note === 'function' ? r.note(G) : r.note;
@@ -655,6 +667,9 @@ const Game = (() => {
       const route = choices[idx]._route;
       UI.hideDecision();
       _decisionActive = false;
+
+      if (route._townAction === 'trade') return showTradePanel(() => showFork(fromName));
+      if (route._townAction === 'talk')  return showTalkPanel(3, () => showFork(fromName));
 
       // Action scene first (e.g. Shelob's webs), then carry on with the leg.
       if (route.scene) {
@@ -686,7 +701,9 @@ const Game = (() => {
       const h0 = partyHealthTotal();
       const atRiver = LANDMARKS.find(l => l.name === fromName && l.river);
       if (atRiver && !/bridge|ferry/i.test(route.label)) Sound.play('splash');
+      UI.capture(true);
       setRoute(fromName, picked);
+      const happened = UI.capture(false);
       if (partyHealthTotal() < h0) G.lastHarm = { title: fork.title || fromName, day: G.day };
 
       // Weathertop Nazgûl trigger: apply() may have set this flag during a rest
@@ -746,14 +763,9 @@ const Game = (() => {
         UI.log('Chose: ' + route.label, 'dim');
         UI.updateConditions();
         G.currentRoute = null;
-        if (route.apply) {
-          return proceed(() => {
-            UI.setContinueLabel('Continue');
-            UI.setContinueEnabled(true);
-            UI.setTimeOutEnabled(false);
-            _onContinue = () => showFork(route._chainTo);
-          });
-        }
+        // Straight on to the next menu, with what just happened at the top —
+        // no extra Continue press (which looked like setting off, and wasn't).
+        if (route.apply) return proceed(() => showFork(route._chainTo, happened.join(' ')));
         showFork(route._chainTo);
         return;
       }
@@ -1065,11 +1077,11 @@ const Game = (() => {
     showTradePanel();
   }
 
-  function showTradePanel() {
+  function showTradePanel(ret) {
     const offers = townOffers();
     const jug = Math.round(jugPrice() * sellMult());
-    const back = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); promptContinue(); };
-    const again = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); showTradePanel(); };
+    const back = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); ret ? ret() : promptContinue(); };
+    const again = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); showTradePanel(ret); };
     const open = offers.filter(o => !o.done);
     _currentChoices = open.map(o => ({
       label: 'Give ' + qtyText(o.getK, o.getN).replace('% of your brew', '% brew') + ' → get ' + qtyText(o.giveK, o.giveN),
@@ -1081,7 +1093,7 @@ const Game = (() => {
         disabled: G.beer < JUG,
         _handler: () => { G.beer -= JUG; G.supplies.coin += jug; UI.log('Sold a jug of ' + G.brew.name + ' for ' + jug + ' coin.', 'good'); again(); } },
       { label: 'Visit the store', note: 'Buy and sell supplies',
-        _handler: () => { UI.hideDecision(); _decisionActive = false; openShop(G.location + ' Store', '', () => { UI.closeModal(); showTradePanel(); }); } },
+        _handler: () => { UI.hideDecision(); _decisionActive = false; openShop(G.location + ' Store', '', () => { UI.closeModal(); showTradePanel(ret); }); } },
       { label: 'Wait a day for new traders', note: '1 day · new offers tomorrow',
         _handler: () => { G.day += 1; settleDays(); UI.log('A day in ' + G.location + '. New faces in the market.', 'dim'); again(); } },
       { label: 'Done trading', _handler: back },
@@ -1131,20 +1143,20 @@ const Game = (() => {
     UI.log(companionLine(), '');
   }
 
-  function showTalkPanel(n) {
+  function showTalkPanel(n, ret) {
     stopTravel();
     G.pathFlags._talkRound = G.pathFlags._talkRound || {};
     const round = G.pathFlags._talkRound[G.location] || 0;
     const all = talkLines(9);
     const lines = all.slice(round * n, round * n + n);
     const more = all.length > (round + 1) * n;
-    const back = () => { UI.hideDecision(); _decisionActive = false; promptContinue(); };
-    if (!lines.length) { UI.log('You\'ve heard all the news ' + G.location + ' has to offer.', 'dim'); return promptContinue(); }
+    const back = () => { UI.hideDecision(); _decisionActive = false; ret ? ret() : promptContinue(); };
+    if (!lines.length) { UI.log('You\'ve heard all the news ' + G.location + ' has to offer.', 'dim'); return ret ? ret() : promptContinue(); }
     G.pathFlags._talkRound[G.location] = round + 1;
     lines.forEach(l => UI.log(l.line + ' — ' + l.who, 'good'));
     _currentChoices = [
       { label: 'Ask around some more', note: more ? 'Others have news too' : 'That\'s everyone', disabled: !more,
-        _handler: () => { UI.hideDecision(); _decisionActive = false; showTalkPanel(n); } },
+        _handler: () => { UI.hideDecision(); _decisionActive = false; showTalkPanel(n, ret); } },
       { label: 'Thank them', _handler: back },
     ];
     _decisionActive = true;
