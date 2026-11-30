@@ -255,21 +255,175 @@ function useAthelas(name) {
 }
 
 // ═══════════════════════════════════════════ WEATHER
-function rollWeather() {
+// ═══════════════════════════════════════════ SEASONS
+// The month you leave in matters. Every month has its own weather, the
+// region you're in shifts it (mountains run cold, Mordor runs hot), rivers
+// swell with spring snowmelt and drop in late summer, and game is scarce
+// in winter. Caradhras is gentle in summer and murderous in winter.
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function seasonOf(mo) {
+  if (mo === 11 || mo <= 1) return 'winter';
+  if (mo <= 4) return 'spring';
+  if (mo <= 7) return 'summer';
+  return 'autumn';
+}
+
+function seasonLabel(mo) {
+  mo = mo == null ? currentMonth() : mo;
+  const s = seasonOf(mo);
+  const first = { winter: 11, spring: 2, summer: 5, autumn: 8 }[s];
+  const pos = (mo - first + 12) % 12;
+  if (pos === 1) return (s === 'winter' || s === 'summer') ? 'Mid' + s : 'Mid-' + s;
+  return (pos === 0 ? 'Early ' : 'Late ') + s;
+}
+
+// Chance of each weather type by month (the rest is clear).
+const CLIMATE = [
+  /* Jan */ { cold: .35, snow: .30, rain: .05, fog: .05 },
+  /* Feb */ { cold: .30, snow: .25, rain: .10, fog: .05 },
+  /* Mar */ { cold: .15, snow: .08, rain: .25, storm: .05, fog: .07 },
+  /* Apr */ { rain: .28, storm: .07, cold: .05, fog: .07 },
+  /* May */ { rain: .18, storm: .08, heat: .05, fog: .03 },
+  /* Jun */ { rain: .10, storm: .08, heat: .18 },
+  /* Jul */ { rain: .06, storm: .10, heat: .30 },
+  /* Aug */ { rain: .06, storm: .08, heat: .28 },
+  /* Sep */ { rain: .14, storm: .06, heat: .08, fog: .05 },
+  /* Oct */ { rain: .22, storm: .05, cold: .10, fog: .10, snow: .02 },
+  /* Nov */ { rain: .15, cold: .25, snow: .12, fog: .08 },
+  /* Dec */ { cold: .32, snow: .28, rain: .06, fog: .05 },
+];
+
+const WEATHER_TYPES = {
+  clear: { type: 'clear', label: 'Clear', dmg: 0 },
+  rain:  { type: 'rain',  label: 'Rain',  dmg: 0 },
+  storm: { type: 'storm', label: 'Storm', dmg: 2 },
+  heat:  { type: 'heat',  label: 'Hot',   dmg: 1 },
+  cold:  { type: 'cold',  label: 'Cold',  dmg: 1 },
+  snow:  { type: 'snow',  label: 'Snow',  dmg: 2 },
+  fog:   { type: 'fog',   label: 'Fog',   dmg: 0 },
+};
+
+// Where the weather is happening: the scenery key of the current leg.
+function regionKey() {
+  return typeof Scene !== 'undefined' ? Scene.currentKey() : 'shire';
+}
+
+function climateNow() {
   const mo = currentMonth();
-  const roll = Math.random();
-  const winter = (mo >= 10 || mo <= 2);
-  if (winter) {
-    if (roll < 0.22) G.weather = { type: 'snow',  label: 'Snow',     dmg: 2 };
-    else if (roll < 0.42) G.weather = { type: 'cold', label: 'Cold', dmg: 1 };
-    else if (roll < 0.58) G.weather = { type: 'rain', label: 'Rain', dmg: 0 };
-    else G.weather = { type: 'clear', label: 'Clear', dmg: 0 };
-  } else {
-    if (roll < 0.10) G.weather = { type: 'storm', label: 'Storm',    dmg: 2 };
-    else if (roll < 0.22) G.weather = { type: 'rain', label: 'Rain', dmg: 0 };
-    else if (roll < 0.32) G.weather = { type: 'heat', label: 'Hot',  dmg: 1 };
-    else G.weather = { type: 'clear', label: 'Clear', dmg: 0 };
+  const c = Object.assign({ rain: 0, storm: 0, heat: 0, cold: 0, snow: 0, fog: 0 }, CLIMATE[mo]);
+  const reg = regionKey();
+  if (reg === 'mountain') {
+    c.heat = 0;
+    if (mo < 5 || mo > 7) { c.snow += c.rain + 0.10; c.rain = 0; }   // rain falls as snow up high
+    c.cold += 0.15;
+  } else if (reg === 'mordor') {
+    c.heat += 0.20; c.snow = 0; c.rain *= 0.2; c.storm *= 0.5; c.cold *= 0.3; c.fog = 0;
+  } else if (reg === 'marsh') {
+    c.fog += 0.15; c.rain += 0.05;
+  } else if (reg === 'forest') {
+    c.heat *= 0.5; c.fog += 0.03;
   }
+  return c;
+}
+
+function rollWeather() {
+  if (regionKey() === 'dark') { G.weather = Object.assign({}, WEATHER_TYPES.clear, { label: 'Underground' }); return; }
+  const c = climateNow();
+  let r = Math.random();
+  for (const k of ['snow', 'cold', 'storm', 'rain', 'heat', 'fog']) {
+    if (r < c[k]) { G.weather = Object.assign({}, WEATHER_TYPES[k]); return; }
+    r -= c[k];
+  }
+  G.weather = Object.assign({}, WEATHER_TYPES.clear);
+}
+
+// Rivers run high with spring snowmelt and low at the end of summer (feet).
+const RIVER_SEASON = [-0.3, -0.2, 0.6, 1.2, 0.9, 0.3, -0.3, -0.6, -0.5, 0, 0.2, -0.2];
+
+// How much game there is to hunt (1 = normal).
+function gameAbundance() {
+  return { winter: 0.55, spring: 0.9, summer: 1.15, autumn: 1.0 }[seasonOf(currentMonth())];
+}
+
+// How dangerous the high passes are this month (1 = autumn/spring baseline).
+function passDanger(mo) {
+  mo = mo == null ? currentMonth() : mo;
+  if (mo >= 5 && mo <= 7) return 0.15;   // Jun–Aug
+  if (mo === 4 || mo === 8) return 0.5;  // May, Sep
+  if (mo === 3 || mo === 9) return 1.0;  // Apr, Oct
+  return 1.6;                            // Nov–Mar
+}
+
+// ═══════════════════════════════════════════ NEWS
+// Things that happen during a day (someone falls ill, recovers...) are
+// queued here and logged by the game after the day ends.
+function news(text, cls) { (G._news = G._news || []).push([text, cls || '']); }
+function takeNews() { const n = G._news || []; G._news = []; return n; }
+
+// ═══════════════════════════════════════════ ILLNESS — CAUSED BY CONDITIONS
+// Each person rolls every day. Their chance rises with poor health, thin
+// rations, hunger, bad weather, a hard pace and low morale — so when
+// someone falls ill, you can usually see why.
+function illnessRisk(m) {
+  let p = 0.002;
+  p += (1 - clamp(m.health, 0, 100) / 100) * 0.012;
+  if (G.rations === 'bare') p += 0.006; else if (G.rations === 'meager') p += 0.002;
+  if (G.supplies.food === 0) p += 0.015;
+  const w = G.weather ? G.weather.type : 'clear';
+  if (w === 'cold' || w === 'snow') p += 0.004;
+  if (w === 'rain' || w === 'storm') p += 0.003;
+  if (G.pace === 'grueling') p += 0.004; else if (G.pace === 'strenuous') p += 0.0015;
+  if (G.morale < 30) p += 0.004;
+  return Math.min(p, 0.03);
+}
+
+// What they catch depends on why.
+function likelyIllness() {
+  const w = G.weather ? G.weather.type : 'clear';
+  const reg = regionKey();
+  const opts = [['dysentery', 2], ['fever', 1], ['typhoid', 0.5]];
+  if (w === 'cold' || w === 'snow' || reg === 'mountain') opts.push(['chill', 4]);
+  if (w === 'snow') opts.push(['frostbite', 2]);
+  if (reg === 'marsh' || w === 'rain' || w === 'storm') opts.push(['fever', 3]);
+  if (w === 'heat' || seasonOf(currentMonth()) === 'summer') opts.push(['dysentery', 3], ['typhoid', 1]);
+  if (G.supplies.food === 0 || G.rations === 'bare') opts.push(['dysentery', 2]);
+  if ((w === 'rain' || w === 'storm') && G.pace !== 'steady') opts.push(['trench_foot', 2]);
+  if (G.pace === 'grueling') opts.push(['exhaustion', 3]);
+  const total = opts.reduce((s, o) => s + o[1], 0);
+  let r = Math.random() * total;
+  for (const [id, wt] of opts) { r -= wt; if (r <= 0) return id; }
+  return 'dysentery';
+}
+
+function rollIllnesses() {
+  livingMembers().forEach(m => {
+    if (G.illnesses[m.name]) return;
+    if (Math.random() < illnessRisk(m)) {
+      const id = likelyIllness();
+      G.illnesses[m.name] = id;
+      const ill = ILLNESSES.find(i => i.id === id);
+      news(m.name + ' has ' + ill.label.toLowerCase() + '.', 'bad');
+    }
+  });
+}
+
+// People get better on their own — faster with rest and good food.
+function rollRecoveries(resting) {
+  Object.keys(G.illnesses).forEach(name => {
+    const id = G.illnesses[name];
+    if (id === 'infection') { if (Math.random() < (resting ? 0.06 : 0.02)) { delete G.illnesses[name]; news(name + '\'s wound is finally clean.', 'good'); } return; }
+    let p = id === 'broken_arm' ? 0.035 : 0.07;
+    if (G.rations === 'filling') p += 0.04; else if (G.rations === 'bare') p -= 0.03;
+    if (resting) p += 0.20;
+    if (G.pace === 'grueling' && !resting) p -= 0.03;
+    if (G.supplies.food === 0) p = 0.01;
+    if (Math.random() < p) {
+      const ill = ILLNESSES.find(i => i.id === id);
+      delete G.illnesses[name];
+      news(name + ' has recovered from ' + (ill ? ill.label.toLowerCase() : 'illness') + '.', 'good');
+    }
+  });
 }
 
 // ═══════════════════════════════════════════ DAYS & FOOD
@@ -327,25 +481,22 @@ function travelDay() {
   if (G.pace === 'grueling') {
     damageAll(1);
     changeMorale(-1.5);
-    if (Math.random() < 0.05) infectRandom('exhaustion');
   } else if (G.pace === 'strenuous') {
     changeMorale(-0.5);
-    if (Math.random() < 0.02) infectRandom('exhaustion');
   }
 
-  // Weather
-  if (Math.random() < 0.15 || !G.weather) rollWeather();
+  // Weather changes every few days, following the month and region
+  if (Math.random() < 0.35 || !G.weather) rollWeather();
   if (G.weather && G.weather.dmg) damageAll(G.weather.dmg);
   if (G.weather && (G.weather.type === 'storm' || G.weather.type === 'snow')) changeMorale(-1);
   if (G.weather && G.weather.type === 'clear') changeMorale(0.3);
 
-  // Illness
+  // Illness: caused by conditions, and people recover on their own
   tickIllnesses();
+  rollRecoveries(false);
+  rollIllnesses();
   const sick = Object.keys(G.illnesses).length;
   if (sick) changeMorale(-0.5 * sick);
-  if (Math.random() < (G.morale < 30 ? 0.04 : 0.02)) {
-    infectRandom(pick(['fever','dysentery','typhoid','chill','infection']));
-  }
 
   // Slow natural recovery when well-fed & not strained
   if (G.supplies.food > 0 && G.pace !== 'grueling' && sick === 0) {
@@ -433,9 +584,10 @@ function milesToNext() {
 function rollRiverDepth(riverId, currentDepth) {
   const r = RIVERS[riverId];
   if (!r) return 3;
-  let base = currentDepth != null ? currentDepth : r.baseDepth;
-  // Random drift toward base depth
-  const drift = (r.baseDepth - base) * 0.3;
+  const target = r.baseDepth + RIVER_SEASON[currentMonth()];   // snowmelt / late-summer low
+  let base = currentDepth != null ? currentDepth : target;
+  // Random drift toward the season's normal depth
+  const drift = (target - base) * 0.3;
   // Random perturbation
   const noise = (Math.random() - 0.5) * r.variance;
   // Weather influence

@@ -191,7 +191,10 @@ const Game = (() => {
     _tickTimer = null;
 
     const prevMiles = G.miles;
+    const prevSeason = seasonLabel();
     travelDay();
+    takeNews().forEach(([t, c]) => UI.log(t, c));
+    if (seasonLabel() !== prevSeason) UI.log('It is ' + seasonLabel().toLowerCase() + '.', 'dim');
     UI.updateConditions();
 
     if (deathGate()) return;
@@ -278,12 +281,14 @@ const Game = (() => {
   // ── EVENTS ─────────────────────────────────────────────────────────
   function handleEvent(ev) {
     const h0 = partyHealthTotal();
-    const aftermath = ev.apply();
-    if (partyHealthTotal() < h0) G.lastHarm = { title: ev.title, day: G.day };
+    const out = ev.apply(ev.ctx) || '';
+    const o = typeof out === 'string' ? { after: out } : out;
+    const title = o.title || ev.title, text = o.text || ev.text;
+    if (partyHealthTotal() < h0) G.lastHarm = { title, day: G.day };
     changeMorale(ev.bad ? -4 : 3);
-    UI.log(ev.title, ev.bad ? 'bad' : 'good');
-    UI.log(ev.text, '');
-    if (aftermath) UI.log('→ ' + aftermath, 'dim');
+    UI.log(title, ev.bad ? 'bad' : 'good');
+    if (text) UI.log(text, '');
+    if (o.after) UI.log('→ ' + o.after, 'dim');
     proceed(promptContinue);
   }
 
@@ -418,12 +423,22 @@ const Game = (() => {
     UI.showModal(lm.name,
       '<canvas id="arrive-canvas" class="arrive-canvas" width="320" height="110"></canvas>' +
       '<p class="arrive-blurb">' + (BLURBS[lm.name] || '') + '</p>' +
-      '<p class="arrive-meta">' + gameDate() + ' · mile ' + G.miles + ' of ' + TOTAL_MILES +
+      '<p class="arrive-meta">' + gameDate() + ' · ' + seasonLabel().toLowerCase() + ' · mile ' + G.miles + ' of ' + TOTAL_MILES +
         (lm.town ? ' · <strong>shop and trade here</strong>' : '') + '</p>' +
       (graves.length ? '<div class="arrive-graves">' + graves.slice(-3).map(Graves.tombstone).join('') + '</div>' : ''),
       '<button class="btn" id="arrive-ok">Look around →</button>', true);
     Scene.still(document.getElementById('arrive-canvas'), Scene.paletteFor(lm.name));
     document.getElementById('arrive-ok').onclick = () => { UI.closeModal(); then(); };
+  }
+
+  // What the mountains will be like when you get there.
+  function passOutlook() {
+    const d = passDanger();
+    const when = seasonLabel().toLowerCase();
+    if (d <= 0.2) return 'It is ' + when + '. The high pass is as open as it ever gets.';
+    if (d <= 0.5) return 'It is ' + when + '. The pass is open, but the weather up there can turn.';
+    if (d <= 1)   return 'It is ' + when + '. Snow is likely on Caradhras — expect at least one blizzard.';
+    return 'It is ' + when + '. The pass is deep in snow. Caradhras will fight you every step.';
   }
 
   // ── RIVER CROSSINGS ────────────────────────────────────────────────
@@ -504,6 +519,7 @@ const Game = (() => {
 
     let routes = forkRoutes(fork);
     let body   = forkBody(fork);
+    if (fromName === 'Rivendell' || fromName === 'Redhorn Gate') body += '\n\n' + passOutlook();
 
     const here = LANDMARKS.find(l => l.name === fromName);
     if (here && here.river && G.location === fromName) {
@@ -740,6 +756,10 @@ const Game = (() => {
       '<h4>The Journey</h4>' +
       '<p>Travel from the Shire to Mount Doom, 2,900 miles east. Days pass on their own while you travel. Press <b>Time Out</b> to make camp, and use the speed button to travel faster or slower.</p>' +
       '<h4>Pace &amp; Rations</h4>' +
+      '<h4>Seasons</h4>' +
+      '<p>The month you leave decides the weather you meet. Rivers run high with spring snowmelt and low in late summer. Summer heat spoils brew and makes water bad; winter brings snow, frostbite and thin game. Caradhras is nearly kind in high summer and murderous in winter. Townsfolk will tell you what\'s ahead.</p>' +
+      '<h4>Health</h4>' +
+      '<p>People fall ill for reasons: poor health, thin rations, hunger, cold and wet, a hard pace, low morale. They recover on their own in time — faster with rest and filling meals. Athelas cures at once.</p>' +
       '<p>Steady (18 mi/day) is balanced; Strenuous (26) and Grueling (34) are faster but wear the party down and jostle the keg. Filling rations heal, Meager is neutral, Bare Bones hurts. Every day eats food — including days spent waiting at rivers or detouring.</p>' +
       '<h4>Morale</h4>' +
       '<p>Good food, fair weather and a round of brew keep spirits up. Deaths, hunger, illness and hard pace drag them down. At low morale the party walks slower, falls sick more, and sneaks drinks from the keg.</p>' +
@@ -873,6 +893,22 @@ const Game = (() => {
                    '"Buy all the food you can carry. There is none in Mordor." — the quartermaster'],
   };
 
+  // Townsfolk talk about the weather ahead, so leaving late is a known gamble.
+  function forecastLine() {
+    const mo = currentMonth(), s = seasonOf(mo);
+    const here = G.location;
+    if (here === 'Bree' || here === 'The Shire') {
+      if (passDanger(mo + 2 > 11 ? mo - 10 : mo + 2) > 1) return '"Mind the mountains. At your pace you\'ll reach them in the snows." — a weather-wise old farmer';
+      if (passDanger(mo + 2 > 11 ? mo - 10 : mo + 2) <= 0.5) return '"Good season for it. The passes will be open when you get there." — a weather-wise old farmer';
+      return '"Hard to say what the mountains will do. Pack warm." — a weather-wise old farmer';
+    }
+    if (here === 'Rivendell') return '"' + passOutlook().replace('It is ', 'It is ').replace(/\.$/, '') + '." — Elrond\'s steward';
+    if (s === 'summer') return '"The plains bake in summer, and Mordor is worse. Carry water, and drink your wheat beer early." — a trader';
+    if (s === 'winter') return '"Game is thin in winter. Buy food here — you won\'t shoot much out there." — a trader';
+    if (s === 'spring') return '"The rivers are up with the snowmelt. Wait for the water to drop, or pay for a guide." — a ferryman';
+    return '"Autumn rains are coming. The roads will be mud for a month." — a carter';
+  }
+
   function companionLine() {
     const alive = G.companions.filter(c => c.health > 0);
     if (!alive.length) return 'There is no one left to talk to. You talk to the keg instead.';
@@ -892,7 +928,7 @@ const Game = (() => {
 
   function actTalk() {
     if (atTown() && TOWN_TALK[G.location]) {
-      const lines = TOWN_TALK[G.location];
+      const lines = [forecastLine()].concat(TOWN_TALK[G.location]);
       G.pathFlags._talk = G.pathFlags._talk || {};
       const i = G.pathFlags._talk[G.location] || 0;
       UI.log(lines[i % lines.length], 'good');
@@ -923,6 +959,8 @@ const Game = (() => {
     Object.keys(G.illnesses).forEach(n => {
       if (G.illnesses[n] === 'exhaustion') delete G.illnesses[n];
     });
+    rollRecoveries(true);
+    takeNews().forEach(([t, c]) => UI.log(t, c));
     if (G.pathFlags.ponyBittenAt != null) {
       G.pathFlags.ponyBittenAt = null;
       UI.log('The bitten pony recovered with rest.', 'good');

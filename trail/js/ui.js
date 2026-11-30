@@ -5,6 +5,7 @@ const UI = (() => {
   // ── CONDITIONS PANEL ────────────────────────────────────────────────
   function updateConditions() {
     el('c-date').textContent    = gameDate();
+    el('c-season').textContent  = seasonLabel();
     el('c-mnext').textContent   = milesToNext() + ' mi.';
     el('c-mtot').textContent    = G.miles + ' mi.';
     el('c-pace').textContent    = PACE[G.pace].label;

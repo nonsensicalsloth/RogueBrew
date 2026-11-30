@@ -179,6 +179,8 @@ const ILLNESSES = [
   { id: 'trench_foot', label: 'Trench Foot',    dmg: 2 },
   { id: 'sleepless',   label: 'Sleepless',      dmg: 1 },
   { id: 'frostbite',   label: 'Frostbite',      dmg: 3 },
+  { id: 'broken_arm',  label: 'Broken Arm',     dmg: 1 },
+  { id: 'snakebite',   label: 'Adder Bite',     dmg: 3 },
 ];
 
 // ═══════════════════════════════════════════ BREW STYLES
@@ -203,9 +205,9 @@ const TOWN_PRICES = {
 
 // Departure months offered at setup (0-indexed).
 const DEPART_MONTHS = [
-  { mo: 2, label: 'March',     note: 'Spring rains. Mountains still snowbound early.' },
-  { mo: 4, label: 'May',       note: 'Mild roads. Summer heat later — hard on wheat beers.' },
-  { mo: 6, label: 'July',      note: 'Hot start. You may reach Mordor before winter.' },
-  { mo: 8, label: 'September', note: 'As Frodo did. Winter catches you in the mountains.' },
-  { mo: 10,label: 'November',  note: 'Bitter. Snow early and often. For the brave.' },
+  { mo: 2, label: 'March',     note: 'Cold, wet start and rivers swollen with snowmelt. You reach the mountains in late spring, when the pass is fairly kind.' },
+  { mo: 4, label: 'May',       note: 'Easy early going. You cross the mountains in high summer, when the pass is safest — but heat spoils wheat beers and Mordor will be an oven.' },
+  { mo: 6, label: 'July',      note: 'Hot and dry: low rivers, good hunting, adders in the grass. The pass is still open when you reach it. Winter finds you in Mordor.' },
+  { mo: 8, label: 'September', note: 'As Frodo did. Harvest-time foraging on the road, but you reach Caradhras as winter closes the pass.' },
+  { mo: 10,label: 'November',  note: 'Bitter. Snow from the start, little game, and Caradhras at its cruellest. For the brave.' },
 ];

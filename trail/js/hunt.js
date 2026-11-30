@@ -96,7 +96,7 @@ const Hunt = (() => {
     last = now;
     timeLeft -= dt;
     spawnT -= dt;
-    if (spawnT <= 0) { spawn(); spawnT = 0.9 + Math.random() * 1.4; }
+    if (spawnT <= 0) { spawn(); spawnT = (0.9 + Math.random() * 1.4) / gameAbundance(); }
 
     animals.forEach(o => {
       if (o.dead) return;
@@ -178,7 +178,8 @@ const Hunt = (() => {
     done = onDone;
     animals = []; arrows = []; shot = 0; lbsShot = 0; spawnT = 0.3; timeLeft = DURATION; flash = null;
     UI.showModal('Hunting',
-      '<p class="hunt-help">Click or tap an animal to shoot. Lead moving targets. Each shot uses an arrow.</p>' +
+      '<p class="hunt-help">Click or tap an animal to shoot. Lead moving targets. Each shot uses an arrow.' +
+      (gameAbundance() < 0.7 ? ' <b>It is winter — game is scarce.</b>' : gameAbundance() > 1.1 ? ' Summer — game is plentiful.' : '') + '</p>' +
       '<div id="hunt-hud" class="hunt-hud"></div><canvas id="hunt-canvas" width="' + W + '" height="' + H + '"></canvas>',
       '<button class="btn-sec" id="hunt-stop">Stop hunting</button>', true);
     cv = document.getElementById('hunt-canvas');

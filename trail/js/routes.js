@@ -2076,16 +2076,17 @@ const FORKS = {
             const blizzardsHit = G.pathFlags._blizzardsHit || 0;
             const past_halfway = G.miles >= 820; // halfway between 770 and 870
             const trackedBonus = G.spyFlag ? 0.04 : 0;
-            const baseRate = 0.10 + trackedBonus;
-            // Force a blizzard if past halfway and none yet
-            const force = past_halfway && blizzardsHit === 0 && !G.pathFlags._blizzardForced;
+            const danger = passDanger();          // 0.15 in high summer … 1.6 in winter
+            const baseRate = 0.10 * danger + trackedBonus;
+            // Outside summer the mountain always throws at least one blizzard at you
+            const force = danger >= 1 && past_halfway && blizzardsHit === 0 && !G.pathFlags._blizzardForced;
             if (force || (blizzardsHit < 2 && Math.random() < baseRate)) {
               G.pathFlags._blizzardsHit = blizzardsHit + 1;
               if (force) G.pathFlags._blizzardForced = true;
               return buildBlizzardDecision();
             }
-            // Frostbite — 4% per day
-            if (Math.random() < 0.04) {
+            // Frostbite — 4% per day in spring/autumn, more in winter
+            if (Math.random() < 0.04 * danger) {
               const alive = livingMembers();
               const unhealthy = alive.filter(p => !G.illnesses[p.name]);
               if (unhealthy.length > 0) {
@@ -2100,7 +2101,7 @@ const FORKS = {
               }
             }
             // Deep snow stuck — 4% (capped to once per leg)
-            if (!G.pathFlags._deepSnowHit && Math.random() < 0.04) {
+            if (!G.pathFlags._deepSnowHit && Math.random() < 0.04 * danger) {
               G.pathFlags._deepSnowHit = true;
               G.day += 2;
               damageAll(rand(4, 8));
@@ -3612,22 +3613,34 @@ function rollEventForRoute() {
   const rate = mod.eventRate != null ? mod.eventRate : 0.20;
   if (Math.random() > rate) return null;
 
-  const flavor = mod.flavor || 'road';
-  // Filter out events that don't make sense underground or in Mordor
-  const outdoorOnly = ['rain', 'fog', 'good_weather', 'clear_stream', 'shortcut'];
-  const wildOnly = ['wolves', 'ranger', 'thief']; // no wolves in mines, no rangers in Mordor
-  const skipIds = [];
-  if (flavor === 'dark') skipIds.push(...outdoorOnly, ...wildOnly, 'lame_pony', 'wild_hops', 'wild_berries');
-  if (G.pathFlags.inMordor) skipIds.push('ranger', 'shortcut', 'clear_stream', 'good_weather', 'wild_hops', 'wild_berries');
+  const ctx = eventContext(mod.flavor || 'road');
 
+  // Good or bad today? Then pick among events that fit the moment —
+  // their weights follow season, region, weather, pace and party state.
   const goodBias = mod.goodBias != null ? mod.goodBias : 0.5;
-  const pool = TRAVEL_EVENTS.filter(e => {
-    if (skipIds.includes(e.id)) return false;
-    return Math.random() < goodBias ? !e.bad : e.bad;
-  });
+  const wantGood = Math.random() < goodBias;
+  const pool = TRAVEL_EVENTS
+    .filter(e => e.bad === !wantGood && (!e.when || e.when(ctx)))
+    .map(e => ({ e, w: typeof e.weight === 'function' ? e.weight(ctx) : e.weight }))
+    .filter(x => x.w > 0);
   if (pool.length === 0) return null;
-  const total = pool.reduce((s, e) => s + e.weight, 0);
+  const total = pool.reduce((s, x) => s + x.w, 0);
   let r = Math.random() * total;
-  for (const e of pool) { r -= e.weight; if (r <= 0) return e; }
-  return pool[0];
+  for (const x of pool) { r -= x.w; if (r <= 0) return Object.assign({ ctx }, x.e); }
+  return Object.assign({ ctx }, pool[0].e);
+}
+
+function eventContext(flavor) {
+  const mo = currentMonth();
+  const reg = regionKey();
+  const leg = G.trail && G.trail.length ? G.trail[G.trail.length - 1] : null;
+  const isTown = n => { const l = LANDMARKS.find(x => x.name === n); return !!(l && l.town); };
+  return {
+    mo, season: seasonOf(mo), reg,
+    weather: G.weather ? G.weather.type : 'clear',
+    pace: G.pace, paceF: { steady: 1, strenuous: 1.8, grueling: 3 }[G.pace] || 1,
+    dark: flavor === 'dark' || reg === 'dark',
+    mordor: !!G.pathFlags.inMordor || reg === 'mordor',
+    nearTown: !!(leg && !leg.done && (isTown(leg.from) || isTown(leg.to))),
+  };
 }
