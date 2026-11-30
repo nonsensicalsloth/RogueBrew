@@ -724,3 +724,5 @@ body {
   .form-row { flex-wrap: wrap; }
   .form-row label { width: 100%; }
 }
+
+.battle-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--frame2); cursor: crosshair; touch-action: none; }

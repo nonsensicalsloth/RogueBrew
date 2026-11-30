@@ -13,6 +13,9 @@ const UI = (() => {
     el('c-food').className      = 'cv' + (G.supplies.food < 80 ? ' crit' : G.supplies.food < 200 ? ' warn' : '');
     el('c-morale').textContent  = moraleLabel();
     el('c-morale').className    = 'cv' + (G.morale >= 60 ? ' good' : G.morale >= 30 ? ' warn' : ' crit');
+    const mg = partyMight();
+    el('c-might').textContent   = mightLabel(mg);
+    el('c-might').className     = 'cv' + (mg >= 5 ? ' good' : mg >= 3.5 ? ' warn' : ' crit');
     const q = brewQualityLabel();
     el('c-brew').innerHTML      = Math.round(G.beer) + '% · <span style="color:' + q.color + '">' + q.label + '</span>';
     el('c-status').textContent  = _moving ? 'Moving' : 'Stopped';

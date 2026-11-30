@@ -145,6 +145,64 @@ function jugPrice() {
   return Math.max(2, Math.round(12 * brewStyle().trade * (0.4 + G.brewQ / 125)));
 }
 
+// ═══════════════════════════════════════════ COMBAT STRENGTH
+// How well the party can fight right now. Preparation matters: blades,
+// arrows, allies, health and morale all count, and every fighter you lose
+// makes the next fight harder.
+//
+// Rough scale: a fresh party of six with two blades and a full quiver is
+// about 6. Enemies: brigands 3, road ambush 5, orcs 6, Uruk-hai 9.
+function fighters() { return livingMembers().filter(m => m.health >= 25); }
+
+function partyMight() {
+  const fit = fighters();
+  const n = fit.length;
+  if (!n) return 0.5;
+  const hp = fit.reduce((s, m) => s + m.health, 0) / n / 100;
+  const blades = G.supplies.blades + (G.pathFlags.dunedainSwords ? 2 : 0);
+  const armed = Math.min(n, blades);
+  let might = n * 0.5 + armed * 0.6;
+  if (G.pathFlags.dunedainSwords)   might += 1;    // old blades of Westernesse
+  if (G.supplies.arrows >= 10)      might += 1;
+  if (G.pathFlags.metStrider)       might += 1;
+  if (G.pathFlags.rohirrimEscort)   might += 1.5;
+  might *= (0.6 + 0.4 * hp) * (0.75 + G.morale / 200);
+  return Math.round(might * 10) / 10;
+}
+
+function mightLabel(m) {
+  m = m == null ? partyMight() : m;
+  if (m >= 7)   return 'Formidable';
+  if (m >= 5)   return 'Strong';
+  if (m >= 3.5) return 'Fair';
+  if (m >= 2)   return 'Weak';
+  return 'Helpless';
+}
+
+// Chance of winning a fight against an enemy of the given strength.
+function fightOdds(enemy) { const m = partyMight(); return clamp(m / (m + enemy), 0.05, 0.95); }
+
+function oddsNote(enemy) {
+  const p = fightOdds(enemy);
+  const word = p >= 0.7 ? 'good odds' : p >= 0.5 ? 'even odds' : p >= 0.3 ? 'poor odds' : 'grim odds';
+  return word + ' (' + Math.round(p * 100) + '%)';
+}
+
+// Resolve a fight. Returns 'rout' (clean win), 'win', 'costly' or 'grim'.
+// Fights use up a few arrows if you have them.
+function resolveFight(enemy) {
+  const p = fightOdds(enemy);
+  if (G.supplies.arrows > 0) G.supplies.arrows = Math.max(0, G.supplies.arrows - rand(2, 5));
+  const r = Math.random();
+  if (r < p * 0.45) return 'rout';
+  if (r < p)        return 'win';
+  if (r < p + (1 - p) * 0.65) return 'costly';
+  return 'grim';
+}
+
+// Damage multiplier for passive encounters (wolves, orc scouts...).
+function mightScale() { return clamp(5.5 / Math.max(partyMight(), 1), 0.5, 1.6); }
+
 // ═══════════════════════════════════════════ MORALE
 function changeMorale(n) { G.morale = clamp(Math.round(G.morale + n), 0, 100); }
 function moraleLabel() {

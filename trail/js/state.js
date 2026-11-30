@@ -7,7 +7,7 @@ const G = {
   brew: null,
 
   // resources
-  supplies: { food: 600, coin: 200, parts: 3, ponies: 4, athelas: 2, arrows: 30 },
+  supplies: { food: 600, coin: 200, parts: 3, ponies: 4, athelas: 2, arrows: 30, blades: 1 },
   beer: 100,                   // keg VOLUME, 0–100 %
   brewQ: 100,                  // keg QUALITY, 0–100 (spoils with heat, jostling, time)
   roundsPoured: 0,

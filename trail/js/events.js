@@ -19,13 +19,13 @@ const TRAVEL_EVENTS = [
     id: 'wolves', weight: 6, bad: true,
     title: 'Wolves',
     text: 'Wolves howl at the edge of camp. They test the fire and are driven off.',
-    apply() { const v = damageRandom(6); return (v ? v.name : 'Someone') + ' was bitten.'; }
+    apply() { const v = damageRandom(Math.round(6 * mightScale())); return (v ? v.name : 'Someone') + ' was bitten.' + (partyMight() >= 5 ? ' The rest were driven off with steel.' : ''); }
   },
   {
     id: 'orc_scouts', weight: 5, bad: true,
     title: 'Orc scouts',
     text: 'A small orc patrol spots the party. You scatter them with torch and steel.',
-    apply() { damageAll(4); damageRandom(10); return 'Wounds taken.'; }
+    apply() { const k = mightScale(); damageAll(Math.round(4 * k)); damageRandom(Math.round(10 * k)); if (G.supplies.arrows > 0) G.supplies.arrows = Math.max(0, G.supplies.arrows - rand(1, 3)); return k < 0.9 ? 'Your blades made short work of them. Light wounds.' : k > 1.2 ? 'Too few fighters. Bad wounds.' : 'Wounds taken.'; }
   },
   {
     id: 'lame_pony', weight: 5, bad: true,

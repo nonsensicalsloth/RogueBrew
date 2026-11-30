@@ -71,15 +71,15 @@ function rollRoadDangers(G, region) {
         choices: [
           {
             label: 'Fight them off',
-            note:  'Small risk of injury',
+            note:  oddsNote(3),
             handler: () => {
               G.spyFlag = true;
-              if (Math.random() < 0.35) {
-                const v = damageRandom(rand(5, 12));
-                UI.log('Drove the brigands off — ' + (v ? v.name : 'someone') + ' took a nick.', 'bad');
-              } else {
-                UI.log('Drove them off easily. They scattered.', 'good');
-              }
+              const r = resolveFight(3);
+              if (r === 'rout') { UI.log('Drove them off easily. They scattered.', 'good'); return; }
+              if (r === 'win')  { const v = damageRandom(rand(4, 8)); UI.log('Drove the brigands off — ' + (v ? v.name : 'someone') + ' took a nick.', 'bad'); return; }
+              const v = damageRandom(rand(10, 18));
+              if (r === 'grim') { damageAll(rand(3, 6)); G.supplies.food = Math.max(0, G.supplies.food - rand(20, 40)); }
+              UI.log('A nasty scrap. ' + (v ? v.name : 'Someone') + ' was cut' + (r === 'grim' ? ', and they made off with some food.' : '.'), 'bad');
             },
           },
           {
@@ -130,16 +130,16 @@ function buildAmbushDecision() {
       choices: [
         {
           label: 'Fight them off',
-          note:  'Risk of injury',
+          note:  oddsNote(5),
           handler: () => {
             G.spyFlag = false;
             G.totalAmbushes++;
-            if (Math.random() < 0.6) {
-              const v = damageRandom(rand(8, 16));
-              UI.log('Drove them off — but ' + (v ? v.name : 'someone') + ' took a blow.', 'bad');
-            } else {
-              UI.log('Drove them off cleanly. No serious wounds.', 'good');
-            }
+            const r = resolveFight(5);
+            if (r === 'rout') { UI.log('Drove them off cleanly. No serious wounds.', 'good'); return; }
+            if (r === 'win')  { const v = damageRandom(rand(6, 12)); UI.log('Drove them off — but ' + (v ? v.name : 'someone') + ' took a blow.', 'bad'); return; }
+            const v = damageRandom(rand(14, 22));
+            damageAll(r === 'grim' ? rand(6, 10) : rand(2, 5));
+            UI.log((r === 'grim' ? 'Outnumbered and outfought. ' : 'A hard fight. ') + (v ? v.name : 'Someone') + ' was badly hurt before they broke off.', 'bad');
           },
         },
         {
@@ -231,15 +231,22 @@ function buildNazgulEncounter() {
     });
   }
 
-  // Stand and fight
+  // Action scene: hold the fire until dawn
+  choices.push({
+    label: 'Hold the fire until dawn',
+    note:  'Action scene · drive the Riders back yourself',
+    handler: () => Battle.start('weathertop').then(res => resolveWeathertopScene(res)),
+  });
+
+  // Stand and fight (auto-resolve)
   choices.push({
     label: 'Stand and fight with fire',
     note:  haveStrider ? 'Strider lessens the blow' : haveSwords ? 'The Dúnedain blades may turn them' : 'Risk of a Morgul wound',
     handler: () => {
       G.spyFlag = false;
       G.pathFlags.weathertopSurvived = true;
-      // Rare clean win if you have swords
-      if (haveSwords && Math.random() < 0.30) {
+      // Rare clean win if you have swords, or a strong enough party
+      if ((haveSwords && Math.random() < 0.30) || resolveFight(9) === 'rout') {
         UI.log('The Dúnedain blades caught one of them — they fled into the dark.', 'good');
         addNote('forged in firelight at Amon Sûl');
         return;
@@ -278,6 +285,33 @@ function buildNazgulEncounter() {
   };
 }
 
+function resolveWeathertopScene(res) {
+  G.spyFlag = false;
+  G.pathFlags.weathertopSurvived = true;
+  const strider = !!G.pathFlags.metStrider;
+  if (res.hits === 0) {
+    addNote('forged in firelight at Amon Sûl');
+    addAch('weathertop', 'Held the fire at Weathertop');
+    changeMorale(10);
+    UI.log('Dawn broke over Amon Sûl and the Riders were gone. Not one of them reached the fire.', 'good');
+    return;
+  }
+  if (res.hits <= 2) {
+    const v = damageRandom(rand(10, 18) * res.hits);
+    if (!strider && Math.random() < 0.3 && v && !G.illnesses[v.name]) {
+      G.illnesses[v.name] = 'infection';
+      UI.log('Held until dawn — but a Morgul blade found ' + v.name + '. The wound burns cold.', 'bad');
+    } else {
+      UI.log('Held until dawn. ' + (v ? v.name : 'Someone') + ' was wounded when a Rider broke through.', 'bad');
+    }
+    return;
+  }
+  damageAll(rand(5, 10));
+  const v = damageRandom(rand(20, 28));
+  if (v && !G.illnesses[v.name]) G.illnesses[v.name] = 'infection';
+  UI.log('The Riders broke through again and again. ' + (v ? v.name : 'Someone') + ' took a Morgul blade. Dawn came just in time.', 'bad');
+}
+
 // ── BRUINEN FLEE ────────────────────────────────────────────────────
 // When the Nazgûl appear at the Bruinen, the only escape is to flee
 // across the ford. Two options: a desperate rush (fast but bad), or
@@ -306,13 +340,15 @@ function buildBruinenFleeDecision() {
         },
         {
           label: 'Hold the bank, then cross',
-          note:  'Slower · companion injury risk · less food lost',
+          note:  'Less food lost · ' + oddsNote(8),
           handler: () => {
             G.spyFlag = false;
             G.pathFlags.weathertopSurvived = true;
             const lost = rand(15, 35);
             G.supplies.food = Math.max(0, G.supplies.food - lost);
-            const v = damageRandom(rand(15, 25));
+            const r = resolveFight(8);
+            if (r === 'rout') { UI.log('Held the near bank with steel and fire until the keg was across. The Riders hung back. −' + lost + ' lbs food.', 'good'); return; }
+            const v = damageRandom(r === 'win' ? rand(8, 14) : rand(15, 25));
             UI.log('Held the near bank long enough to get the keg across. ' + (v ? v.name : 'Someone') + ' was struck while covering the rear.', 'bad');
             // Possible Morgul wound if you don't have Strider
             if (!G.pathFlags.metStrider && Math.random() < 0.4) {
@@ -384,8 +420,9 @@ function rollMoriaTick(G) {
   const orcChance = 0.04 + rests * 0.02;
   if (Math.random() < orcChance) {
     G.pathFlags._moriaOrcAttacks = orcs + 1;
-    const v = damageRandom(rand(10, 20));
-    damageAll(rand(3, 8));
+    const k = mightScale();
+    const v = damageRandom(Math.round(rand(10, 20) * k));
+    damageAll(Math.round(rand(3, 8) * k));
     return {
       title: 'Orcs in the dark',
       text:  'Goblin scouts. Drove them off with torches and steel. ' + (v ? v.name : 'Someone') + ' was wounded.',
@@ -440,8 +477,13 @@ function buildBalrogEncounter() {
       body:  'Something vast comes up out of the darkness. Wreathed in shadow and fire. You have woken the Balrog.',
       choices: [
         {
-          label: 'Run for the bridge',
-          note:  'Someone will hold it · grim cost',
+          label: 'Run for the bridge!',
+          note:  'Action scene · outrun it and everyone might make it',
+          handler: () => Battle.start('bridge').then(res => resolveBridgeScene(res)),
+        },
+        {
+          label: 'Someone holds the bridge',
+          note:  'Certain sacrifice · the rest escape',
           handler: () => {
             // One companion dies holding the bridge
             const alive = G.companions.filter(c => c.health > 0);
@@ -459,6 +501,57 @@ function buildBalrogEncounter() {
       ],
     },
   };
+}
+
+function resolveBridgeScene(res) {
+  G.spyFlag = false;
+  addNote('forged in fire and shadow, never quite the same after');
+  if (!res.caught && res.perf >= 0.75) {
+    damageAll(rand(4, 9));
+    addAch('bridge', 'Outran the Balrog — nobody held the bridge');
+    changeMorale(12);
+    UI.log('You tore across the bridge with the keg. Behind you the stone cracked and fell, and the shadow and flame went down into the dark. Everyone made it.', 'good');
+    return;
+  }
+  if (!res.caught && res.perf >= 0.4) {
+    damageAll(rand(8, 14));
+    const v = damageRandom(rand(25, 35));
+    UI.log('Across — barely. A whip of fire caught ' + (v ? v.name : 'someone') + ' at the last step. The bridge fell behind you.', 'bad');
+    return;
+  }
+  const alive = G.companions.filter(c => c.health > 0);
+  if (alive.length > 0) {
+    const v = pick(alive);
+    v.health = 0; v.status = 'dead';
+    G.lastHarm = { title: 'Held the bridge of Khazad-dûm', day: G.day };
+    window._pendingDeath = v.name;
+    UI.log('Too slow. ' + v.name + ' turned on the bridge of Khazad-dûm to hold it. The bridge broke. They did not return.', 'bad');
+  }
+  damageAll(rand(15, 25));
+}
+
+function resolveShelobScene(res) {
+  if (!res.caught) {
+    addAch('shelob', 'Cut through Shelob\'s webs');
+    addNote('hurried through Shelob\'s lair, cobwebs on the keg');
+    changeMorale(10);
+    UI.log('The last strand parted and you ran, out of the tunnel and into the red light of Mordor. She did not follow.', 'good');
+    return;
+  }
+  if (res.perf >= 0.4) {
+    const v = damageRandom(rand(15, 25));
+    if (v && Math.random() < 0.3 && !G.illnesses[v.name]) G.illnesses[v.name] = 'infection';
+    UI.log('She reached you at the last web. ' + (v ? v.name : 'Someone') + ' was stung before you tore free.', 'bad');
+    return;
+  }
+  damageAll(rand(12, 20));
+  const v = damageRandom(rand(25, 35));
+  if (v && !G.illnesses[v.name]) G.illnesses[v.name] = 'infection';
+  if (Math.random() < 0.35) {
+    const alive = G.companions.filter(c => c.health > 0);
+    if (alive.length) { const d = pick(alive); d.health = 0; d.status = 'dead'; G.lastHarm = { title: 'Shelob', day: G.day }; window._pendingDeath = d.name; }
+  }
+  UI.log('Shelob caught you in the webs. ' + (v ? v.name : 'Someone') + ' was stung, and it was a long, terrible fight to get free.', 'bad');
 }
 
 // ── WATCHER IN THE WATER ────────────────────────────────────────────
@@ -503,15 +596,22 @@ function buildIsenAmbushDecision() {
       choices: [
         {
           label: 'Fight through',
-          note:  'Hard fight · injuries certain · clear the road after',
+          note:  'Clears the road after · ' + oddsNote(9),
           handler: () => {
             G.sarumanCounter = 0;
             G.spyFlag = false;
-            damageAll(rand(12, 20));
-            const v1 = damageRandom(rand(15, 25));
+            const r = resolveFight(9);
+            if (r === 'rout') {
+              damageAll(rand(4, 8));
+              addAch('isen', 'Broke the Uruk-hai line at the Isen');
+              UI.log('Shields locked, blades out — you hit the Uruk line like a hammer and they broke. Across the fords with only scratches.', 'good');
+              return;
+            }
+            damageAll(r === 'win' ? rand(6, 12) : rand(12, 20));
+            const v1 = damageRandom(r === 'win' ? rand(10, 16) : rand(15, 25));
             if (v1) UI.log(v1.name + ' was wounded breaking through the Uruk line.', 'bad');
-            // 30% chance one falls
-            if (Math.random() < 0.3) {
+            // A grim fight costs a life more often than not
+            if (r === 'grim' && Math.random() < 0.6) {
               const stillAlive = G.companions.filter(c => c.health > 0);
               if (stillAlive.length > 0) {
                 const v = pick(stillAlive);
@@ -562,9 +662,11 @@ function buildAnduinOrcAmbush() {
         },
         {
           label: 'Shoot back from the boats',
-          note:  'No supplies lost · companion injury',
+          note:  'No supplies lost · ' + (G.supplies.arrows >= 10 ? oddsNote(6) : 'few arrows left!'),
           handler: () => {
-            const v = damageRandom(rand(12, 22));
+            const r = G.supplies.arrows >= 10 ? resolveFight(6) : 'costly';
+            if (r === 'rout') { G.supplies.arrows = Math.max(0, G.supplies.arrows - 4); UI.log('Your arrows found them in the willows. The bank went quiet.', 'good'); return; }
+            const v = damageRandom(r === 'win' ? rand(6, 12) : rand(12, 22));
             UI.log('Returned fire. Drove them off — but ' + (v ? v.name : 'someone') + ' was hit.', 'bad');
             // 25% chance they get a Morgul-equivalent infection
             if (v && Math.random() < 0.25 && !G.illnesses[v.name]) {
@@ -3137,13 +3239,35 @@ const FORKS = {
       const havePhial = !!G.pathFlags.phialOfGaladriel;
       const haveSwords = !!G.pathFlags.dunedainSwords;
       const haveStrider = !!G.pathFlags.metStrider;
+      const shelobLeg = {
+          to:    'Mount Doom',
+          modifier: { eventRate: 0.10, goodBias: 0.3, flavor: 'dark' },
+          dailyRoll: (G) => {
+            if (Math.random() < 0.04) {
+              const v = damageRandom(rand(6, 12));
+              return { title: 'Orc patrol on the pass', text: 'Goblin tower-guards. Driven off. ' + (v ? v.name : 'Someone') + ' was wounded.', aftermath: 'Companion injured.', bad: true };
+            }
+            return null;
+          },
+      };
       return [
+        Object.assign({}, shelobLeg, {
+          label: 'Cut your way through the webs',
+          note:  'Action scene' + (havePhial ? ' · the Phial holds her back' : '') + (haveSwords ? ' · sharp blades cut wide' : ''),
+          scene: () => Battle.start('webs').then(res => resolveShelobScene(res)),
+        }),
         {
           label: havePhial ? 'Raise the Phial and drive her back' : 'Stand and fight',
-          note:  havePhial ? 'The light blinds her' : haveSwords ? 'Swords will help' : 'No light, no advantage',
+          note:  havePhial ? 'The light blinds her' : haveSwords ? 'Swords will help · ' + oddsNote(10) : 'No light, no advantage · ' + oddsNote(10),
           to:    'Mount Doom',
           apply: (G) => {
             if (havePhial) {
+              UI.log('You raised the Phial of Galadriel. Light like a star filled the tunnel, and Shelob shrank back into the dark.', 'good');
+              addNote('carried past Shelob by the light of Eärendil');
+            } else if (resolveFight(10) === 'rout') {
+              damageAll(rand(6, 12));
+              UI.log('You fought Shelob in the dark — and somehow drove her off with steel. Wounded, but whole.', 'good');
+            } else {
               // No phial: brutal damage, companion injury, possible death
               damageAll(rand(15, 25));
               let dmg = rand(25, 40);

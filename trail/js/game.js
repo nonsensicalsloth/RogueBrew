@@ -262,9 +262,12 @@ const Game = (() => {
         UI.hideDecision();
         _decisionActive = false;
         const h0 = partyHealthTotal();
-        c.handler();
-        if (partyHealthTotal() < h0) G.lastHarm = { title: dec.title, day: G.day };
-        proceed(() => { if (afterFn) afterFn(); else promptContinue(); });
+        const finish = () => {
+          if (partyHealthTotal() < h0) G.lastHarm = G.lastHarm && G.lastHarm.day === G.day ? G.lastHarm : { title: dec.title, day: G.day };
+          proceed(() => { if (afterFn) afterFn(); else promptContinue(); });
+        };
+        const r = c.handler();               // action scenes return a Promise
+        if (r && typeof r.then === 'function') r.then(finish); else finish();
       },
     }));
     _currentChoices = choices;
@@ -520,10 +523,18 @@ const Game = (() => {
     });
 
     _currentChoices = choices;
-    _afterFork = (idx) => {
+    const onPick = (idx) => {
       const route = choices[idx]._route;
       UI.hideDecision();
       _decisionActive = false;
+
+      // Action scene first (e.g. Shelob's webs), then carry on with the leg.
+      if (route.scene) {
+        return route.scene(G).then(() => {
+          choices[idx] = Object.assign({}, choices[idx], { _route: Object.assign({}, route, { scene: null }) });
+          proceed(() => onPick(idx));
+        });
+      }
 
       // Special: "wait a day" pseudo-route re-rolls river depth
       if (route._wait) {
@@ -621,20 +632,18 @@ const Game = (() => {
       UI.log('Chose: ' + route.label, 'dim');
       proceed(promptContinue);
     };
+    _afterFork = onPick;
 
     _decisionActive = true;
     UI.showDecision(fork.title, body, choices);
   }
 
   function _pickDecision(idx) {
-    if (_afterFork) {
-      if (_currentChoices && _currentChoices[idx] && _currentChoices[idx].disabled) return;
-      const f = _afterFork; _afterFork = null; f(idx); return;
-    }
-    if (_currentChoices && _currentChoices[idx] && _currentChoices[idx]._handler) {
-      if (_currentChoices[idx].disabled) return;
-      _currentChoices[idx]._handler();
-    }
+    const c = _currentChoices && _currentChoices[idx];
+    if (!c || c.disabled) return;
+    // Menus and encounters carry their own handler; fork choices go through _afterFork.
+    if (c._handler) { _afterFork = null; c._handler(); return; }
+    if (_afterFork) { const f = _afterFork; _afterFork = null; f(idx); }
   }
 
   // ── BUTTON HANDLERS ────────────────────────────────────────────────
@@ -739,6 +748,9 @@ const Game = (() => {
       '<p>Spend it on the road: pour a round for the party, sell jugs to traders, or win favours from the people you meet. What reaches Mount Doom is up to you.</p>' +
       '<h4>Your Companions</h4>' +
       '<p>Each has a trade. The <b>Hop Farmer</b> hunts better and dry-hops the keg. The <b>Maltster</b> haggles in towns. The <b>Taproom Hand</b> sells brew for more. The <b>Cellarman</b> slows spoiling. The <b>Cooper</b> mends the keg. Lose them, lose their skills.</p>' +
+      '<h4>Fighting</h4>' +
+      '<p>Brigands, orcs, wolves and worse wait on the road. Your <b>fighting strength</b> decides how fights go: how many of you are fit to fight, how many carry <b>blades</b>, whether you have <b>arrows</b>, your health and morale, and any allies you\'ve won. Every fight shows your odds. Buy blades in towns, and remember: each companion you lose makes the next fight harder.</p>' +
+      '<p>At the great moments — Weathertop, the Bridge of Khazad-dûm, Shelob\'s lair — you can fight it out yourself in a short action scene. Do well and everyone walks away.</p>' +
       '<h4>Hunting &amp; Rivers</h4>' +
       '<p>Hunting takes a day and arrows. You can only carry 100 lbs plus 50 per pony back to camp. At rivers, check the depth: ford, float the keg across, hire a guide, or wait for the water to drop.</p>' +
       '<h4>Towns</h4>' +
@@ -764,6 +776,8 @@ const Game = (() => {
       '<div><span>Food</span><strong>' + G.supplies.food + ' lbs</strong></div>' +
       '<div><span>Coin</span><strong>' + G.supplies.coin + '</strong></div>' +
       '<div><span>Arrows</span><strong>' + G.supplies.arrows + '</strong></div>' +
+      '<div><span>Blades</span><strong>' + G.supplies.blades + (G.pathFlags.dunedainSwords ? ' + 2 Dúnedain' : '') + '</strong></div>' +
+      '<div><span>Fighting strength</span><strong>' + mightLabel() + ' (' + partyMight() + ')</strong></div>' +
       '<div><span>Spare parts</span><strong>' + G.supplies.parts + '</strong></div>' +
       '<div><span>Pack ponies</span><strong>' + G.supplies.ponies + '</strong></div>' +
       '<div><span>Athelas</span><strong>' + G.supplies.athelas + '</strong></div>' +
@@ -987,6 +1001,7 @@ const Game = (() => {
   const SHOP_ITEMS = [
     { key: 'food',    label: 'Food',        step: 50, price: 3 },
     { key: 'arrows',  label: 'Arrows',      step: 10, price: 4 },
+    { key: 'blades',  label: 'Blades',      step: 1,  price: 25 },
     { key: 'parts',   label: 'Spare Parts', step: 1,  price: 15 },
     { key: 'ponies',  label: 'Pack Ponies', step: 1,  price: 40 },
     { key: 'athelas', label: 'Athelas',     step: 1,  price: 20 },
@@ -1206,6 +1221,7 @@ const Game = (() => {
     endWith, carveAndRestart,
     bgClose: (e) => UI.bgClose(e),
     _pickDecision,
+    _test: { showRouteDecision: (d, a) => showRouteDecision(d, a), showFork: (n) => showFork(n) }, // automated tests only
   };
 })();
 
