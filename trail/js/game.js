@@ -801,8 +801,10 @@ const Game = (() => {
       '<p>At the great moments — Weathertop, the Bridge of Khazad-dûm, Shelob\'s lair — you can fight it out yourself in a short action scene. Do well and everyone walks away.</p>' +
       '<h4>Hunting &amp; Rivers</h4>' +
       '<p>Hunting takes a day and arrows. You can only carry 100 lbs plus 50 per pony back to camp. At rivers, check the depth: ford, float the keg across, hire a guide, or wait for the water to drop.</p>' +
-      '<h4>Towns</h4>' +
-      '<p>Shop and trade in towns. Prices rise the further east you go — stock up early.</p>',
+      '<h4>Towns, Trading &amp; Talk</h4>' +
+      '<p>Towns are like forts on the trail. Each store stocks different goods — hobbits don\'t sell swords, Edoras breeds cheap ponies, besieged Minas Tirith is short of food — and prices rise the further east you go. Stores buy back at half price.</p>' +
+      '<p><b>Trade</b> in a town to see what the traders there will swap: "an Elf offers 2 athelas for 6% of your brew." New traders turn up each day. You\'ll meet Rangers, Elves, dwarves and peddlers on the road too.</p>' +
+      '<p><b>Talk</b> in a town and people tell you what\'s ahead — snow in the passes, spies on the road, high rivers, where goods are cheap. They\'re usually right.</p>',
       '', false);
   }
 
@@ -866,76 +868,46 @@ const Game = (() => {
   // ── ACTION BAR (right) ─────────────────────────────────────────────
   function sellMult() { return hasLiving('taproom_hand') ? 1.3 : 1; }
 
+  // Trading: in towns, traders make Oregon-Trail-style offers (new ones each
+  // day), plus you can sell brew or visit the store. Traders you meet on the
+  // road come to you as events (see trade.js / events.js).
   function actTrade() {
     if (_decisionActive) { UI.log('Finish the current decision first.', 'dim'); return; }
     if (_traveling) { UI.log('Make camp first (Time Out).', 'dim'); return; }
-    const traderHere = G.pathFlags._traderUntilDay && G.day <= G.pathFlags._traderUntilDay;
-    if (!atTown() && !traderHere) {
-      UI.log('No one to trade with here. Try a town or wait for a trader on the road.', 'dim');
+    if (!atTown()) {
+      UI.log('No one to trade with here. Towns have traders — and you\'ll meet some on the road.', 'dim');
       return;
     }
-    const jug = Math.round(jugPrice() * sellMult());
-    const back = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); promptContinue(); };
-    _currentChoices = [
-      { label: 'Sell a jug of ' + G.brew.name, note: G.beer >= JUG ? '−' + JUG + '% brew → +' + jug + ' coin (' + brewQualityLabel().label.toLowerCase() + ')' : 'Not enough brew',
-        disabled: G.beer < JUG,
-        _handler: () => { G.beer -= JUG; G.supplies.coin += jug; G.pathFlags._jugsSold = (G.pathFlags._jugsSold || 0) + 1;
-          UI.log('Sold a jug of ' + G.brew.name + ' for ' + jug + ' coin.', 'good'); back(); } },
-      { label: 'Trade a jug for 100 lbs food', note: G.beer >= JUG ? '−' + JUG + '% brew' : 'Not enough brew',
-        disabled: G.beer < JUG,
-        _handler: () => { G.beer -= JUG; G.supplies.food += 100; UI.log('Traded a jug for 100 lbs of food.', 'good'); back(); } },
-      { label: 'Sell 50 lbs food for 10 coin',
-        note: G.supplies.food >= 50 ? 'Have ' + G.supplies.food + ' lbs' : 'Not enough food',
-        disabled: G.supplies.food < 50,
-        _handler: () => { G.supplies.food -= 50; G.supplies.coin += 10; UI.log('Sold 50 lbs food for 10 coin.', 'dim'); back(); } },
-      { label: 'Buy 30 lbs food for 10 coin',
-        note: G.supplies.coin >= 10 ? 'Have ' + G.supplies.coin + ' coin' : 'Not enough coin',
-        disabled: G.supplies.coin < 10,
-        _handler: () => { G.supplies.coin -= 10; G.supplies.food += 30; UI.log('Bought 30 lbs food for 10 coin.', 'dim'); back(); } },
-      { label: 'Cancel', _handler: back },
-    ];
-    _decisionActive = true;
-    UI.showDecision('Trade', 'What would you like to trade?', _currentChoices);
+    showTradePanel();
   }
 
-  const TOWN_TALK = {
-    'The Shire':  ['"Mind you don\'t go getting mixed up with Elves and such." — the Gaffer',
-                   '"Stock up here. Everything costs more past the Brandywine." — the outfitter',
-                   '"Take spare hoops for that keg. Roads out east are all potholes." — a cooper'],
-    'Bree':       ['"The road east is too empty. Watch your back past Weathertop." — a weathered dwarf',
-                   '"Midgewater\'s shorter, if you like midges and fever." — Barliman Butterbur',
-                   '"There\'s a Ranger about. Grim-looking. Knows the rivers, they say." — a stable boy',
-                   '"Wheat beer won\'t last the summer on a pony\'s back, mark my words." — a brewer'],
-    'Rivendell':  ['"The Misty Mountains are unquiet. Go swiftly by any path that will take you." — an elf',
-                   '"Caradhras does not love travellers, least of all in winter." — Gimli',
-                   '"Moria is shorter. Moria is also Moria." — a dwarf, not smiling',
-                   '"The Gap of Rohan is long, and Saruman\'s birds watch it." — a scout'],
-    'Lothlórien': ['"The Anduin is watched. But the river is swift. You will outrun them." — a Galadhrim',
-                   '"Fangorn is old and slow to anger. Do not give it a reason." — Haldir',
-                   '"Your keg is a curious thing. It does not seem to want to go to Mordor." — an elf'],
-    'Edoras':     ['"Orc bands have been seen on the eastern road. Do not linger." — a Rohirrim rider',
-                   '"Prices here are what they are. There\'s a war on." — a merchant',
-                   '"A horse-lord will do much for a cup of good ale." — a stable-hand'],
-    'Minas Tirith':['"Beyond the gate is only ruin. Whatever hope you carry, carry it quickly." — a guard',
-                   '"The Black Gate is shut. The pass at Cirith Ungol is watched by worse." — a ranger of Ithilien',
-                   '"South through Nargil is long, but fewer eyes look that way." — an old soldier',
-                   '"Buy all the food you can carry. There is none in Mordor." — the quartermaster'],
-  };
-
-  // Townsfolk talk about the weather ahead, so leaving late is a known gamble.
-  function forecastLine() {
-    const mo = currentMonth(), s = seasonOf(mo);
-    const here = G.location;
-    if (here === 'Bree' || here === 'The Shire') {
-      if (passDanger(mo + 2 > 11 ? mo - 10 : mo + 2) > 1) return '"Mind the mountains. At your pace you\'ll reach them in the snows." — a weather-wise old farmer';
-      if (passDanger(mo + 2 > 11 ? mo - 10 : mo + 2) <= 0.5) return '"Good season for it. The passes will be open when you get there." — a weather-wise old farmer';
-      return '"Hard to say what the mountains will do. Pack warm." — a weather-wise old farmer';
-    }
-    if (here === 'Rivendell') return '"' + passOutlook().replace('It is ', 'It is ').replace(/\.$/, '') + '." — Elrond\'s steward';
-    if (s === 'summer') return '"The plains bake in summer, and Mordor is worse. Carry water, and drink your wheat beer early." — a trader';
-    if (s === 'winter') return '"Game is thin in winter. Buy food here — you won\'t shoot much out there." — a trader';
-    if (s === 'spring') return '"The rivers are up with the snowmelt. Wait for the water to drop, or pay for a guide." — a ferryman';
-    return '"Autumn rains are coming. The roads will be mud for a month." — a carter';
+  function showTradePanel() {
+    const offers = townOffers();
+    const jug = Math.round(jugPrice() * sellMult());
+    const back = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); promptContinue(); };
+    const again = () => { UI.hideDecision(); _decisionActive = false; UI.updateConditions(); showTradePanel(); };
+    const open = offers.filter(o => !o.done);
+    _currentChoices = open.map(o => ({
+      label: 'Give ' + qtyText(o.getK, o.getN).replace('% of your brew', '% brew') + ' → get ' + qtyText(o.giveK, o.giveN),
+      note: capitalize(o.who) + (canTake(o) ? ' · you have ' + have(o.getK) : ''),
+      disabled: !canTake(o),
+      _handler: () => { takeOffer(o); UI.log('Traded with ' + o.who + ': −' + qtyText(o.getK, o.getN).replace('% of your brew', '% brew') + ', +' + qtyText(o.giveK, o.giveN) + '.', 'good'); again(); },
+    })).concat([
+      { label: 'Sell a jug of ' + G.brew.name, note: G.beer >= JUG ? '−' + JUG + '% brew → +' + jug + ' coin (' + brewQualityLabel().label.toLowerCase() + ')' : 'Not enough brew',
+        disabled: G.beer < JUG,
+        _handler: () => { G.beer -= JUG; G.supplies.coin += jug; UI.log('Sold a jug of ' + G.brew.name + ' for ' + jug + ' coin.', 'good'); again(); } },
+      { label: 'Visit the store', note: 'Buy and sell supplies',
+        _handler: () => { UI.hideDecision(); _decisionActive = false; openShop(G.location + ' Store', '', () => { UI.closeModal(); showTradePanel(); }); } },
+      { label: 'Wait a day for new traders', note: '1 day · new offers tomorrow',
+        _handler: () => { G.day += 1; settleDays(); UI.log('A day in ' + G.location + '. New faces in the market.', 'dim'); again(); } },
+      { label: 'Done trading', _handler: back },
+    ]);
+    _decisionActive = true;
+    UI.showDecision('Trading in ' + G.location,
+      (open.length ? open.map(offerText).join('\n') : 'No more offers today.') +
+      '\n\nYou have: ' + G.supplies.food + ' lbs food · ' + G.supplies.coin + ' coin · ' + G.supplies.arrows + ' arrows · ' +
+      G.supplies.blades + ' blades · ' + G.supplies.ponies + ' ponies · ' + G.supplies.parts + ' parts · ' + G.supplies.athelas + ' athelas · ' + Math.round(G.beer) + '% brew',
+      _currentChoices);
   }
 
   function companionLine() {
@@ -955,16 +927,45 @@ const Game = (() => {
     return '"' + line + '" — ' + c.name;
   }
 
+  // Talk: in towns, three people tell you what's ahead (true, useful
+  // warnings — see trade.js). At other stops there may be a traveller;
+  // on the road, your companions say what's on their minds.
   function actTalk() {
-    if (atTown() && TOWN_TALK[G.location]) {
-      const lines = [forecastLine()].concat(TOWN_TALK[G.location]);
-      G.pathFlags._talk = G.pathFlags._talk || {};
-      const i = G.pathFlags._talk[G.location] || 0;
-      UI.log(lines[i % lines.length], 'good');
-      G.pathFlags._talk[G.location] = i + 1;
-    } else {
-      UI.log(companionLine(), '');
+    if (_decisionActive) { UI.log('Finish the current decision first.', 'dim'); return; }
+    const leg = G.trail && G.trail.length ? G.trail[G.trail.length - 1] : null;
+    const stopped = !_traveling && !(leg && !leg.done && G.miles > leg.fromMile);
+    if (atTown()) return showTalkPanel(3);
+    if (stopped && G.location !== 'The Shire') {
+      G.pathFlags._talkedAt = G.pathFlags._talkedAt || {};
+      if (!G.pathFlags._talkedAt[G.location] && Math.random() < 0.7) {
+        G.pathFlags._talkedAt[G.location] = true;
+        const l = talkLines(1)[0];
+        UI.log(l.line + ' — ' + l.who, 'good');
+        return;
+      }
     }
+    UI.log(companionLine(), '');
+  }
+
+  function showTalkPanel(n) {
+    stopTravel();
+    G.pathFlags._talkRound = G.pathFlags._talkRound || {};
+    const round = G.pathFlags._talkRound[G.location] || 0;
+    const all = talkLines(9);
+    const lines = all.slice(round * n, round * n + n);
+    const more = all.length > (round + 1) * n;
+    const back = () => { UI.hideDecision(); _decisionActive = false; promptContinue(); };
+    if (!lines.length) { UI.log('You\'ve heard all the news ' + G.location + ' has to offer.', 'dim'); return promptContinue(); }
+    G.pathFlags._talkRound[G.location] = round + 1;
+    lines.forEach(l => UI.log(l.line + ' — ' + l.who, 'good'));
+    _currentChoices = [
+      { label: 'Ask around some more', note: more ? 'Others have news too' : 'That\'s everyone', disabled: !more,
+        _handler: () => { UI.hideDecision(); _decisionActive = false; showTalkPanel(n); } },
+      { label: 'Thank them', _handler: back },
+    ];
+    _decisionActive = true;
+    UI.showDecision('Talking with the people of ' + G.location,
+      lines.map(l => capitalize(l.who) + ': ' + l.line).join('\n\n'), _currentChoices);
   }
 
   function actRest() {
@@ -1073,6 +1074,7 @@ const Game = (() => {
     { key: 'ponies',  label: 'Pack Ponies', step: 1,  price: 40 },
     { key: 'athelas', label: 'Athelas',     step: 1,  price: 20 },
   ];
+  const SELL_RATE = 0.5;   // stores buy back at half their selling price
 
   let _shopDone = null;
   let _shopBuys = {};
@@ -1082,7 +1084,11 @@ const Game = (() => {
     const base = G._caravanShop ? (1 + G.miles / 1500) * 1.25 : (TOWN_PRICES[G.location] || (1 + G.miles / 1500));
     return hasLiving('maltster') ? base * 0.85 : base;
   }
-  function itemPrice(it) { return Math.max(1, Math.round(it.price * priceMult())); }
+  // Each town stocks different goods at its own prices (TOWN_STOCK in trade.js).
+  function stock() { return G._caravanShop ? null : TOWN_STOCK[G.location] || null; }
+  function shopItems() { const st = stock(); return st ? SHOP_ITEMS.filter(it => st[it.key]) : SHOP_ITEMS; }
+  function itemPrice(it) { const st = stock(); return Math.max(1, Math.round(it.price * priceMult() * (st && st[it.key] ? st[it.key] : 1))); }
+  function sellPrice(it) { return Math.max(1, Math.floor(itemPrice(it) * SELL_RATE)); }
 
   function openShop(title, intro, done) {
     _shopDone = done;
@@ -1093,9 +1099,12 @@ const Game = (() => {
   }
 
   function renderShop(intro, err) {
-    const rows = SHOP_ITEMS.map(it =>
+    const items = shopItems();
+    const st = stock();
+    const tag = (it) => { const m = st && st[it.key]; return m && m <= 0.8 ? ' <small class="deal">cheap here</small>' : m && m >= 1.3 ? ' <small class="dear">dear here</small>' : ''; };
+    const rows = items.map(it =>
       '<div class="shop-row">' +
-        '<span class="shop-label">' + it.label + ' <small>(have ' + G.supplies[it.key] + ')</small></span>' +
+        '<span class="shop-label">' + it.label + tag(it) + ' <small>(have ' + G.supplies[it.key] + ')</small></span>' +
         '<span class="shop-price">' + itemPrice(it) + ' coin / ' + it.step + '</span>' +
         '<span class="shop-qty">' +
           '<button onclick="Game.shopAdj(\'' + it.key + '\',-' + it.step + ')">−</button>' +
@@ -1103,14 +1112,19 @@ const Game = (() => {
           '<button onclick="Game.shopAdj(\'' + it.key + '\',' + it.step + ')">+</button>' +
         '</span>' +
         '<span class="shop-cost">' + (_shopBuys[it.key] / it.step * itemPrice(it)) + ' coin</span>' +
+        (G.location !== 'The Shire' || G.day > 1
+          ? '<button class="shop-sellbtn" onclick="Game.shopSell(\'' + it.key + '\')"' + (G.supplies[it.key] < it.step ? ' disabled' : '') + '>Sell ' + it.step + ' for ' + sellPrice(it) + '</button>'
+          : '') +
       '</div>'
     ).join('');
+    const missing = st ? SHOP_ITEMS.filter(it => !st[it.key]).map(it => it.label.toLowerCase()) : [];
     const total = shopTotal();
     const pm = priceMult();
     const jug = Math.round(jugPrice() * sellMult());
     UI.showModal(_shopTitle,
       (intro ? '<p>' + intro + '</p>' : '') +
-      (pm > 1.05 ? '<p class="hint">Prices here are ' + Math.round(pm * 100) + '% of Shire prices' + (hasLiving('maltster') ? ' (the Maltster haggled them down)' : '') + '.</p>' : '') +
+      (pm > 1.05 ? '<p class="hint">Prices here are about ' + Math.round(pm * 100) + '% of Shire prices' + (hasLiving('maltster') ? ' (the Maltster haggled them down)' : '') + '.</p>' : '') +
+      (missing.length ? '<p class="hint">Not sold here: ' + missing.join(', ') + '.</p>' : '') +
       (err ? '<p class="err">' + err + '</p>' : '') +
       '<div class="shop">' + rows + '</div>' +
       '<div class="shop-total">Total: <strong>' + total + '</strong> coin · Have: <strong>' + G.supplies.coin + '</strong></div>' +
@@ -1119,6 +1133,16 @@ const Game = (() => {
       '<button class="btn-sec" onclick="Game.shopDone()">Done</button>',
       true
     );
+  }
+
+  function shopSell(key) {
+    const it = SHOP_ITEMS.find(i => i.key === key);
+    if (!it || G.supplies[key] < it.step) return;
+    G.supplies[key] -= it.step;
+    G.supplies.coin += sellPrice(it);
+    UI.log('Sold ' + it.step + ' ' + it.label.toLowerCase() + ' for ' + sellPrice(it) + ' coin.', 'dim');
+    UI.updateConditions();
+    renderShop('');
   }
 
   // A shop on the road (merchant caravan). Resolves when you're done.
@@ -1139,7 +1163,7 @@ const Game = (() => {
   }
 
   function shopTotal() {
-    return SHOP_ITEMS.reduce((s, it) => s + (_shopBuys[it.key] / it.step) * itemPrice(it), 0);
+    return shopItems().reduce((s, it) => s + (_shopBuys[it.key] / it.step) * itemPrice(it), 0);
   }
 
   function shopAdj(key, delta) {
@@ -1296,7 +1320,7 @@ const Game = (() => {
     pressContinue, pressTimeOut, resumeAfterDeath, cycleSpeed,
     navMap, mapZoom, navGuide, navStatus, navRations, navBuy,
     actTrade, actTalk, actRest, actPace, actRations, actHunt,
-    shopAdj, shopBuy, shopDone, sellJug,
+    shopAdj, shopBuy, shopDone, sellJug, shopSell,
     endWith, carveAndRestart,
     bgClose: (e) => UI.bgClose(e),
     _pickDecision,

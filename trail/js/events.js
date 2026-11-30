@@ -341,10 +341,8 @@ const CHOICE_EVENTS = [
             if (Math.random() < 0.5) { G.miles += 18; UI.log('Warmed by your brew, they show you an old dwarf-road that cuts a day off. +18 miles.', 'good'); }
             else { changeAttention(-12); UI.log('"Anyone asking after you will be sent the wrong way," they promise. The Enemy\'s attention falls.', 'good'); }
           } },
-        { label: 'Buy a dwarf-forged blade', note: '30 coin', disabled: G.supplies.coin < 30, disabledNote: 'Need 30 coin',
-          handler: () => { G.supplies.coin -= 30; G.supplies.blades++; UI.log('A short, heavy blade of dwarf steel. +1 blade.', 'good'); } },
-        { label: 'Buy 15 arrows', note: '10 coin', disabled: G.supplies.coin < 10, disabledNote: 'Need 10 coin',
-          handler: () => { G.supplies.coin -= 10; G.supplies.arrows += 15; UI.log('+15 arrows.', 'good'); } },
+        { label: 'Trade with them', note: 'Dwarf steel, arrows, barrel hoops',
+          handler: () => Game.decide(roadTraderDecision('dwarves', 'Trading with dwarves', 'They lay out their wares on a blanket: short heavy blades, arrows, iron hoops.')) },
         { label: 'Wish them well and walk on', note: '', handler: () => UI.log('The dwarves stump off east, singing about gold.', 'dim') },
       ],
     }),
@@ -500,6 +498,8 @@ const CHOICE_EVENTS = [
       choices: [
         { label: 'Join them for the night', note: 'Feast, rest and safety', handler: () => { G.freeMeals = (G.freeMeals || 0) + 1; G.day += 1; healAll(12); changeMorale(12); changeAttention(-20); rollRecoveries(true); logNews();
           addNote('toasted under the stars by wandering Elves'); UI.log('A night of light and song. In the morning the Elves are gone, and so is anyone who was following you.', 'good'); } },
+        { label: 'Trade with them', note: 'Elven food and athelas — they want ale',
+          handler: () => Game.decide(roadTraderDecision('elves', 'Trading with the Elves', 'The Elves have little use for coin, but they are curious about your brew.')) },
         { label: 'Listen a while, then go on', note: '', handler: () => { changeMorale(4); UI.log('You stand and listen until the singing fades.', 'dim'); } },
       ],
     }),
@@ -518,6 +518,26 @@ const CHOICE_EVENTS = [
         { label: 'Not today', note: '', handler: () => UI.log('You keep your coin.', 'dim') },
       ],
     }),
+  },
+  {
+    id: 'ranger_camp', max: 2,
+    weight: c => !c.dark && !c.mordor && G.miles < 2000 ? 2.5 : 0,
+    decision: () => ({
+      title: 'A Ranger\'s fire',
+      body: 'A grim man in a grey-green cloak sits by a small, careful fire. He watches you come without moving his hand from his sword.',
+      choices: [
+        { label: 'Trade with him', note: 'Arrows, athelas, dried meat',
+          handler: () => Game.decide(roadTraderDecision('ranger', 'Trading with a Ranger', 'He has arrows fletched with grey goose, athelas, and strips of dried meat.')) },
+        { label: 'Ask about the road ahead', note: 'Rangers see everything',
+          handler: () => { const l = talkLines(1, 'ranger')[0]; UI.log(l.line + ' — a Ranger', 'good'); changeAttention(-5); } },
+        { label: 'Nod and keep walking', note: '', handler: () => UI.log('He nods back. That is all.', 'dim') },
+      ],
+    }),
+  },
+  {
+    id: 'peddler', max: 3,
+    weight: c => !c.dark && !c.mordor && OPEN_COUNTRY.includes(c.reg) ? 2.5 : 0,
+    decision: () => roadTraderDecision('peddler', 'A peddler on the road', 'A tinker with a rattling cart full of odds and ends hails you. "Trade, little masters?"'),
   },
   {
     id: 'flooded_road', max: 2,

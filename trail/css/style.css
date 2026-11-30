@@ -726,3 +726,10 @@ body {
 }
 
 .battle-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 2px solid var(--frame2); cursor: crosshair; touch-action: none; }
+
+/* Store: sell-back and town price tags */
+.shop-row { flex-wrap: wrap; }
+.shop-sellbtn { font-family: var(--mono); font-size: 10px; padding: 2px 6px; background: var(--parch2); border: 1px solid var(--parch3); cursor: pointer; margin-left: 6px; }
+.shop-sellbtn[disabled] { opacity: 0.4; cursor: not-allowed; }
+.deal { color: var(--green); font-family: var(--mono); font-size: 9px; }
+.dear { color: var(--red); font-family: var(--mono); font-size: 9px; }

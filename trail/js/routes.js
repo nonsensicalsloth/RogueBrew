@@ -1052,19 +1052,9 @@ const FORKS = {
               };
             }
 
-            // Trader on the road — 7% per day
+            // Trader on the road — barter, Oregon Trail style
             if (Math.random() < 0.07) {
-              const food = rand(30, 60);
-              const coin = rand(8, 18);
-              G.supplies.food += food;
-              G.supplies.coin += coin;
-              G.pathFlags._traderUntilDay = G.day;
-              return {
-                title: 'Trader on the road',
-                text:  'A peddler with a cart full of dried meat and small wares. Friendly, fair prices.',
-                aftermath: '+' + food + ' lbs food · +' + coin + ' coin.',
-                bad:   false,
-              };
+              return { decision: roadTraderDecision('peddler', 'Trader on the road', 'A peddler with a cart full of dried meat and small wares. Friendly, fair prices.') };
             }
 
             return null;
@@ -1329,19 +1319,9 @@ const FORKS = {
               bad:   true,
             };
           }
-          // Trader — 7%
+          // Trader on the road — barter, Oregon Trail style
           if (Math.random() < 0.07) {
-            const food = rand(30, 60);
-            const coin = rand(8, 18);
-            G.supplies.food += food;
-            G.supplies.coin += coin;
-            G.pathFlags._traderUntilDay = G.day;
-            return {
-              title: 'Trader on the road',
-              text:  'A peddler with a cart full of dried meat and small wares.',
-              aftermath: '+' + food + ' lbs food · +' + coin + ' coin.',
-              bad:   false,
-            };
+            return { decision: roadTraderDecision('peddler', 'Trader on the road', 'A peddler with a cart full of dried meat and small wares.') };
           }
           return null;
         },
@@ -2866,19 +2846,9 @@ const FORKS = {
                 bad:   true,
               };
             }
-            // Trader — 6%
+            // Trader on the road — barter, Oregon Trail style
             if (Math.random() < 0.06) {
-              const food = rand(30, 60);
-              const coin = rand(8, 18);
-              G.supplies.food += food;
-              G.supplies.coin += coin;
-              G.pathFlags._traderUntilDay = G.day;
-              return {
-                title: 'Trader on the road',
-                text:  'A wagon out of the south, headed for Edoras. Friendly, fair prices.',
-                aftermath: '+' + food + ' lbs food · +' + coin + ' coin.',
-                bad:   false,
-              };
+              return { decision: roadTraderDecision('peddler', 'Trader on the road', 'A wagon out of the south, headed for Edoras. Friendly, fair prices.') };
             }
             // Sheltered camp — 4% positive
             if (Math.random() < 0.04) {
