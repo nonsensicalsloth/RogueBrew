@@ -681,7 +681,10 @@ body {
 .river-stats { font-family: var(--mono); font-size: 10px; padding: 4px 8px; background: var(--parch2); color: var(--ink2); }
 
 /* Map */
-.map-container { position: relative; width: 100%; overflow: auto; max-height: 65vh; border: 2px solid #2b1810; border-radius: 4px; background: #d5c4a1; line-height: 0; }
+.map-container { position: relative; width: 100%; overflow: auto; height: 65vh; max-height: 65vh; border: 2px solid #2b1810; border-radius: 4px; background: #d5c4a1; line-height: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
+.map-container.grabbing { cursor: grabbing; }
+.map-inner img { -webkit-user-drag: none; pointer-events: none; }
+.map-hint { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 4px; }
 .map-inner { position: relative; }
 .map-inner img { width: 100%; max-width: none; display: block; border: none; margin: 0; }
 .map-inner svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }

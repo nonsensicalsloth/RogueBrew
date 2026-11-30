@@ -743,7 +743,10 @@ const Game = (() => {
   }
 
   // ── NAV BAR (left) ─────────────────────────────────────────────────
-  let _mapZoom = 2;
+  // ── MAP: drag to pan, pinch / scroll-wheel / buttons to zoom ────────
+  let _mapZoom = 2;                 // 1 = whole map fits the width
+  const MAP_ZOOM_MIN = 1, MAP_ZOOM_MAX = 6;
+
   function navMap() {
     const pct = Math.round((G.miles / TOTAL_MILES) * 100);
     const mapData = renderMap();
@@ -754,40 +757,114 @@ const Game = (() => {
       '<div class="map-pct">' + G.location + ' · ' + G.miles + ' of ' + TOTAL_MILES + ' miles (' + pct + '%)</div>' +
       '<div class="map-container">' +
         '<div class="map-inner" style="width:' + (_mapZoom * 100) + '%">' +
-          '<img src="img/map.jpeg" alt="Map of Middle-earth" onerror="this.style.display=\'none\'">' +
+          '<img src="img/map.jpeg" alt="Map of Middle-earth" draggable="false" onerror="this.style.display=\'none\'">' +
           '<svg viewBox="0 0 ' + mapData.mapW + ' ' + mapData.mapH + '" preserveAspectRatio="xMinYMin meet">' +
             mapData.svg +
           '</svg>' +
         '</div>' +
       '</div>' +
+      '<div class="map-hint">Drag to move · pinch or scroll to zoom · double-click to zoom in</div>' +
       '</div>';
 
     UI.showModal('Map of Middle-earth', html,
-      '<button class="btn-sec" onclick="Game.mapZoom(-1)">− Zoom out</button>' +
-      '<button class="btn-sec" onclick="Game.mapZoom(1)">+ Zoom in</button>', false);
+      '<button class="btn-sec" onclick="Game.mapZoom(1 / 1.5)">− Zoom out</button>' +
+      '<button class="btn-sec" onclick="Game.mapZoom(1.5)">+ Zoom in</button>' +
+      '<button class="btn-sec" onclick="Game.mapCenter()">Find the party</button>', false);
 
-    setTimeout(() => {
-      const container = document.querySelector('.map-container');
-      if (container) {
-        container.scrollLeft = (mapData.dotPos[0] / mapData.mapW) * container.scrollWidth - container.clientWidth / 2;
-        container.scrollTop  = (mapData.dotPos[1] / mapData.mapH) * container.scrollHeight - container.clientHeight / 2;
-      }
-    }, 60);
+    const container = document.querySelector('.map-container');
+    attachMapGestures(container);
+    const img = container.querySelector('img');
+    const center = () => centerMapOn(mapData.dotPos);
+    if (img.complete) setTimeout(center, 30); else img.addEventListener('load', center, { once: true });
   }
 
-  function mapZoom(d) { _mapZoom = clamp(_mapZoom + d, 1, 4); navMap(); }
+  function mapEls() {
+    const c = document.querySelector('.map-container');
+    return c ? { c, inner: c.querySelector('.map-inner') } : null;
+  }
+
+  // Scroll so map pixel (x, y) is in the middle of the view
+  function centerMapOn(pos) {
+    const m = mapEls(); if (!m) return;
+    m.c.scrollLeft = (pos[0] / MAP_W) * m.inner.offsetWidth - m.c.clientWidth / 2;
+    m.c.scrollTop  = (pos[1] / MAP_H) * m.inner.offsetHeight - m.c.clientHeight / 2;
+  }
+  function mapCenter() { centerMapOn(renderMap().dotPos); }
+
+  // Zoom to `z`, keeping the point under screen position (ax, ay) — relative
+  // to the container — fixed in place. Defaults to the centre of the view.
+  function setMapZoom(z, ax, ay) {
+    const m = mapEls(); if (!m) return;
+    z = clamp(z, MAP_ZOOM_MIN, MAP_ZOOM_MAX);
+    if (ax == null) { ax = m.c.clientWidth / 2; ay = m.c.clientHeight / 2; }
+    const fx = (m.c.scrollLeft + ax) / m.inner.offsetWidth;
+    const fy = (m.c.scrollTop + ay) / m.inner.offsetHeight;
+    _mapZoom = z;
+    m.inner.style.width = (z * 100) + '%';
+    m.c.scrollLeft = fx * m.inner.offsetWidth - ax;
+    m.c.scrollTop  = fy * m.inner.offsetHeight - ay;
+  }
+  function mapZoom(factor) { setMapZoom(_mapZoom * factor); }
+
+  function attachMapGestures(c) {
+    const pts = new Map();          // active pointers: id -> {x, y}
+    let pan = null, pinch = null;
+    const rel = (e) => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const startPinch = () => {
+      const [a, b] = [...pts.values()];
+      const r = c.getBoundingClientRect();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: _mapZoom,
+                cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top };
+      pan = null;
+    };
+
+    c.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      try { c.setPointerCapture(e.pointerId); } catch (err) { /* not capturable (synthetic or already released) */ }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) pan = { x: e.clientX, y: e.clientY, sl: c.scrollLeft, st: c.scrollTop };
+      else if (pts.size === 2) startPinch();
+      c.classList.add('grabbing');
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pts.size >= 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        setMapZoom(pinch.z * d / pinch.d, pinch.cx, pinch.cy);
+      } else if (pan) {
+        c.scrollLeft = pan.sl - (e.clientX - pan.x);
+        c.scrollTop  = pan.st - (e.clientY - pan.y);
+      }
+    });
+    const end = (e) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
+      if (pts.size === 1) { const p = [...pts.values()][0]; pan = { x: p.x, y: p.y, sl: c.scrollLeft, st: c.scrollTop }; }
+      if (pts.size === 0) { pan = null; c.classList.remove('grabbing'); }
+    };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const [ax, ay] = rel(e);
+      setMapZoom(_mapZoom * Math.exp(-e.deltaY * 0.0015), ax, ay);
+    }, { passive: false });
+    c.addEventListener('dblclick', (e) => { const [ax, ay] = rel(e); setMapZoom(_mapZoom * 1.6, ax, ay); });
+  }
 
   function navGuide() {
     UI.showModal('Brewer\'s Guide',
       '<h4>The Journey</h4>' +
       '<p>Travel from the Shire to Mount Doom, 2,900 miles east. Days pass on their own while you travel. Press <b>Time Out</b> to make camp, and use the speed button to travel faster or slower.</p>' +
-      '<h4>Pace &amp; Rations</h4>' +
       '<h4>The Enemy\'s Attention</h4>' +
       '<p>The Enemy wants what you carry. The <b>Watched</b> meter shows how close they are: Unseen, Noticed, Followed, Hunted. Spies, brigands, loud fights, main roads and gossipy towns raise it. Wild country, fog and rain, Rangers, and cold camps (no fires — but no healing either) lower it. The Elves of Rivendell and Lórien shake off any pursuit. The more you are watched, the more often you are ambushed — and arrive at the Fords of Isen hunted, and Saruman will be waiting.</p>' +
       '<h4>Seasons</h4>' +
       '<p>The month you leave decides the weather you meet. Rivers run high with spring snowmelt and low in late summer. Summer heat spoils brew and makes water bad; winter brings snow, frostbite and thin game. Caradhras is nearly kind in high summer and murderous in winter. Townsfolk will tell you what\'s ahead.</p>' +
       '<h4>Health</h4>' +
       '<p>People fall ill for reasons: poor health, thin rations, hunger, cold and wet, a hard pace, low morale. They recover on their own in time — faster with rest and filling meals. Athelas cures at once.</p>' +
+      '<h4>Pace &amp; Rations</h4>' +
       '<p>Steady (18 mi/day) is balanced; Strenuous (26) and Grueling (34) are faster but wear the party down and jostle the keg. Filling rations heal, Meager is neutral, Bare Bones hurts. Every day eats food — including days spent waiting at rivers or detouring.</p>' +
       '<h4>Morale</h4>' +
       '<p>Good food, fair weather and a round of brew keep spirits up. Deaths, hunger, illness and hard pace drag them down. At low morale the party walks slower, falls sick more, and sneaks drinks from the keg.</p>' +
@@ -1318,7 +1395,7 @@ const Game = (() => {
   return {
     start, setupBrew, styleHint, setupRole, pickRole, confirmParty, beginJourney,
     pressContinue, pressTimeOut, resumeAfterDeath, cycleSpeed,
-    navMap, mapZoom, navGuide, navStatus, navRations, navBuy,
+    navMap, mapZoom, mapCenter, navGuide, navStatus, navRations, navBuy,
     actTrade, actTalk, actRest, actPace, actRations, actHunt,
     shopAdj, shopBuy, shopDone, sellJug, shopSell,
     endWith, carveAndRestart,
