@@ -182,7 +182,8 @@ const Scene = (() => {
     }
 
     const gy = Math.round(H * 0.82);  // feet line
-    const far = t * 6, mid = t * 18, near = t * 45;
+    const s = o.scroll != null ? o.scroll : t;      // the land only scrolls while you walk
+    const far = s * 6, mid = s * 18, near = s * 45;
 
     if (o.key === 'dark') {
       ctx.fillStyle = p.far; ctx.fillRect(0, 0, W, H * 0.25);
@@ -301,12 +302,12 @@ const Scene = (() => {
   }
 
   // ── live canvas on the main screen ─────────────────────────────
-  let canvas = null, ctx = null, moving = false, t = 0, last = 0, dirty = true;
+  let canvas = null, ctx = null, moving = false, t = 0, scroll = 0, last = 0, dirty = true;
 
   function stateOpts(key) {
     return {
       key: key || paletteFor(G.location),
-      t, walking: moving,
+      t, scroll, walking: moving,
       party: livingMembers().length,
       weather: G.weather ? G.weather.type : 'clear',
       season: typeof seasonOf === 'function' ? seasonOf(currentMonth()) : 'autumn',
@@ -325,7 +326,7 @@ const Scene = (() => {
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
-    if (moving) { t += dt; dirty = true; }
+    if (moving) { t += dt; scroll += dt; dirty = true; }
     else if ((G.weather && /rain|storm|snow/.test(G.weather.type)) || timeOfDay !== 'day') { t += dt * 0.25; dirty = true; }   // falling weather, flickering campfire
     if (dirty && ctx) { paint(ctx, canvas.width, canvas.height, stateOpts(currentKey())); dirty = false; }
     requestAnimationFrame(frame);

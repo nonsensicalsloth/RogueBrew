@@ -184,7 +184,9 @@ const UI = (() => {
 
   // ── CONTINUE/TIMEOUT BUTTONS ───────────────────────────────────────
   function setContinueLabel(lbl) { el('btn-continue').textContent = lbl; }
-  function setContinueEnabled(on) { el('btn-continue').disabled = !on; }
+  // When you're stopped and free to go, the Continue button glows gently so
+  // new players know that's how to set off again.
+  function setContinueEnabled(on) { el('btn-continue').disabled = !on; el('btn-continue').classList.toggle('ready', !!on); }
   function setTimeOutEnabled(on) { el('btn-timeout').disabled = !on; }
 
   // ── INIT ───────────────────────────────────────────────────────────

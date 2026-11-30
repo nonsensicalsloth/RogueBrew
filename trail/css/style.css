@@ -773,3 +773,7 @@ body {
 .shop-hint { display: block; font-size: 10px; opacity: 0.7; }
 .shop-carry { margin-top: 6px; font-size: 13px; }
 .shop-carry.over { color: #a02a10; }
+
+/* Continue glows while you're stopped, so it's clear how to set off */
+@keyframes contGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(240,190,80,0); } 50% { box-shadow: 0 0 0 4px rgba(240,190,80,0.55); } }
+.cond-btn.primary.ready:not([disabled]) { animation: contGlow 1.8s ease-in-out infinite; }
