@@ -514,9 +514,12 @@ function applyCardEffect(card, lane, who) {
       addLog('Lactose: roast limit → ' + raiseRoastThreshold(who, 2), isPlayer ? 'player' : 'enemy');
       break;
 
-    case 'sip':
-      if (!removeFirstToken(who, null, 'cold')) addLog('Sanitize: nothing to clean on cold side.', 'sys');
+    case 'sip': {
+      let n = 0;
+      while (removeFirstToken(who, null, 'cold')) n++;
+      if (!n) addLog('Sanitize: nothing to clean on cold side.', 'sys');
       break;
+    }
 
     case 'fining': {
       removeFirstToken(who);
@@ -1235,9 +1238,9 @@ function applyCardEffect(card, lane, who) {
       break;
 
     case 'kettletrans': {
-      // Whirlpool: every hop on your hot side gets +3
-      const n = buffLaneCards('hot', who, 2, c => c.cat === 'hop');
-      addLog(`Whirlpool: +2 to ${n} hop(s) on hot side.`, 'player');
+      // Whirlpool: every hop on your board gets +2
+      const n = buffLaneCards('hot', who, 2, c => c.cat === 'hop') + buffLaneCards('cold', who, 2, c => c.cat === 'hop');
+      addLog(`Whirlpool: +2 to ${n} hop(s).`, 'player');
       break;
     }
 
@@ -1274,13 +1277,19 @@ function applyCardEffect(card, lane, who) {
       startCardTargeting('recipetweak', card, who);
       break;
 
-    case 'tasting':
-      // Show enemy hand in log
-      if (isPlayer) {
-        const eHandStr = state.eHand.map(c => `${c.name}(${c.points})`).join(', ');
-        addLog(`Tasting Notes: rival's hand: ${eHandStr || 'empty'}`, 'player');
-      }
+    case 'tasting': {
+      // Picks out one flavor: cards sharing a tag with the last card you played get +2
+      // (state.lastPlayedCard is still the previous card here; it updates after effects)
+      const last = isPlayer ? state.lastPlayedCard : null;
+      const tags = (last && last.tags) || [];
+      if (!tags.length) { addLog('Tasting Notes: no flavor to pick out yet.', 'sys'); break; }
+      let n = 0;
+      LANES.forEach(l => getLaneCards(l, who).forEach(c => {
+        if (c !== card && c.cat !== 'token' && c.tags && c.tags.some(t => tags.includes(t))) { c.points += 2; n++; }
+      }));
+      addLog(`Tasting Notes: picked out ${tags.join('/')}, +2 to ${n} card(s).`, 'player');
       break;
+    }
 
     case 'award':
       if (isPlayer) addLog(`Award Entry: win this battle for +${AWARD_GOLD} gold!`, 'player');
@@ -1497,11 +1506,6 @@ function applyCardEffect(card, lane, who) {
 
     case 'chinook':
       if (lane === 'hot') { card.points += 4; addLog('Chinook: boil addition, +4 pts!', 'player'); }
-      break;
-
-    case 'columbus':
-      addRoastToken(isPlayer ? 'e' : 'p', 1);
-      addLog(`Columbus: +1 roast token to ${isPlayer ? 'rival' : 'you'}!`, isPlayer ? 'player' : 'enemy');
       break;
 
     case 'simcoe':
@@ -1992,6 +1996,7 @@ const AURAS = {
   nitro:      { n: 2, tags: ['smooth'] },
   wheatwhite: { n: 3, cat: 'hop', lane: 'hot' },    // White Wheat Malt: hot-side hops
   flakedwheat:{ n: 3, cat: 'hop', lane: 'cold' },   // Flaked Wheat: cold-side hops
+  columbus:   { n: 2, tags: ['dank'] },              // Columbus: other dank cards
 };
 function auraBonus(c, lane, who) {
   if (c._locked || c.cat === 'token' || !c.tags) return 0;

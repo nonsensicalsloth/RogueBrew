@@ -1,6 +1,6 @@
 // Bump this whenever card stats change — the title screen shows it so you can
 // confirm the browser is loading the latest card file.
-const CARDS_VERSION = 'gold leaf frame v2 (Nov 30)';
+const CARDS_VERSION = 'columbus + process card tuning (Nov 30)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
@@ -114,7 +114,7 @@ const CARD_POOL = [
 
   // Cleaning/Removal (your side)
   { id:'cip',          name:'CIP Cycle',        cat:'process', lane:'both', points:0,  cost:2, tags:[],           desc:'Remove every negative token from your board. Draw 1.' },
-  { id:'sip',          name:'Sanitize',         cat:'process', lane:'cold',  points:0,  cost:1, tags:[],           desc:'Remove one negative token from your cold side. Draw 1.' },
+  { id:'sip',          name:'Sanitize',         cat:'process', lane:'cold',  points:0,  cost:1, tags:[],           desc:'Remove every negative token from your cold side. Draw 1.' },
   { id:'heatkill',     name:'Heat Kill',         cat:'process', lane:'cold', points:0,  cost:2, tags:[],           desc:'Remove all Contamination from your cold side. Each yeast there gets +5 but never grows again. Draw 1.' },
   { id:'filtration',   name:'Filtration',        cat:'process', lane:'cold', points:0,  cost:2, tags:[],           desc:'Destroy negative cards on your cold side. Draw 1, or 2 if there were none. You may re-pitch a yeast there.' },
   { id:'fining',       name:'Fining Agent',      cat:'process', lane:'both',  points:0,  cost:1, tags:[],  desc:'Remove one negative token from your board. Every yeast on your cold side gets +2. Draw 1.' },
@@ -128,18 +128,18 @@ const CARD_POOL = [
   { id:'crosscontam',  name:'Cross Contamination',cat:'process',lane:'cold', points:0,  cost:2, tags:[],    desc:'Shuffle 2 Contamination cards into the top 5 cards of the rival\'s deck. Draw 1.' },
   { id:'hopthief',     name:'Hop Thief',         cat:'process', lane:'both', points:0,  cost:1, tags:[],          desc:'Copy the highest scoring hop on the rival\'s board into your hand. Draw 1.' },
   { id:'badbatch',     name:'Bad Batch',         cat:'process', lane:'hot',  points:0,  cost:3, tags:[],           desc:'Remove the highest scoring card from the rival\'s hot side. Draw 1.' },
-  { id:'inspector',    name:'Health Inspector',  cat:'process', lane:'both', points:0,  cost:3, tags:[],           desc:'Remove the highest scoring card from the rival\'s board.' },
+  { id:'inspector',    name:'Health Inspector',  cat:'process', lane:'both', points:0,  cost:3, tags:[],           desc:'Remove the highest scoring card from the rival\'s board. Draw 1.' },
 
   // Row manipulation (your side)
   { id:'dryhop',       name:'Dry Hop Addition',  cat:'process', lane:'cold', points:8, cost:1, tags:[],   desc:'Choose a hop on your hot side. Move it to your cold side; it gets +5.' },
-  { id:'kettletrans',  name:'Whirlpool',   cat:'process', lane:'hot',  points:0,  cost:1, tags:[],           desc:'Every hop on your hot side gets +2. Draw 1.' },
+  { id:'kettletrans',  name:'Whirlpool',   cat:'process', lane:'hot',  points:0,  cost:1, tags:[],           desc:'Every hop on your board gets +2. Draw 1.' },
   { id:'doublebatch',  name:'Double Batch',      cat:'process', lane:'both', points:0,  cost:2, tags:[],           desc:'Copy the last card you played and add a second instance to the same lane. Draw 1.' },
   { id:'barreltrans',  name:'Barrel Transfer',   cat:'process', lane:'cold', points:12, cost:3, tags:[],  desc:'The highest scoring card on your cold side gets +50% pts (+100% if it is oaky).' },
   { id:'recipetweak',  name:'Recipe Tweak',      cat:'process', lane:'both', points:0,  cost:0, tags:[],         desc:'Return a card on your board to your hand. It loses this battle\'s bonuses. Your next card costs 1 less. Draw 1.' },
 
   // Scoring/multiplier process cards
   { id:'qc',           name:'Quality Control',   cat:'process', lane:'both', points:0,  cost:1, tags:[],   desc:'If your total score is higher than the rival\'s, +14 pts. Otherwise, draw 1.' },
-  { id:'tasting',      name:'Tasting Notes',     cat:'process', lane:'both', points:0,  cost:0, tags:[],         desc:"Reveal rival's hand for this turn." },
+  { id:'tasting',      name:'Tasting Notes',     cat:'process', lane:'both', points:0,  cost:0, tags:[],         desc:'Every card on your board that shares a tag with the last card you played gets +2. Draw 1.' },
   { id:'award',        name:'Award Entry',       cat:'process', lane:'both', points:26, cost:4, tags:[],  desc:'If this is on your board when you win a battle, gain 25 gold.' },
   { id:'pilotbatch',   name:'Pilot Batch',       cat:'process', lane:'hot',  points:8,  cost:2, tags:[],         desc:'Draw 2 cards when played.' },
   { id:'grainreview',  name:'Grain Bill Review', cat:'process', lane:'hot',  points:0,  cost:0, tags:[],           desc:'Look at your next 5 cards. Put a malt from among them into your hand.' },
@@ -168,7 +168,7 @@ const CARD_POOL = [
   { id:'cascade',    name:'Cascade',            cat:'hop', lane:'both', points:10, cost:1, tags:['citrus','floral','c-hop'],      desc:'With another c-hop on the same side, all c-hops there score +50% of their printed points.' },
   { id:'centennial', name:'Centennial',         cat:'hop', lane:'both', points:14, cost:2, tags:['citrus','floral','bitter','c-hop'],      desc:'With another c-hop on the same side, all c-hops there score +50% of their printed points.' },
   { id:'chinook',    name:'Chinook',            cat:'hop', lane:'both', points:10, cost:2, tags:['bitter','piney','spicy','c-hop'],       desc:'C-hop (+50% with another c-hop on its side). Boil (hot side): +4.' },
-  { id:'columbus',   name:'Columbus',           cat:'hop', lane:'both', points:18, cost:3, tags:['bitter','dank','spicy','c-hop'],        desc:'C-hop (+50% with another c-hop on its side). Adds 1 roast token to the rival.' },
+  { id:'columbus',   name:'Columbus',           cat:'hop', lane:'both', points:18, cost:3, tags:['bitter','dank','spicy','c-hop'],        desc:'C-hop (+50% with another c-hop on its side). Your other dank cards get +2, including ones played later.' },
   { id:'simcoe',     name:'Simcoe',             cat:'hop', lane:'both', points:15, cost:2, tags:['piney','dank','fruity'],        desc:'Draw 1 card.' },
 
   // Modern American
