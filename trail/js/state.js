@@ -7,7 +7,7 @@ const G = {
   brew: null,
 
   // resources
-  supplies: { food: 0, coin: 500, parts: 0, ponies: 0, athelas: 0, arrows: 0, blades: 0, carts: 0 },   // you buy everything at the Outfitter
+  supplies: { food: 0, coin: 500, parts: 0, ponies: 0, athelas: 0, arrows: 0, blades: 0 },   // you buy everything at the Outfitter
   beer: 100,                   // keg VOLUME, 0–100 %
   brewQ: 90,                   // keg QUALITY, 0–100. Starts young and conditions on the road;
                                // heat and age spoil it for good, jostling only until it settles

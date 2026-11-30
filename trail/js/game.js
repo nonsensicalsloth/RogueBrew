@@ -156,7 +156,7 @@ const Game = (() => {
       '"Off to Mordor, is it? With a <i>keg?</i>" Old Hob Brockhouse leans on his counter. "Well, you\'ll need everything, then. ' +
       'Ponies first — you can\'t carry more than a few days\' food on your own backs, and each pony takes ' + CARRY.pony + ' lbs. ' +
       'Six of you eat near enough eighteen pounds a day at full rations, so fill the ponies up. Arrows for hunting in the wild country; a blade or two, for there\'s worse than wolves out there; ' +
-      'spare hoops for that keg. A cart carries a power of food, but you\'ll be leaving it at the first mountain. And keep some coin back — Bree and Rivendell sell food, at a price."',
+      'spare hoops for that keg. And keep some coin back — Bree and Rivendell sell food, at a price."',
       checkKit);
   }
 
@@ -473,13 +473,6 @@ const Game = (() => {
 
   function arriveLandmark(lm) {
     UI.log('Arrived at ' + lm.name + '.', 'landmark');
-    if ((G.supplies.carts || 0) > 0 && CART_ENDS.includes(lm.name)) {   // no cart goes further than this
-      G.supplies.carts = 0;
-      UI.log('The cart can go no further. You leave it by the road and load what you can onto the ponies.', 'bad');
-      const over = Math.max(0, G.supplies.food - carryCap());
-      G.supplies.food -= over;
-      if (over) UI.log('There isn\'t room for everything: ' + over + ' lbs of food are left with the cart.', 'bad');
-    }
     Sound.play('landmark');
 
     // Towns clear only exhaustion (the act of stopping); no free heal.
@@ -967,7 +960,7 @@ const Game = (() => {
       '<h4>The Journey</h4>' +
       '<p>Legend says a brew carried all the way to the fires of Orodruin becomes the finest ever made. Travel from the Shire to Mount Doom, 2,900 miles east. Days pass on their own while you travel. Press <b>Time Out</b> to make camp, and use the speed button to travel faster or slower.</p>' +
       '<h4>Supplies &amp; Carrying</h4>' +
-      '<p>You start with nothing but coin, and buy everything at the Outfitter in Michel Delving. You can only carry so much food: the party carries ' + CARRY.party + ' lbs, each pack pony ' + CARRY.pony + ' lbs more, and a pony cart ' + CARRY.cart + ' lbs more (it needs two ponies to pull it, and is left behind at the Redhorn Gate, Moria and the ways into Mordor). Lose a pony and you may have to leave food by the road. Restock in towns (prices rise the further you go), hunt in the wild, and plan for Mordor: nothing there to hunt, and no towns.</p>' +
+      '<p>You start with nothing but coin, and buy everything at the Outfitter in Michel Delving. You can only carry so much food: the party carries ' + CARRY.party + ' lbs, and each pack pony ' + CARRY.pony + ' lbs more — buy more ponies to carry more. Lose a pony and you may have to leave food by the road. Restock in towns (prices rise the further you go), hunt in the wild, and plan for Mordor: nothing there to hunt, and no towns.</p>' +
       '<h4>The Enemy\'s Attention</h4>' +
       '<p>The Enemy wants what you carry. The <b>Watched</b> meter shows how close they are: Unseen, Noticed, Followed, Hunted. Spies, brigands, loud fights, main roads and gossipy towns raise it. Wild country, fog and rain, Rangers, and cold camps (no fires — but no healing either) lower it. The Elves of Rivendell and Lórien shake off any pursuit. The more you are watched, the more often you are ambushed — and arrive at the Fords of Isen hunted, and Saruman will be waiting.</p>' +
       '<h4>Seasons</h4>' +
@@ -1264,7 +1257,6 @@ const Game = (() => {
     { key: 'parts',   label: 'Spare Parts', step: 1,  price: 15 },
     { key: 'ponies',  label: 'Pack Ponies', step: 1,  price: 40 },
     { key: 'athelas', label: 'Athelas',     step: 1,  price: 20 },
-    { key: 'carts',   label: 'Pony Cart',   step: 1,  price: 60, max: 1 },
   ];
   const ITEM_HINT = {
     food: 'Each hobbit eats 2–3 lbs a day',
@@ -1273,7 +1265,6 @@ const Game = (() => {
     parts: 'Hoops and staves to mend the keg',
     ponies: 'Each carries ' + CARRY.pony + ' lbs',
     athelas: 'Cures illness at once',
-    carts: '+' + CARRY.cart + ' lbs · needs 2 ponies · left behind at mountains, Moria and Mordor',
   };
   const SELL_RATE = 0.5;   // stores buy back at half their selling price
 
@@ -1332,9 +1323,8 @@ const Game = (() => {
       (err ? '<p class="err">' + err + '</p>' : '') + (note ? '<p class="hint"><b>' + note + '</b></p>' : '') +
       '<div class="shop">' + rows + '</div>' +
       '<div class="shop-total">Total: <strong>' + total + '</strong> coin · Have: <strong>' + G.supplies.coin + '</strong></div>' +
-      (() => { const p = G.supplies.ponies + (_shopBuys.ponies || 0), k = (G.supplies.carts || 0) + (_shopBuys.carts || 0), cap = carryCap(p, k), f = G.supplies.food + (_shopBuys.food || 0);
-               return '<div class="shop-carry' + (f > cap ? ' over' : '') + '">Food after buying: <strong>' + f + '</strong> of <strong>' + cap + '</strong> lbs you can carry' +
-                 (k > 0 && p < 2 ? ' <small>(the cart needs 2 ponies to pull it)</small>' : '') + '</div>'; })() +
+      (() => { const cap = carryCap(G.supplies.ponies + (_shopBuys.ponies || 0)), f = G.supplies.food + (_shopBuys.food || 0);
+               return '<div class="shop-carry' + (f > cap ? ' over' : '') + '">Food after buying: <strong>' + f + '</strong> of <strong>' + cap + '</strong> lbs you can carry</div>'; })() +
       (G.location !== 'The Shire' ? '<div class="shop-sell"><button class="btn-sec" onclick="Game.sellJug()"' + (G.beer < JUG ? ' disabled' : '') + '>Sell a jug of brew (−' + JUG + '%) for ' + jug + ' coin</button> <small>Keg: ' + Math.round(G.beer) + '%</small></div>' : ''),
       (G.location === 'The Shire' && G.day <= 1 ? '<button class="btn-sec" onclick="Game.shopKit()">Suggest a kit</button>' : '') +
       '<button class="btn" onclick="Game.shopBuy()">Buy</button>' +
@@ -1391,7 +1381,7 @@ const Game = (() => {
     const budget = G.supplies.coin * 0.75;                  // keep a quarter back for the road
     for (const [k, n] of want) if (items.includes(k)) { const was = _shopBuys[k]; _shopBuys[k] = n; if (cost() > budget * 0.7) _shopBuys[k] = was; }
     while (_shopBuys.ponies > 2 && cost() > budget * 0.7) _shopBuys.ponies--;   // a poor party makes do with fewer
-    const cap = carryCap(G.supplies.ponies + _shopBuys.ponies, 0);
+    const cap = carryCap(G.supplies.ponies + _shopBuys.ponies);
     while (G.supplies.food + _shopBuys.food + 50 <= cap && cost() + itemPrice(SHOP_ITEMS[0]) <= budget) _shopBuys.food += 50;
     renderShop('', null, 'A sensible kit, with a quarter of your coin kept back for the road. Change anything you like.');
   }
@@ -1399,8 +1389,8 @@ const Game = (() => {
   function shopBuy() {
     const total = shopTotal();
     if (total > G.supplies.coin) return renderShop('', 'Not enough coin.');
-    const cap = carryCap(G.supplies.ponies + (_shopBuys.ponies || 0), (G.supplies.carts || 0) + (_shopBuys.carts || 0));
-    if (G.supplies.food + (_shopBuys.food || 0) > cap) return renderShop('', 'You can\'t carry that much food. Buy more ponies, or a cart, or less food.');
+    const cap = carryCap(G.supplies.ponies + (_shopBuys.ponies || 0));
+    if (G.supplies.food + (_shopBuys.food || 0) > cap) return renderShop('', 'You can\'t carry that much food. Buy more ponies, or less food.');
     G.supplies.coin -= total;
     SHOP_ITEMS.forEach(it => { G.supplies[it.key] = (G.supplies[it.key] || 0) + _shopBuys[it.key]; });
     if (total > 0) UI.log('Bought supplies. −' + total + ' coin.', 'dim');

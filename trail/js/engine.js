@@ -574,15 +574,12 @@ function rollRecoveries(resting) {
 // you for free (G.freeMeals, set when you take a "no food cost" stay).
 // ═══════════════════════════════════════════ CARRYING
 // Like the Oregon Trail wagon, you can only carry so much food. The hobbits
-// carry a little themselves; each pack pony carries more; a pony cart carries
-// a great deal — but needs two ponies to pull it, and has to be left behind
-// where the road becomes a mountain path, a mine, or the way into Mordor.
-const CARRY = { party: 120, pony: 180, cart: 500 };
-const CART_ENDS = ['Redhorn Gate', 'West-gate of Moria', 'Dead Marshes', 'Minas Morgul', 'Nargil Pass'];
-function cartWorks() { return (G.supplies.carts || 0) > 0 && G.supplies.ponies >= 2; }
-function carryCap(ponies, carts) {
-  const p = ponies == null ? G.supplies.ponies : ponies, k = carts == null ? (G.supplies.carts || 0) : carts;
-  return CARRY.party + p * CARRY.pony + (k > 0 && p >= 2 ? CARRY.cart : 0);
+// carry a little themselves; each pack pony carries more. Ponies are your
+// wagon: buy more to carry more, and losing one hurts.
+const CARRY = { party: 120, pony: 180 };
+function carryCap(ponies) {
+  const p = ponies == null ? G.supplies.ponies : ponies;
+  return CARRY.party + p * CARRY.pony;
 }
 function foodRoom() { return Math.max(0, carryCap() - G.supplies.food); }
 // Leave behind whatever won't fit (after losing a pony, or a gift too big to carry)
