@@ -1958,6 +1958,11 @@ const ROESELARE_ACID = 2;
 const SINAMAR_PER = 1;
 function ongoingBonus(c, lane, who) {
   if (c._locked) return 0;
+  if (who === 'e' && state.rivalTrait === 'sweettooth' && c.cat !== 'token' && c.tags && c.tags.includes('sweet')) return SWEET_TOOTH + ongoingBonusInner(c, lane, who);
+  return ongoingBonusInner(c, lane, who);
+}
+const SWEET_TOOTH = 5;   // Sugar Rush boss
+function ongoingBonusInner(c, lane, who) {
   if (c.id === 'warrior') return getAllOnField(who).filter(x => x !== c && x.cat !== 'token' && x.tags && x.tags.includes('bitter')).length * WARRIOR_BITTER;
   if (c.id === 'brett' && !c._heatKilled) return getAllOnField(who).filter(x => x !== c && x.cat !== 'token' && x.tags && x.tags.includes('funky')).length * BRETT_FUNK;
   if (c.id === 'styrian')    return getLaneCards('cold', who).some(x => x.cat === 'yeast' && x.tags && x.tags.includes('belgian') && !x._heatKilled) ? STYRIAN_BONUS : 0;

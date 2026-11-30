@@ -62,6 +62,10 @@ const BOSSES = [
       traitName:'The Regulars', traitDesc:'Starts every round with +15 on its hot side.',
       cards:['marisotter','marisotter','goldenprom','paleale','paleale','crystal60','crystal60','crystal40','ekg','ekg',
              'englishale','englishale','victory','biscuit','oats','caramun','caramun','choc','cascade','fermlog'] },
+    { id:'bitterrivals', name:'Bitter Rivals Brewing', short:'Bitter Rivals', style:'West Coast IPA', trait:'bittering',
+      traitName:'Bittering Charge', traitDesc:'The first hop it plays each round gets +5.',
+      cards:['2row','2row','2row','2row','paleale','paleale','crystal10','crystal20','carapils','warrior','warrior','columbus',
+             'chinook','chinook','summit','centennial','cascade','simcoe','chico','chico','magnum','ricehulls'] },
   ],
   [ // Act 2
     { id:'hazelord', name:'The Haze Lord', short:'Haze Lord', style:'hazy IPA', trait:'juicebomb',
@@ -70,6 +74,11 @@ const BOSSES = [
     { id:'ambrose', name:'Brother Ambrose', short:'Br. Ambrose', style:'Belgian', trait:'patience',
       traitName:'Monastic Patience', traitDesc:'Its yeast gains +2 extra each turn.',
       cards: null, base:'stwort' },
+    { id:'sugarrush', name:'Sugar Rush Brewing', short:'Sugar Rush', style:'pastry stout and sour', trait:'sweettooth',
+      traitName:'Sweet Tooth', traitDesc:'Its sweet cards get +5.',
+      cards:['crystal40','crystal60','caramun','paleale','choc','choc','lactose','lactose','vanilla','vanilla','vanillabn',
+             'marshm','hazelnut','fruitpuree','cherry','graham','eldorado','eldorado','cascade','cascade',
+             'englishale','englishale','london3','chico'] },
   ],
   [ // Act 3
     { id:'syndicate', name:'Imperial Stout Syndicate', short:'Syndicate', style:'imperial stout', trait:'roastmaster',
@@ -78,6 +87,12 @@ const BOSSES = [
     { id:'collective', name:'The Sour Collective', short:'Sour Collective', style:'wild ale', trait:'spontaneous',
       traitName:'Spontaneous Fermentation', traitDesc:'Every 3rd turn, shuffles a Contamination into YOUR deck.',
       cards: null, base:'tartcellars' },
+    { id:'caskstave', name:'Cask & Stave Reserve', short:'Cask & Stave', style:'barrel-aged stout', trait:'barrelprogram',
+      traitName:'Barrel Program', traitDesc:'Some of its cards come barrel-aged, like yours from a Barrel Room: +10 and oaky.',
+      aged: 6,
+      cards:['marisotter','marisotter','munich','choc','choc','roastedbar','roastedbar','carafaIII','crystal80','crystal60','imperial',
+             'brownmalt','bourbonbarrel','bourbonbarrel','vanilla','maple','coffee','lactose','lactose','englishale','englishale',
+             'fuggle','magnum','ekg','solera'] },
   ],
 ];
 
@@ -114,11 +129,19 @@ function buildRivalDeck(rivalId, size, act, isBoss = false) {
   const ids = [];
   while (ids.length < size) ids.push(...shuffle(list));
   const bonus = (RIVAL_ACT_BONUS[act] || 0) + (isBoss ? (BOSS_EXTRA_BONUS[act] || 0) : 0);
-  return ids.slice(0, size).map(id => {
-    const c = { ...getCardDef(id) };
+  const deck = ids.slice(0, size).map(id => {
+    const c = { ...getCardDef(id), tags: [...(getCardDef(id).tags || [])] };
     if (bonus && c.points > 0 && c.cat !== 'process') c.points += bonus;
     return c;
   });
+  // Barrel Program (Cask & Stave): a few cards come barrel-aged, the same way yours do in a Barrel Room
+  if (r && r.aged) {
+    shuffle(deck.filter(c => c.cat !== 'process' && c.cat !== 'yeast' && c.points > 0)).slice(0, r.aged).forEach(c => {
+      c.points += BARREL_BONUS; c._barrelAged = true;
+      if (!c.tags.includes('oaky')) c.tags.push('oaky');
+    });
+  }
+  return deck;
 }
 
 // ── Rival AI helpers ──

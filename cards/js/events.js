@@ -8,6 +8,8 @@
 
 // ── Helpers ──
 
+const AUCTION_PRICE = 40, AUCTION_LOWBALL = 15;   // Equipment Auction
+
 function addCardToDeck(id) {
   const c = getCardDef(id);
   if (!c || draftState.deck.length >= MAX_DECK_SIZE || copiesInDeck(id) >= MAX_COPIES) return null;
@@ -290,7 +292,45 @@ const EXTRA_EVENTS = [
       { label: 'Send it back (+15 gold refund)', action: () => { mapState.gold += 15; return 'They refund part of the order. +15 gold.'; } },
     ],
   },
+  {
+    title: '🔨 Equipment Auction',
+    desc: 'A brewery that closed down is auctioning off its gear. The lots are covered, with only a hint chalked on each.',
+    options: [
+      { label: `"Heavy, with clamps" (−${AUCTION_PRICE} gold: random mash or kettle equipment)`, can: () => auctionCan('brewhouse', AUCTION_PRICE),
+        action: () => auctionWin('brewhouse', AUCTION_PRICE) },
+      { label: `"Cold and sweating" (−${AUCTION_PRICE} gold: random cellar equipment)`, can: () => auctionCan('cellar', AUCTION_PRICE),
+        action: () => auctionWin('cellar', AUCTION_PRICE) },
+      { label: `"Glassware and gauges" (−${AUCTION_PRICE} gold: random lab equipment)`, can: () => auctionCan('lab', AUCTION_PRICE),
+        action: () => auctionWin('lab', AUCTION_PRICE) },
+      { label: `Lowball bid (−${AUCTION_LOWBALL} gold: 50% chance at any equipment)`, can: () => auctionCan(null, AUCTION_LOWBALL),
+        action: () => { mapState.gold -= AUCTION_LOWBALL;
+          return coin() ? auctionWin(null, 0, 'Nobody else bid. ') : `Outbid at the last second. −${AUCTION_LOWBALL} gold for nothing.`; } },
+      { label: 'Just browse', action: () => 'You walk the floor, then head home.' },
+    ],
+  },
 ];
+
+// ── Equipment Auction ──
+const AUCTION_LOTS = {
+  brewhouse: ['grainmill', 'grainauger', 'decoction', 'steamjacket', 'roaster', 'hopback'],
+  cellar:    ['glycol', 'fermenter', 'britetank', 'hopcannon', 'canningline'],
+  lab:       ['microscope', 'phmeter', 'recipebook', 'pilotsystem'],
+};
+function auctionPool(lot) {
+  const owned = mapState.relics || [];
+  const ids = lot ? AUCTION_LOTS[lot] : Object.values(AUCTION_LOTS).flat();
+  return ids.filter(id => !owned.includes(id) && getRelic(id));
+}
+function auctionCan(lot, price) { return mapState.gold >= price && auctionPool(lot).length > 0; }
+function auctionWin(lot, price, lead = '') {
+  const pool = auctionPool(lot);
+  if (!pool.length) return 'The lot turned out to be gear you already own. The auctioneer refunds you.';
+  mapState.gold -= price;
+  const r = getRelic(pool[Math.floor(Math.random() * pool.length)]);
+  mapState.relics = mapState.relics || [];
+  mapState.relics.push(r.id);
+  return `${lead}You lift the tarp: ${r.icon} ${r.name}! ${r.desc}`;
+}
 
 // ── Water Report, Tasting Panel, Late Hop Delivery ──
 let waterTag = null;
@@ -473,6 +513,10 @@ const WILD_EVENT_OPTIONS = {
     action: () => { mapState.lateHops = true; const c = pickDeck(c => c.cat === 'hop');
       if (c) wildTouch(c, ['funky'], 4);
       return `Cheesy, warm and oddly great. ${c ? `${c.name} gains funky, +4. ` : ''}Next battle, hops cost 1 less, but you start a card short.`; } },
+  'Equipment Auction': {
+    label: `🦠 Buy the "as is" fermenter lot (−20 gold: random cellar equipment, plus Contamination in your next battle)`,
+    can: () => auctionCan('cellar', 20),
+    action: () => `${auctionWin('cellar', 20, 'It needs a deep clean. ')} ${wildContaminate()}` },
   'Barrel Broker': {
     get label() { return `🦠 Fill it with your house culture (−40 gold: barrel a card. Back in ${BARREL_STOPS} stops with +16, oaky and funky · 25%: only +5)`; },
     can: () => mapState.gold >= 40 && canRemoveCard(),

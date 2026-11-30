@@ -86,6 +86,7 @@ function playToLane(lane) {
 }
 
 // Process cards that already draw on their own don't get the extra cantrip draw
+const BITTERING_CHARGE = 5;   // Bitter Rivals boss
 const CANTRIP_EXEMPT = ['drunkcellar', 'drunkbrewer', 'grainout', 'trubdump', 'yeastharvest','grainreview'];
 
 // ── Shared play resolution (player and rival) ──
@@ -119,6 +120,9 @@ function resolvePlay(c, lane, who) {
 
   // Haze Lord boss: its hops get +3
   if (who === 'e' && c.cat === 'hop' && state.rivalTrait === 'juicebomb') c.points += 3;
+  if (who === 'e' && c.cat === 'hop' && state.rivalTrait === 'bittering' && state._bitterRound !== state.round) {
+    state._bitterRound = state.round; c.points += BITTERING_CHARGE;   // Bittering Charge: first hop each round
+  }
 
 
   const achB = who === 'p' && typeof achBeforePlay === 'function' ? achBeforePlay() : null;
