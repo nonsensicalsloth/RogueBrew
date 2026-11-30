@@ -248,7 +248,7 @@ const TRAVEL_EVENTS = [
     title: 'Barrel fitting works loose',
     text: 'A hoop shifts on the keg. Brew weeps out between the staves.',
     apply() {
-      const cooper = G.companions.find(c => c.rk === 'cooper' && c.health > 0);
+      const cooper = memberByRole('cooper');
       if (cooper) {
         spillBrew(1);
         return cooper.name + ' the Cooper re-seats the hoop in minutes. −1% brew.';
@@ -413,7 +413,7 @@ const TRAVEL_EVENTS = [
     title: 'Wild hops on a hedgerow',
     text: 'Green cones climbing an old hedge, sticky and fragrant. Harvest time.',
     apply() {
-      const hf = G.companions.find(c => c.rk === 'hop_farmer' && c.health > 0);
+      const hf = memberByRole('hop_farmer');
       if (hf && G.beer > 0) {
         G.brewQ = clamp(G.brewQ + 6, 0, 100);
         addNote('dry-hopped on the road with wild hedgerow hops');

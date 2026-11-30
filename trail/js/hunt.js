@@ -198,7 +198,7 @@ const Hunt = (() => {
     cv.removeEventListener('pointermove', onTorch);
     const cap = 100 + G.supplies.ponies * 50;
     let lbs = lbsShot;
-    const hf = G.companions.find(c => c.rk === 'hop_farmer' && c.health > 0);
+    const hf = memberByRole('hop_farmer');
     if (hf && lbs > 0) lbs = Math.round(lbs * 1.2);  // knows how to dress game properly
     const room = typeof foodRoom === 'function' ? foodRoom() : cap;
     const carried = Math.min(lbs, cap, room);

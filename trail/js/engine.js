@@ -88,7 +88,15 @@ function brewQualityLabel() {
   return              { label: 'Skunked',     color: '#8a2a18' };
 }
 
-function hasLiving(rk) { return G.companions.some(c => c.rk === rk && c.health > 0); }
+// A living member with this trade — including a companion who has taken over
+// the lead after the original leader fell (G.leaderRk), so their skill isn't lost.
+function memberByRole(rk) {
+  const c = G.companions.find(x => x.rk === rk && x.health > 0);
+  if (c) return c;
+  if (G.leaderRk === rk && G.health > 0) return { name: G.playerName, rk, health: G.health, isPlayer: true };
+  return null;
+}
+function hasLiving(rk) { return !!memberByRole(rk); }
 
 // How a keg really travels:
 //  • CONDITIONING — a fresh keg is young. For its first days or weeks on the
@@ -731,10 +739,10 @@ function checkDeaths() {
     G.companions.forEach(c => { if (c.health > 0) c.health = c.maxHealth; });
     window._entDraughtFired = true;
   }
-  if (G.health <= 0 && !G.gameOver) {
+  if (G.health <= 0 && !G.gameOver && !window._pendingPlayerDeath) {
     G.causes[G.playerName] = causeFor(G.playerName);
-    G.gameOver = true;
-    window._pendingPlayerDeath = true;
+    if (G.illnesses[G.playerName]) delete G.illnesses[G.playerName];
+    window._pendingPlayerDeath = true;            // the game decides: someone carries on, or it's over
   }
 }
 

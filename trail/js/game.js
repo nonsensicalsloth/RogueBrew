@@ -188,7 +188,12 @@ const Game = (() => {
   // the mourning, so interrupted flows (e.g. fleeing to Rivendell) resume.
   function deathGate(then) {
     flushPostDeathFlags();
-    if (window._pendingPlayerDeath) { window._pendingPlayerDeath = false; endGame(false); return true; }
+    if (window._pendingPlayerDeath) {
+      window._pendingPlayerDeath = false;
+      if (G.companions.some(c => c.health > 0)) { stopTravel(); showSuccession(then); }
+      else { G.gameOver = true; endGame(false); }
+      return true;
+    }
     if (window._deathQueue.length) {
       stopTravel();
       _afterDeath = then || null;
@@ -398,6 +403,64 @@ const Game = (() => {
       UI.log('Ent draught — green and earthy, glowing in the gut. The party is whole again.', 'good');
       UI.updateConditions();
     }
+  }
+
+  // ── WHEN THE LEADER FALLS ──────────────────────────────────────────
+  // Like Sam at Cirith Ungol: someone takes up the burden — or the company
+  // turns for home. Only when no one is left is the journey simply over.
+  let _afterSuccession = null;
+  function showSuccession(then) {
+    _afterSuccession = then || null;
+    const fallen = G.playerName, cause = G.causes[fallen] || 'The hardships of the road';
+    Sound.play('death');
+    UI.log(fallen + ' has died. (' + cause + ')', 'bad');
+    UI.updateConditions();
+    const alive = G.companions.map((c, i) => ({ c, i })).filter(x => x.c.health > 0)
+      .sort((a, b) => b.c.health - a.c.health);
+    const keen = alive[0].c;                                   // the healthiest steps forward first
+    const options = alive.map(({ c, i }) =>
+      '<div class="end-option"><div><b>' + esc(c.name) + '</b> the ' + c.role + ' <small>· health ' + Math.round(c.health) + '</small>' +
+      (c === keen ? '<br><small>"I\'ll carry it," ' + esc(c.name) + ' says. "Somebody has to."</small>' : '') +
+      '</div><button class="btn" onclick="Game.chooseSuccessor(' + i + ')">' + esc(c.name) + ' takes up the keg</button></div>').join('');
+    UI.showModal(esc(fallen) + ' has fallen',
+      '<div class="death">' +
+      '<div class="death-icon">†</div>' +
+      '<div class="death-name">' + esc(fallen) + '</div>' +
+      '<div class="death-cause">' + esc(cause) + ' · ' + G.location + ' · ' + gameDate() + '</div>' +
+      '<p>You bury ' + esc(fallen) + ' by the road. What do you carve on the marker?</p>' +
+      '<input id="epitaph" type="text" maxlength="60" placeholder="Led us this far">' +
+      '</div>' +
+      '<p>The company gathers around the grave. ' + (2900 - G.miles) + ' miles still lie between you and the Mountain. Someone must lead now — or you can all turn for home.</p>' +
+      options +
+      '<p class="hint">Whoever takes the lead keeps their trade. If the company turns back, the journey ends here.</p>',
+      '<button class="btn-sec" onclick="Game.turnBack()">Turn back for the Shire</button>', true);
+  }
+
+  function chooseSuccessor(i) {
+    const inp = document.getElementById('epitaph');
+    const fallen = G.playerName, c = G.companions[i];
+    if (!c || c.health <= 0) return;
+    Graves.record(fallen, inp ? inp.value.trim() : '');
+    // The fallen leader joins the dead; the successor steps out of the line and leads.
+    G.companions.splice(i, 1);
+    G.companions.push({ name: fallen, role: 'Leader', rk: 'leader', health: 0, maxHealth: 100, status: 'dead' });
+    G.fallenLeaders = (G.fallenLeaders || []).concat(fallen);
+    G.playerName = c.name; G.health = c.health; G.maxHealth = c.maxHealth || 100; G.leaderRk = c.rk;
+    changeMorale(-10);
+    UI.closeModal();
+    UI.log(c.name + ' the ' + c.role + ' takes up the keg. The journey goes on.', 'bold');
+    UI.updateConditions();
+    Save.save();
+    const then = _afterSuccession; _afterSuccession = null;
+    if (deathGate(then)) return;                               // anyone else lost in the same moment
+    (then || promptContinue)();
+  }
+
+  function turnBack() {
+    G._turnedBack = true;
+    G.gameOver = true;
+    UI.closeModal();
+    endGame(false);
   }
 
   // ── DEATH & GRAVES ─────────────────────────────────────────────────
@@ -1586,11 +1649,13 @@ const Game = (() => {
 
     let title, body, footer;
     if (!won) {
-      title = 'Lost on the road';
+      title = G._turnedBack ? 'The company turned back' : 'Lost on the road';
       const g = { name: G.playerName, epitaph: '', cause: G.causes[G.playerName] || 'The hardships of the road', date: gameDate() };
       body = '<div class="end-fail">' +
         Graves.tombstone(g) +
-        '<p>You did not reach Mount Doom. Mile ' + G.miles + ' of ' + TOTAL_MILES + ', day ' + G.day + '.</p>' +
+        (G._turnedBack
+          ? '<p>With ' + esc(G.playerName) + ' gone, the company turned for home at mile ' + G.miles + ', day ' + G.day + '. ' + G.companions.filter(c => c.health > 0).map(c => esc(c.name)).join(', ') + ' carried the keg back to the Shire.</p>'
+          : '<p>You did not reach Mount Doom. Mile ' + G.miles + ' of ' + TOTAL_MILES + ', day ' + G.day + '.</p>') +
         '<p>Your epitaph:</p><input id="epitaph" type="text" maxlength="60" placeholder="Should have stayed home">' +
         epilogueHtml(false) +
         tastingCard() +
@@ -1647,7 +1712,7 @@ const Game = (() => {
 
   return {
     start, setupBrew, styleHint, newJourney, resume, showTopTen, backToTitle, toggleSound, setupRole, pickRole, confirmParty, beginJourney,
-    pressContinue, pressTimeOut, resumeAfterDeath, cycleSpeed,
+    pressContinue, pressTimeOut, resumeAfterDeath, cycleSpeed, chooseSuccessor, turnBack,
     navMap, mapZoom, mapCenter, navGuide, navStatus, navRations, navBuy,
     actTrade, actTalk, actRest, inTown: () => !_traveling && !_decisionActive && atTown(), actPace, actRations, actHunt,
     shopAdj, shopBuy, shopDone, sellJug, shopSell, shopKit, setOutAnyway: () => { UI.closeModal(); beginJourney(); }, backToOutfitter: () => outfitter(),
@@ -1656,7 +1721,7 @@ const Game = (() => {
     _pickDecision,
     openCaravan,
     decide: (d) => new Promise(r => showRouteDecision(d, r)),   // nested decision; resolves when chosen
-    _test: { showRouteDecision: (d, a) => showRouteDecision(d, a), showFork: (n) => showFork(n), finalChoice: () => finalChoice() }, // automated tests only
+    _test: { showSuccession: (t) => showSuccession(t),  showRouteDecision: (d, a) => showRouteDecision(d, a), showFork: (n) => showFork(n), finalChoice: () => finalChoice() }, // automated tests only
   };
 })();
 

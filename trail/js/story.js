@@ -235,6 +235,7 @@ const EPILOGUE = {
   cooper: (c) => c.name + ' went back to the cooperage. Every keg after carried a little carved mountain on the head.',
 };
 const REMEMBERED = {
+  leader: (c) => c.name + ' led them as far as anyone could. They finished it in ' + c.name + '\'s name.',
   hop_farmer: (c) => c.name + '\'s hop-gardens went wild. Every spring the bines climb higher than anyone can remember.',
   maltster: (c) => 'In Bree, they still tell of the hobbit who out-haggled Butterbur. ' + c.name + ' would have liked that.',
   taproom_hand: (c) => 'Nobody sings ' + c.name + '\'s songs quite right. They sing them anyway.',
@@ -243,11 +244,13 @@ const REMEMBERED = {
 };
 
 function epilogueHtml(won) {
-  const lines = G.companions.map(c => {
+  const took = (G.fallenLeaders || []).length && G.health > 0
+    ? ['<li>' + Graves.esc(G.playerName) + (won ? ' carried the keg the rest of the way, and never once said it was heavy.' : ' led the company home.') + '</li>'] : [];
+  const lines = took.concat(G.companions.map(c => {
     const alive = c.health > 0;
     if (alive && c._leftYou) return '<li>' + Graves.esc(c.name) + ' walked home without you.</li>';
     const f = alive ? (won ? EPILOGUE[c.rk] : null) : REMEMBERED[c.rk];
     return f ? '<li class="' + (alive ? '' : 'lost') + '">' + Graves.esc(f(c)) + '</li>' : '';
-  }).filter(Boolean);
+  })).filter(Boolean);
   return lines.length ? '<div class="epilogue"><div class="epilogue-head">What became of them</div><ul>' + lines.join('') + '</ul></div>' : '';
 }
