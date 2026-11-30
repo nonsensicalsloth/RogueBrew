@@ -38,7 +38,7 @@ function getEffectiveCost(c) {
   // Contract Brewer passive: process cards cost 1 less
   if (c.cat === 'process' && activeBrewery() === 'contract') discount += 1;
   if (c.cat === 'yeast') discount += (state.nextYeastDiscount || 0);
-  if (c.cat === 'hop')   discount += (state.nextHopDiscount   || 0);
+  if (c.cat === 'hop')   discount += (state.nextHopDiscount   || 0) + (state.lateHops ? 1 : 0);   // Late Hop Delivery event
   if (c.cat === 'malt' && hasRelic('grainauger') && !state.augerUsed) discount += 1;   // Grain Auger
   return Math.max(0, c.cost + ruleCostMod(c) - discount - scout);
 }

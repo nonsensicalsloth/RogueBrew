@@ -256,7 +256,80 @@ const EXTRA_EVENTS = [
       { label: 'Pass', action: () => 'Maybe next time.' },
     ],
   },
+  {
+    title: '💧 Water Report',
+    desc: 'The lab sends back your water analysis, with notes on how to build a classic profile from it.',
+    options: [
+      { label: 'Build Burton water (upgrade a bitter card of your choice)', can: () => waterCan('bitter'),
+        picker: () => waterPick('bitter', 'Gypsum sharpens the bitterness. Which bitter card?') },
+      { label: 'Build Pilsen water (upgrade a crisp card of your choice)', can: () => waterCan('crisp'),
+        picker: () => waterPick('crisp', 'Soft, clean water. Which crisp card?') },
+      { label: 'Build Dublin water (upgrade a roasty card of your choice)', can: () => waterCan('roasty'),
+        picker: () => waterPick('roasty', 'Carbonate tames the roast. Which roasty card?') },
+      { label: 'Keep using tap water', action: () => 'It has worked fine so far.' },
+    ],
+  },
+  {
+    title: "🏆 Judges' Tasting Panel",
+    desc: 'A panel of judges is tasting through the local breweries. They want to see what you are known for.',
+    options: [
+      { get label() { const t = deckTopTags(1)[0]; return t ? `Pour your house style (choose 1 of 3 ${t} cards)` : 'Pour your house style (choose 1 of 3 cards)'; },
+        can: () => draftState.deck.length < MAX_DECK_SIZE && panelOffer().length > 0,
+        picker: () => showEventCardOffer('The judges loved it. Pick your prize:', panelOffer(), 'eventPanelPick') },
+      { get label() { return `Ask for the prize money (+${panelGold()} gold)`; },
+        action: () => { const g = panelGold(); mapState.gold += g; return `A strong showing for your house style. +${g} gold.`; } },
+      { label: 'Skip the panel', action: () => 'You kept your recipes to yourself.' },
+    ],
+  },
+  {
+    title: '🚚 Late Hop Delivery',
+    desc: 'Your hop order shows up a day late. The driver offers a discount if you take it as is.',
+    options: [
+      { label: 'Take the deal (next battle: your hops cost 1 less, but you start with 1 fewer card)',
+        action: () => { mapState.lateHops = true; return 'You rush the hops into the cold room. Next battle, hops cost 1 less, but you start a card short.'; } },
+      { label: 'Send it back (+15 gold refund)', action: () => { mapState.gold += 15; return 'They refund part of the order. +15 gold.'; } },
+    ],
+  },
 ];
+
+// ── Water Report, Tasting Panel, Late Hop Delivery ──
+let waterTag = null;
+function waterCan(tag) { return draftState.deck.some(c => !c._upgraded && (c.tags || []).includes(tag)); }
+function waterPick(tag, prompt) { waterTag = tag; showEventDeckPicker(prompt, c => !c._upgraded && (c.tags || []).includes(tag), 'eventWaterUpgrade', 'upgrade'); }
+function eventWaterUpgrade(idx) {
+  const c = draftState.deck[idx];
+  if (!c || c._upgraded || !(c.tags || []).includes(waterTag)) return;
+  const bonus = upgradeDeckCard(c);
+  finishEvent(`The new water suits it perfectly. ${c.name} upgraded (+${bonus}).`);
+}
+const PANEL_GOLD_PER = 4, PANEL_GOLD_MAX = 40;
+function panelGold() {
+  const t = deckTopTags(1)[0];
+  const n = t ? draftState.deck.filter(c => (c.tags || []).includes(t)).length : 0;
+  return Math.max(10, Math.min(PANEL_GOLD_MAX, n * PANEL_GOLD_PER));
+}
+let _panelCache = null;
+function panelOffer() {
+  const t = deckTopTags(1)[0];
+  if (!_panelCache || _panelCache.tag !== t || _panelCache.node !== mapState.nodeCount) {
+    _panelCache = { tag: t, node: mapState.nodeCount, cards: t ? randomCardsWhere(c => c.cat !== 'token' && (c.tags || []).includes(t), 3) : randomCardsWhere(c => c.cat !== 'token', 3) };
+  }
+  return _panelCache.cards;
+}
+function eventPanelPick(i) {
+  const c = eventOffer[i];
+  const name = c && addCardToDeck(c.id);
+  _panelCache = null;
+  finishEvent(name ? `The judges hand you a recipe card: ${name} added to your deck!` : 'Your deck has no room for it.');
+}
+// Applied at the start of the next battle (from wildPendingContam)
+function lateHopsStart() {
+  if (!mapState.lateHops) return;
+  mapState.lateHops = false;
+  state.lateHops = true;
+  if (state.pHand.length) state.pDeck.push(state.pHand.pop());
+  addLog('🚚 Late hops: your hops cost 1 less this battle, but you started a card short.', 'sys');
+}
 
 // Join the built-in events, and pick ones you haven't seen this run where possible
 MAP_EVENTS.push(...EXTRA_EVENTS);
@@ -385,12 +458,34 @@ const WILD_EVENT_OPTIONS = {
   "A Retired Brewer's Notebook": {
     label: '🦠 Read the stained pages (a card of your choice gains sour, funky and +6 · 25%: a random card gets it instead)',
     picker: () => showEventDeckPicker('Which recipe do the stained pages describe?', c => c.cat !== 'token', 'wildNotebook', 'sour funky +6') },
+  'Water Report': {
+    label: '🦠 Brew a gose with it (upgrade a sour or fruity card of your choice; it gains sour)',
+    can: () => draftState.deck.some(c => !c._upgraded && (c.tags || []).some(t => t === 'sour' || t === 'fruity')),
+    picker: () => showEventDeckPicker('Salt and coriander. Which card goes into the gose?', c => !c._upgraded && (c.tags || []).some(t => t === 'sour' || t === 'fruity'), 'wildGose', 'gose') },
+  "Judges' Tasting Panel": {
+    label: '🦠 Pour a blind wild flight (50%: choose 1 of 3 funky or sour cards · 50%: −6 Reputation)',
+    can: () => draftState.deck.length < MAX_DECK_SIZE,
+    picker: () => coin()
+      ? showEventCardOffer('The judges go quiet, then ask for seconds. Pick your prize:', randomCardsWhere(c => c.cat !== 'token' && (c.tags || []).some(t => t === 'funky' || t === 'sour'), 3), 'eventPanelPick')
+      : finishEvent(`One judge called it "barnyard in a glass." ${loseRep(6)}`) },
+  'Late Hop Delivery': {
+    label: '🦠 They sat in a warm truck (take the deal, and a random hop gains funky and +4)',
+    action: () => { mapState.lateHops = true; const c = pickDeck(c => c.cat === 'hop');
+      if (c) wildTouch(c, ['funky'], 4);
+      return `Cheesy, warm and oddly great. ${c ? `${c.name} gains funky, +4. ` : ''}Next battle, hops cost 1 less, but you start a card short.`; } },
   'Barrel Broker': {
     get label() { return `🦠 Fill it with your house culture (−40 gold: barrel a card. Back in ${BARREL_STOPS} stops with +16, oaky and funky · 25%: only +5)`; },
     can: () => mapState.gold >= 40 && canRemoveCard(),
     picker: () => { mapState.barrelBroker = true; mapState.barrelCulture = true; showBarrelRoom(); } },
 };
 
+function wildGose(idx) {
+  const c = draftState.deck[idx];
+  if (!c || c._upgraded) return;
+  const bonus = upgradeDeckCard(c);
+  wildTouch(c, ['sour'], 0);
+  finishEvent(`Salty, tart and bright. ${c.name} upgraded (+${bonus}) and gains sour.`);
+}
 function wildAgedHop(idx) {
   const c = draftState.deck[idx]; if (!c || c.cat !== 'hop') return;
   wildTouch(c, ['funky'], 6);

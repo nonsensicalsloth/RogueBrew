@@ -473,6 +473,7 @@ function startMapBattle(node) {
   if (gauntlet) { rivalBonus += gauntlet; rivalBonusName = rivalBonusName || 'Gauntlet'; }
   initGame({ rivalDeck, node, rival, rivalBonus, rivalBonusName });
   wildPendingContam();
+  if (typeof lateHopsStart === 'function') lateHopsStart();
 }
 
 function initGameWithRival(rivalDeck, node) {
