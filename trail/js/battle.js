@@ -35,7 +35,7 @@ const Battle = (() => {
     },
     doom: {
       title: 'The Last Climb',
-      text: 'The slopes of Orodruin. Press and hold (or hold Space) to climb. The vents glow before they erupt — let go and wait when they do. The Eye is searching; don\'t take too long.',
+      text: 'The slopes of Orodruin. Press and hold (or hold Space) to climb; let go to stop. Vents flash before they erupt. If one ahead starts flashing, stop short of its red ring and wait. If it starts flashing while you\'re already at it, keep climbing: you\'ll be past before it blows. The Eye is searching; don\'t take too long.',
     },
   };
 
@@ -61,7 +61,7 @@ const Battle = (() => {
             steer: clamp(110 + m * 8, 110, 170), keys: {} };
     } else if (kind === 'doom') {
       const vents = [6, 11, 16, 21, 26, 31, 36].map(step => ({ step, state: 'idle', t: 0.6 + Math.random() * 2.2 }));
-      S = { step: 0, steps: 42, frac: 0, holding: false, vents, hits: 0, knock: 0, time: 38 + (m >= 5 ? 4 : 0), flash: 0, t: 0 };
+      S = { step: 0, steps: 42, frac: 0, holding: false, vents, hits: 0, knock: 0, time: 40 + (m >= 5 ? 4 : 0), flash: 0, t: 0 };
     } else if (kind === 'webs') {
       S = { layer: 0, layers: 3, strands: [], cutR: G.pathFlags.dunedainSwords ? 10 : 7,
             total: 24 + (G.pathFlags.phialOfGaladriel ? 8 : 0) + (G.pathFlags.metStrider ? 3 : 0)
@@ -91,11 +91,13 @@ const Battle = (() => {
     if (kind === 'river') S.tx = clamp(canvasXY(e)[0], 40, W - 40);
   }
   function onUp() { if (running && kind === 'doom') S.holding = false; }
+  function onBlur() { if (running && kind === 'doom') S.holding = false; }   // never stay stuck 'held'
+  function noMenu(e) { if (running) e.preventDefault(); }
   function onKey(e) {
     if (!running) return;
     const down = e.type === 'keydown';
     if (kind === 'river' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { S.keys[e.key] = down; e.preventDefault(); }
-    if (kind === 'doom' && (e.key === ' ' || e.key === 'ArrowUp')) { S.holding = down; e.preventDefault(); }
+    if (kind === 'doom' && (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w')) { S.holding = down; e.preventDefault(); }
   }
   function onClick(e) {
     if (!running) return;
@@ -386,6 +388,7 @@ const Battle = (() => {
 
   // ── MOUNT DOOM: THE LAST CLIMB ───────────────────────────────────
   // A zig-zag path up the cone. Hold to climb; vents glow, then erupt.
+  const DOOM_R = 0.6;                      // burn reach, in steps (≈17px along the path)
   function doomPos(step) {
     const t = step / S.steps;
     const row = Math.min(5, Math.floor(t * 6)), within = (t * 6) - row;
@@ -397,12 +400,12 @@ const Battle = (() => {
     S.vents.forEach(v => {
       v.t -= dt;
       if (v.t <= 0) {
-        if (v.state === 'idle')      { v.state = 'warn';  v.t = 0.9; }
+        if (v.state === 'idle')      { v.state = 'warn';  v.t = 1.3; }
         else if (v.state === 'warn') { v.state = 'erupt'; v.t = 0.8; Sound.play('rumble'); }
         else                         { v.state = 'idle';  v.t = 1.2 + Math.random() * 2.2; }
       }
-      if (v.state === 'erupt' && Math.abs(S.step - v.step) < 1.2 && S.knock <= 0) {
-        S.hits++; S.knock = 0.9; S.flash = 0.4; S.step = Math.max(0, S.step - 3); Sound.play('hit');
+      if (v.state === 'erupt' && Math.abs(S.step - v.step) < DOOM_R && S.knock <= 0) {   // exactly the red ring drawn round the vent
+        S.hits++; S.knock = 0.9; S.flash = 0.4; S.step = Math.max(0, S.step - 2); Sound.play('hit');
       }
     });
     if (S.knock > 0) S.knock -= dt;
@@ -424,12 +427,17 @@ const Battle = (() => {
     cx.stroke();
     S.vents.forEach(v => {
       const [x, y] = doomPos(v.step);
+      const rr = DOOM_R * 200 / 7;          // the burn zone, in pixels along the path
+      if (v.state !== 'idle') {             // a red ring marks exactly where it will burn
+        cx.strokeStyle = v.state === 'erupt' ? '#ffcc40' : (Math.sin(S.t * 20) > 0 ? '#ff4a20' : '#a02a10'); cx.lineWidth = 2;
+        cx.beginPath(); cx.ellipse(x, y + 1, rr, 6, 0, 0, Math.PI * 2); cx.stroke();
+      }
       cx.fillStyle = v.state === 'idle' ? '#3a1a0a' : v.state === 'warn' ? (Math.sin(S.t * 30) > 0 ? '#ff8a20' : '#a03a10') : '#ffcc40';
-      cx.beginPath(); cx.ellipse(x, y + 2, 7, 3, 0, 0, Math.PI * 2); cx.fill();
+      cx.beginPath(); cx.ellipse(x, y + 1, 8, 3, 0, 0, Math.PI * 2); cx.fill();
       if (v.state === 'erupt') {
-        const gr = cx.createLinearGradient(x, y - 40, x, y);
+        const gr = cx.createLinearGradient(x, y - 44, x, y);
         gr.addColorStop(0, 'rgba(255,200,60,0)'); gr.addColorStop(1, 'rgba(255,120,20,0.95)');
-        cx.fillStyle = gr; cx.fillRect(x - 6, y - 40, 12, 42);
+        cx.fillStyle = gr; cx.fillRect(x - rr, y - 44, rr * 2, 46);
       }
     });
     const [px, py] = doomPos(S.step);
@@ -453,7 +461,7 @@ const Battle = (() => {
     if (kind === 'bridge')     el.textContent = 'To the bridge: ' + Math.round(S.p * 100) + '%   ·   Balrog gap: ' + Math.max(0, Math.round((S.p - S.b) * 100)) + '   ·   Hit: ' + S.hits;
     if (kind === 'webs')       el.textContent = 'Web ' + Math.min(S.layer + 1, S.layers) + ' of ' + S.layers + '   ·   Strands left: ' + S.strands.length + '   ·   She\'s ' + Math.max(0, Math.ceil((S.total - S.t) * 2)) + ' yards behind you';
     if (kind === 'river')      el.textContent = 'Through the rapids: ' + Math.round(Math.min(1, S.p) * 100) + '%   ·   Hits: ' + S.hits;
-    if (kind === 'doom')       el.textContent = 'To the Crack of Doom: ' + Math.round(S.step / S.steps * 100) + '%   ·   Burns: ' + S.hits + '   ·   The Eye finds you in ' + Math.max(0, Math.ceil(S.time)) + 's';
+    if (kind === 'doom')       el.textContent = (S.knock > 0 ? 'Burned!' : S.holding ? 'Climbing' : 'Waiting') + '  ·  Summit ' + Math.round(S.step / S.steps * 100) + '%  ·  Burns ' + S.hits + '  ·  Eye in ' + Math.max(0, Math.ceil(S.time)) + 's';
   }
 
   function loop(now) {
@@ -493,6 +501,9 @@ const Battle = (() => {
     cv.removeEventListener('pointerdown', onClick);
     cv.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('blur', onBlur);
+    cv.removeEventListener('contextmenu', noMenu);
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('keyup', onKey);
     const res = perf();
@@ -523,6 +534,9 @@ const Battle = (() => {
         cv.addEventListener('pointerdown', onClick);
         cv.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        window.addEventListener('blur', onBlur);
+        cv.addEventListener('contextmenu', noMenu);
         window.addEventListener('keydown', onKey);
         window.addEventListener('keyup', onKey);
         running = true; last = performance.now();
