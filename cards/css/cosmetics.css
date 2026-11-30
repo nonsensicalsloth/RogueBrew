@@ -86,7 +86,7 @@
 .cos-framed .field-card.p::before, .cos-framed .cos-hand .card::before { inset: -2px; border-radius: inherit; }
 @keyframes frame-sheen { from { background-position: -160px 0, 0 0; } to { background-position: 260px 0, 0 0; } }
 @keyframes frame-flicker { 0%,100% { opacity: .65; } 45% { opacity: 1; } 70% { opacity: .8; } }
-@media (prefers-reduced-motion: reduce) { .cos-framed .field-card.p::after, .cos-framed .cos-hand .card::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cos-framed .field-card.p::after, .cos-framed .cos-hand .card::after, .frame-gold .field-card.p { animation: none !important; } }
 
 /* corner dot helper: four radial dots at the corners */
 /* Copper: hammered copper with rivets */
@@ -120,17 +120,26 @@
   animation: frame-sheen 6s ease-in-out infinite; }
 .frame-stainless .cos-hand .card { box-shadow: 0 0 0 2px #a8b4bc; }
 
-/* Gold Leaf: gilded border, ornate corners, a slow shimmer */
+/* Gold Leaf v2: an animated gilded border, an inner gold line, scrollwork corners, twinkling glints.
+   One of the hardest frames to earn (Brewmaster 10), so it gets the most going on. */
+@keyframes gold-flow { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 200% 50%; } }
+@keyframes gold-twinkle { 0%, 100% { opacity: .15; } 20% { opacity: 1; } 40% { opacity: .3; } 65% { opacity: .9; } }
 .frame-gold .field-card.p { background: linear-gradient(var(--bg3), var(--bg3)) padding-box,
-  linear-gradient(135deg, #fff2a8, #d4a017 30%, #fff6c0 50%, #9a7010 70%, #f0c840) border-box; box-shadow: 0 0 10px rgba(255,215,0,.40); }
-.frame-gold .field-card.p::before, .frame-gold .cos-hand .card::before { inset: 2px; border-radius: 2px; background:
-  linear-gradient(#ffd700,#ffd700) 0 0/8px 1.5px, linear-gradient(#ffd700,#ffd700) 0 0/1.5px 8px,
-  linear-gradient(#ffd700,#ffd700) 100% 0/8px 1.5px, linear-gradient(#ffd700,#ffd700) 100% 0/1.5px 8px,
-  linear-gradient(#ffd700,#ffd700) 0 100%/8px 1.5px, linear-gradient(#ffd700,#ffd700) 0 100%/1.5px 8px,
-  linear-gradient(#ffd700,#ffd700) 100% 100%/8px 1.5px, linear-gradient(#ffd700,#ffd700) 100% 100%/1.5px 8px; background-repeat: no-repeat; }
+  linear-gradient(110deg, #8a6008, #e0a820 15%, #fff6c8 25%, #d4a017 35%, #8a6008 50%, #e0a820 65%, #fff6c8 75%, #d4a017 85%, #8a6008) border-box;
+  background-size: 100% 100%, 200% 100%; animation: gold-flow 5s linear infinite;
+  box-shadow: 0 0 0 1px #4a3200, 0 0 12px rgba(255,200,40,.45), inset 0 0 12px rgba(255,200,60,.10); }
+.frame-gold .cos-hand .card { --gold-corner: 14px; }
+.frame-gold .field-card.p { --gold-corner: 11px; }
+.frame-gold .field-card.p::before, .frame-gold .cos-hand .card::before { inset: 2px; border-radius: 3px;
+  border: 1px solid rgba(255,215,0,.40);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cg transform=''%3E%3Cpath d='M1.2 13 V4 Q1.2 1.2 4 1.2 H13' stroke='%23ffd94a' stroke-width='1.5' fill='none'/%3E%3Cpath d='M4.5 10.5 Q4.5 4.5 10.5 4.5' stroke='%23fff1a8' stroke-width='.9' fill='none' opacity='.9'/%3E%3Cpath d='M13 1.2 q3.2 0 3.2 2.6 q0 2.2 -2.2 2.2 q-1.4 0 -1.4 -1.3' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M1.2 13 q0 3.2 2.6 3.2 q2.2 0 2.2 -2.2 q0 -1.4 -1.3 -1.4' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M2.6 4.6 L4.6 2.6 L6.6 4.6 L4.6 6.6 Z' fill='%23fff6c8' stroke='%23b07c10' stroke-width='.5'/%3E%3C/g%3E%3C/svg%3E") 0 0/var(--gold-corner) var(--gold-corner) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cg transform='translate(18 0) scale(-1 1)'%3E%3Cpath d='M1.2 13 V4 Q1.2 1.2 4 1.2 H13' stroke='%23ffd94a' stroke-width='1.5' fill='none'/%3E%3Cpath d='M4.5 10.5 Q4.5 4.5 10.5 4.5' stroke='%23fff1a8' stroke-width='.9' fill='none' opacity='.9'/%3E%3Cpath d='M13 1.2 q3.2 0 3.2 2.6 q0 2.2 -2.2 2.2 q-1.4 0 -1.4 -1.3' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M1.2 13 q0 3.2 2.6 3.2 q2.2 0 2.2 -2.2 q0 -1.4 -1.3 -1.4' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M2.6 4.6 L4.6 2.6 L6.6 4.6 L4.6 6.6 Z' fill='%23fff6c8' stroke='%23b07c10' stroke-width='.5'/%3E%3C/g%3E%3C/svg%3E") 100% 0/var(--gold-corner) var(--gold-corner) no-repeat,
+              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cg transform='translate(0 18) scale(1 -1)'%3E%3Cpath d='M1.2 13 V4 Q1.2 1.2 4 1.2 H13' stroke='%23ffd94a' stroke-width='1.5' fill='none'/%3E%3Cpath d='M4.5 10.5 Q4.5 4.5 10.5 4.5' stroke='%23fff1a8' stroke-width='.9' fill='none' opacity='.9'/%3E%3Cpath d='M13 1.2 q3.2 0 3.2 2.6 q0 2.2 -2.2 2.2 q-1.4 0 -1.4 -1.3' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M1.2 13 q0 3.2 2.6 3.2 q2.2 0 2.2 -2.2 q0 -1.4 -1.3 -1.4' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M2.6 4.6 L4.6 2.6 L6.6 4.6 L4.6 6.6 Z' fill='%23fff6c8' stroke='%23b07c10' stroke-width='.5'/%3E%3C/g%3E%3C/svg%3E") 0 100%/var(--gold-corner) var(--gold-corner) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cg transform='translate(18 18) scale(-1 -1)'%3E%3Cpath d='M1.2 13 V4 Q1.2 1.2 4 1.2 H13' stroke='%23ffd94a' stroke-width='1.5' fill='none'/%3E%3Cpath d='M4.5 10.5 Q4.5 4.5 10.5 4.5' stroke='%23fff1a8' stroke-width='.9' fill='none' opacity='.9'/%3E%3Cpath d='M13 1.2 q3.2 0 3.2 2.6 q0 2.2 -2.2 2.2 q-1.4 0 -1.4 -1.3' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M1.2 13 q0 3.2 2.6 3.2 q2.2 0 2.2 -2.2 q0 -1.4 -1.3 -1.4' stroke='%23ffd94a' stroke-width='1' fill='none'/%3E%3Cpath d='M2.6 4.6 L4.6 2.6 L6.6 4.6 L4.6 6.6 Z' fill='%23fff6c8' stroke='%23b07c10' stroke-width='.5'/%3E%3C/g%3E%3C/svg%3E") 100% 100%/var(--gold-corner) var(--gold-corner) no-repeat; }
 .frame-gold .field-card.p::after, .frame-gold .cos-hand .card::after { inset: 0; border-radius: inherit;
-  background: linear-gradient(100deg, transparent, rgba(255,230,120,.16) 30%, transparent 60%) no-repeat; background-size: 120px 100%; animation: frame-sheen 4.5s ease-in-out infinite; }
-.frame-gold .cos-hand .card { box-shadow: 0 0 0 2px #d4a017, 0 0 14px rgba(255,215,0,.45); }
+  background: radial-gradient(circle, #fffbe0 0 1px, rgba(255,230,120,.7) 1.5px, transparent 3px) 32% 0/8px 8px no-repeat, radial-gradient(circle, #fffbe0 0 1px, rgba(255,230,120,.7) 1.5px, transparent 3px) 100% 55%/8px 8px no-repeat, radial-gradient(circle, #fffbe0 0 1px, rgba(255,230,120,.7) 1.5px, transparent 3px) 0 82%/8px 8px no-repeat;
+  animation: gold-twinkle 3.2s ease-in-out infinite; }
+#game-screen.frame-gold .cos-hand .card:not(.selected-card):not(.mulligan-on) { box-shadow: 0 0 0 2px #e0a820, 0 0 0 3px #4a3200, 0 0 16px rgba(255,200,40,.55); }
+.frame-gold .cos-hand .card .card-name-banner { text-shadow: 0 0 6px rgba(255,215,0,.35); }
+.frame-gold .cos-hand .card .card-restrict { padding-left: 11px; padding-right: 11px; white-space: nowrap; overflow: hidden; text-overflow: clip; font-size: 12px !important; }
 
 /* Frosted: icy border, frost creeping in from the corners */
 .frame-frost .field-card.p { background: linear-gradient(var(--bg3), var(--bg3)) padding-box,
@@ -216,3 +225,6 @@
 .ach-toast-reward { font-family: var(--read-font); font-size: 16px; color: #7fe08a; }
 /* Themed backdrop fills the whole screen */
 #game-screen.cos-themed { min-height: 100vh; box-sizing: border-box; }
+
+/* Cost and points badges always sit above frame decorations */
+.cos-framed .card-cost-gem, .cos-framed .card-pts-gem { z-index: 5; }

@@ -17,7 +17,7 @@ const COSMETICS = [
   { id: 'copper',    kind: 'frame', name: 'Copper',      ach: 'first_pour',   blurb: 'Hammered copper with rivets.' },
   { id: 'oak',       kind: 'frame', name: 'Oak Barrel',  ach: 'every_tap',    blurb: 'Oak staves and iron hoops.' },
   { id: 'stainless', kind: 'frame', name: 'Stainless',   ach: 'brewmaster5',  blurb: 'Brushed steel, screws and a sheen.' },
-  { id: 'gold',      kind: 'frame', name: 'Gold Leaf',   ach: 'brewmaster10', blurb: 'Gilded edges and ornate corners.' },
+  { id: 'gold',      kind: 'frame', name: 'Gold Leaf',   ach: 'brewmaster10', blurb: 'A flowing gilded edge, scrollwork corners and a twinkle.' },
   { id: 'frost',     kind: 'frame', name: 'Frosted',     ach: 'patience',     blurb: 'Ice creeping in from the corners.' },
   { id: 'charred',   kind: 'frame', name: 'Charred',     ach: 'edge',         blurb: 'Scorched edge, glowing embers.' },
   { id: 'burlap',    kind: 'frame', name: 'Burlap',      ach: 'rice_rescue',  blurb: 'Woven sackcloth with a stitched seam.' },

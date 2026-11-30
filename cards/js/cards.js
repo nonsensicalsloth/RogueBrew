@@ -1,6 +1,6 @@
 // Bump this whenever card stats change — the title screen shows it so you can
 // confirm the browser is loading the latest card file.
-const CARDS_VERSION = 'wheat hop buffs, card type labels (Nov 30)';
+const CARDS_VERSION = 'gold leaf frame v2 (Nov 30)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
