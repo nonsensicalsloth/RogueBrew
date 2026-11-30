@@ -5,7 +5,7 @@
 const COMP_RULES = {
   freshhop:    { name: 'Fresh Hop Festival', short: 'Fresh Hop',  icon: '🌿', desc: 'Hops score +50%.' },
   hopshortage: { name: 'Hop Shortage',       short: 'Shortage',   icon: '📉', desc: 'Hops cost 1 more.' },
-  session:     { name: 'Session Beer Cup',   short: 'Session',    icon: '🍺', desc: 'Max 4 cards per side. Play to a full side to replace one of its cards.' },
+  session:     { name: 'Session Beer Cup',   short: 'Session',    icon: '🍺', desc: 'Max 4 cards per side. Play to a full side to replace one of its cards. Cards that leave the board after playing need no room.' },
   speed:       { name: 'Speed Brew',         short: 'Speed',      icon: '⏱️', desc: 'The round is only 6 turns, but you get +1 budget every turn.' },
   darknight:   { name: 'Dark Night',         short: 'Dark Night', icon: '🌙', desc: 'Roast limit −2. Roasty cards +5.' },
   blind:       { name: 'Blind Tasting',      short: 'Blind',      icon: '🙈', desc: "The rival's board stays hidden until judging." },
@@ -58,6 +58,14 @@ function applyRuleAtRoundStart() {
 
 function sideCount(lane, who) { return state.field[lane][who].filter(c => c.cat !== 'token').length; }
 function sideFull(lane, who) { return ruleOn('session') && sideCount(lane, who) >= SESSION_LIMIT; }
+
+// 0-point process cards leave the board once they resolve (see resolvePlay), so they
+// don't need room on a full side. Quality Control only stays when you're ahead.
+function willLeaveBoard(c, who) {
+  if (!c || c.cat !== 'process' || c.points !== 0) return false;
+  if (c.id === 'qc') return totalScore(who) <= totalScore(who === 'p' ? 'e' : 'p');
+  return true;
+}
 
 // Player: picked a card and clicked a full side. Ask which card it replaces.
 function startSessionReplace(lane) {

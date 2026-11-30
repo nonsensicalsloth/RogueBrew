@@ -11,7 +11,7 @@ function gameKeywords() {
   const special  = typeof SPECIALTY_BEER_BONUS !== 'undefined' ? SPECIALTY_BEER_BONUS : 10;
   return [
     ['Acid Burn',          'Acid Burn: points eaten by Acid pile up here. Cleaning cards (CIP Cycle, Fining Agent, Sanitize on the cold side) give them back.'],
-    ['Acid',               'Acid: at the start of each turn, Acid eats that many points from the best lane, then drops by 1.'],
+    ['Acid',               'Acid: at the start of each turn, Acid eats that many points from the best lane, then drops by 1. It can never push a score below 0.'],
     ['Lagering',           `Lagering: budget you don't spend becomes Lagering if you end your turn holding a crisp card. Your next crisp card gets +${lagerPow} per Lagering.`],
     ['roast limit',        'Roast limit: how many roast tokens your hot side can hold. Go past it and the beer is Burnt (the limit starts at 4).'],
     ['roast penalty threshold', 'Roast limit: how many roast tokens your hot side can hold. Go past it and the beer is Burnt (the limit starts at 4).'],

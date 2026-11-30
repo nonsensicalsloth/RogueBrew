@@ -588,7 +588,8 @@ function applyCardEffect(card, lane, who) {
     }
     case 'kettlesour': giveAcid(other(who), 5); break;
     case 'lacticacid': {
-      const a = acidOn(other(who));
+      // Doubles the Acid, up to +6
+      const a = Math.min(acidOn(other(who)), LACTIC_MAX);
       if (a > 0) giveAcid(other(who), a);
       else addLog('Lactic Acid: no Acid to double yet.', 'sys');
       break;
@@ -1890,6 +1891,7 @@ function consumeLagering(c, who) {
 // ── Acidity ──
 // Acid sits on a brewery (state.acid.p = Acid on YOU). At the start of each turn their
 // best lane loses points equal to their Acid (an Acid Burn token), then Acid drops by 1.
+const LACTIC_MAX = 6;   // Lactic Acid adds at most this much
 function acidOn(who) { return (state.acid && state.acid[who]) || 0; }
 
 function giveAcid(victim, n) {
@@ -1917,9 +1919,18 @@ function tickAcid(who) {
   const lane = laneScore('hot', who) >= laneScore('cold', who) ? 'hot' : 'cold';
   let burn = state.field[lane][who].find(c => c.id === 'acidburn');
   if (!burn) { burn = createToken('acidburn'); state.field[lane][who].push(burn); }
-  burn.points -= a;
+  // Acid can't push a brewery's score below 0 (same rule for you and the rival)
+  let eaten = 0;
+  while (eaten < a) {
+    burn.points -= 1;
+    if (totalScore(who) < 0) { burn.points += 1; break; }
+    eaten++;
+  }
+  if (!burn.points) LANES.forEach(l => { state.field[l][who] = state.field[l][who].filter(c => c !== burn); });
   state.acid[who] = a - 1;
-  addLog(`🍋 Acid eats ${a} from ${who === 'p' ? 'your' : "the rival's"} ${LANE_NAMES[lane].toLowerCase()} (Acid now ${a - 1}).`, who === 'p' ? 'warn' : 'player');
+  addLog(eaten < a
+    ? `🍋 Acid eats ${eaten} from ${who === 'p' ? 'your' : "the rival's"} ${LANE_NAMES[lane].toLowerCase()}, all there was (Acid now ${a - 1}).`
+    : `🍋 Acid eats ${a} from ${who === 'p' ? 'your' : "the rival's"} ${LANE_NAMES[lane].toLowerCase()} (Acid now ${a - 1}).`, who === 'p' ? 'warn' : 'player');
 }
 
 // Fruit Pediococcus can eat

@@ -63,7 +63,7 @@ function playToLane(lane) {
   }
 
   // Session Beer Cup: a full side means choosing a card to replace first
-  if (sideFull(lane, 'p')) { startSessionReplace(lane); return; }
+  if (sideFull(lane, 'p') && !willLeaveBoard(c, 'p')) { startSessionReplace(lane); return; }
 
   // Remove from hand, place on field
   juiceFlyStart(selectedCard, c);
@@ -198,7 +198,7 @@ function enemyPass(reason) {
 // Rival decisions live in rivalai.js (planning, intents). This just plays them out.
 function enemyPlayCard(c, laneOverride) {
   const lane = laneOverride || rivalLaneFor(c);
-  rivalMakeRoom(lane);
+  if (!willLeaveBoard(c, 'e')) rivalMakeRoom(lane);
   if (ruleOn('blind')) addLog(`Rival plays a card → ${LANE_NAMES[lane]} (hidden).`, 'enemy');
   else addLog(c.cat === 'process' ? `Rival uses ${c.name}!` : `Rival plays ${c.name} (+${c.points}) → ${LANE_NAMES[lane]}`, 'enemy');
   resolvePlay(c, lane, 'e');
