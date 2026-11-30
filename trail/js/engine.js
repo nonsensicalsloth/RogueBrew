@@ -572,6 +572,29 @@ function rollRecoveries(resting) {
 // party eats for every day that passes, however it passed: settleDays()
 // catches up on the days since the last meal. Inns and elven halls feed
 // you for free (G.freeMeals, set when you take a "no food cost" stay).
+// ═══════════════════════════════════════════ CARRYING
+// Like the Oregon Trail wagon, you can only carry so much food. The hobbits
+// carry a little themselves; each pack pony carries more; a pony cart carries
+// a great deal — but needs two ponies to pull it, and has to be left behind
+// where the road becomes a mountain path, a mine, or the way into Mordor.
+const CARRY = { party: 120, pony: 180, cart: 500 };
+const CART_ENDS = ['Redhorn Gate', 'West-gate of Moria', 'Dead Marshes', 'Minas Morgul', 'Nargil Pass'];
+function cartWorks() { return (G.supplies.carts || 0) > 0 && G.supplies.ponies >= 2; }
+function carryCap(ponies, carts) {
+  const p = ponies == null ? G.supplies.ponies : ponies, k = carts == null ? (G.supplies.carts || 0) : carts;
+  return CARRY.party + p * CARRY.pony + (k > 0 && p >= 2 ? CARRY.cart : 0);
+}
+function foodRoom() { return Math.max(0, carryCap() - G.supplies.food); }
+// Leave behind whatever won't fit (after losing a pony, or a gift too big to carry)
+function enforceCarry() {
+  const over = G.supplies.food - carryCap();
+  if (over > 0) {
+    G.supplies.food -= over;
+    news('You can\'t carry it all. ' + over + ' lbs of food left by the road' + (G.supplies.ponies ? '.' : ' — with no ponies, only what you can carry on your backs.'), 'bad');
+  }
+  return Math.max(0, over);
+}
+
 function settleDays(travelFoodMult) {
   if (G._fedDay == null) G._fedDay = G.day;
   let mult = travelFoodMult || 1;
@@ -584,6 +607,7 @@ function settleDays(travelFoodMult) {
 }
 
 function upkeepDay(foodMult, travelling) {
+  enforceCarry();
   if (G.freeMeals > 0) {
     G.freeMeals--;            // fed at an inn or by the elves
   } else {
@@ -591,6 +615,16 @@ function upkeepDay(foodMult, travelling) {
     const consumed = Math.round(perPerson * partySize());
     G.supplies.food = Math.max(0, G.supplies.food - consumed);
   }
+
+  // Warn before it's too late — the way the Oregon Trail's food line went red
+  const perDay = Math.max(1, RATIONS[G.rations].lbs * partySize());
+  const daysLeft = G.supplies.food / perDay;
+  const band = daysLeft <= 3 ? 3 : daysLeft <= 7 ? 7 : 0;
+  if (band && G.supplies.food > 0 && G._foodWarn !== band) {
+    news(band === 3 ? 'Food is almost gone: about ' + Math.max(1, Math.floor(daysLeft)) + ' day' + (Math.floor(daysLeft) === 1 ? '' : 's') + ' left. Hunt, buy, or cut the rations.'
+                    : 'Food is running low: about a week left at these rations.', 'bad');
+    G._foodWarn = band;
+  } else if (!band) G._foodWarn = 0;
 
   if (G.supplies.food === 0) {
     G.starveDays++;

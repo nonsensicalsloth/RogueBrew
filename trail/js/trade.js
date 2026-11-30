@@ -27,12 +27,12 @@ function qtyText(k, n) { return k === 'brew' ? n + '% of your brew' : n + ' ' + 
 // What each town's store stocks, and how its prices compare (×).
 // Hobbits don't sell swords; Edoras breeds ponies; besieged Minas Tirith is short of food.
 const TOWN_STOCK = {
-  'The Shire':    { food: 1,   arrows: 1,   parts: 1,   ponies: 1,   athelas: 1.3 },
-  'Bree':         { food: 1,   arrows: 1,   parts: 1,   ponies: 1.1, athelas: 1,   blades: 1 },
+  'The Shire':    { food: 1,   arrows: 1,   parts: 1,   ponies: 1,   athelas: 1.3, blades: 1.2, carts: 1 },
+  'Bree':         { food: 1,   arrows: 1,   parts: 1,   ponies: 1.1, athelas: 1,   blades: 1,   carts: 1.1 },
   'Rivendell':    { food: 1,   arrows: 0.8, athelas: 0.6, blades: 1.2 },
   'Lothlórien':   { food: 0.7, arrows: 0.8, athelas: 0.7 },
-  'Edoras':       { food: 1,   arrows: 1,   parts: 1,   ponies: 0.55, blades: 0.9 },
-  'Minas Tirith': { food: 1.6, arrows: 1,   parts: 1,   athelas: 1,   blades: 0.8 },
+  'Edoras':       { food: 1,   arrows: 1,   parts: 1,   ponies: 0.55, blades: 0.9, carts: 0.9 },
+  'Minas Tirith': { food: 1.25, arrows: 1,   parts: 1,   ponies: 1.3, athelas: 1,   blades: 0.8, carts: 1.2 },
 };
 
 // Traders: what they have to offer, and what they want (with how eagerly).

@@ -200,14 +200,16 @@ const Hunt = (() => {
     let lbs = lbsShot;
     const hf = G.companions.find(c => c.rk === 'hop_farmer' && c.health > 0);
     if (hf && lbs > 0) lbs = Math.round(lbs * 1.2);  // knows how to dress game properly
-    const carried = Math.min(lbs, cap);
+    const room = typeof foodRoom === 'function' ? foodRoom() : cap;
+    const carried = Math.min(lbs, cap, room);
     const lines = [];
     if (lbsShot === 0) lines.push('You came back empty-handed.');
     else {
       lines.push('You brought down ' + lbsShot + ' lbs of game with ' + shot + ' arrow' + (shot === 1 ? '' : 's') + '.');
       if (hf) lines.push(hf.name + ' dressed it carefully (+20%).');
       else if (missed('hop_farmer')) lines.push(missed('hop_farmer') + ' would have known how to dress it properly.');
-      if (lbs > cap) lines.push('But with ' + G.supplies.ponies + ' pon' + (G.supplies.ponies === 1 ? 'y' : 'ies') + ', you can only carry ' + cap + ' lbs back to camp.');
+      if (lbs > cap && cap <= room) lines.push('But with ' + G.supplies.ponies + ' pon' + (G.supplies.ponies === 1 ? 'y' : 'ies') + ', you can only carry ' + cap + ' lbs back to camp.');
+      else if (lbs > room) lines.push('But your packs are nearly full: there is only room for ' + room + ' lbs more.');
     }
     const cb = done;
     UI.showModal('The Hunt',

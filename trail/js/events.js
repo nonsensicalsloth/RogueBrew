@@ -28,6 +28,100 @@ function ail(m, id) { if (m && !G.illnesses[m.name]) G.illnesses[m.name] = id; }
 const OPEN_COUNTRY = ['shire', 'plains', 'river'];
 
 const TRAVEL_EVENTS = [
+  // ── THE RANGERS OF ITHILIEN ───────────────────────────────────────
+  // As in the book: Gondor's rangers in Ithilien feed the travellers before
+  // the last, foodless road into Mordor.
+  {
+    id: 'ithilien_rangers', bad: false, once: true,
+    weight: c => c.land === 'ithilien' ? 30 : 0,
+    when: c => !c.mordor && !c.boat,
+    title: 'The Rangers of Ithilien',
+    text: 'Green-cloaked men rise out of the bracken with bows drawn — then lower them. Rangers of Gondor. Their captain hears where you are going, says nothing for a long while, then takes you to their hidden refuge behind a waterfall, and feeds you, and fills your packs.',
+    apply() {
+      const f = Math.min(200, foodRoom()); G.supplies.food += f; G.freeMeals = (G.freeMeals || 0) + 1; healAll(8); changeMorale(8);
+      return '+' + f + ' lbs food' + (f < 200 ? ' (all you had room for)' : '') + '. A night\'s rest.';
+    }
+  },
+  // ── LIFE ON THE ROAD ──────────────────────────────────────────────
+  // Small moments that aren't about anyone's trade. Each happens at most
+  // once a game (once: true), so they stay fresh.
+  {
+    id: 'second_breakfast', bad: false, once: true, weight: 1,
+    when: c => !c.mordor && G.supplies.food > 30,
+    title: 'The matter of second breakfast',
+    text: 'A heated debate breaks out over whether second breakfast still counts on the road.',
+    apply() {
+      if (G.rations === 'bare') { changeMorale(-4); return 'It does not, on these rations. Grumbling all day.'; }
+      G.supplies.food = Math.max(0, G.supplies.food - 10); changeMorale(5); return 'It does. −10 lbs food, and everyone is in a better mood.';
+    }
+  },
+  {
+    id: 'pipeweed', bad: false, once: true, weight: c => ['shire', 'eriador'].includes(c.land) ? 1.5 : 0.4,
+    when: c => !c.dark && !c.mordor && !c.boat,
+    title: 'A forgotten pouch',
+    text: 'In the ashes of an old campfire, someone finds a leather pouch of good leaf, hardly damp at all.',
+    apply() { changeMorale(6); return 'Pipes all round tonight.'; }
+  },
+  {
+    id: 'birthday', bad: false, once: true, weight: 0.8,
+    when: c => G.companions.some(m => m.health > 0),
+    apply() {
+      const m = pick(G.companions.filter(x => x.health > 0)); changeMorale(8);
+      return { title: 'A birthday on the road', text: 'It is ' + m.name + '\'s birthday. In the hobbit way, ' + m.name + ' gives everyone else a present: a carved button, a pressed flower, a song, a mended sock.', after: 'Spirits up.' };
+    }
+  },
+  {
+    id: 'blisters', bad: true, once: true, weight: c => 0.6 * c.paceF,
+    when: c => !c.boat && !c.dark,
+    apply() {
+      const m = healthyVictim(); hurt(m, 3); G.miles = Math.max(0, G.miles - 6);
+      return { title: m.name + ' has blisters', text: 'New boots, old roads. ' + m.name + ' is hobbling by noon.', after: 'Lose 6 miles.' };
+    }
+  },
+  {
+    id: 'lost_pipe', bad: true, once: true, weight: 0.6,
+    when: c => !c.mordor,
+    apply() {
+      const m = healthyVictim(); changeMorale(-3);
+      return { title: 'A pipe left behind', text: m.name + ' left a favourite pipe at last night\'s camp, and only remembers ten miles on.', after: 'Not worth going back. ' + m.name + ' sulks.' };
+    }
+  },
+  {
+    id: 'stargazing', bad: false, once: true, weight: c => c.weather === 'clear' ? 1.2 : 0,
+    when: c => !c.dark && !c.mordor,
+    title: 'A clear night',
+    text: 'No cloud, no moon. Lying on your backs, you count the stars the Elves named, and argue about which is which.',
+    apply() { changeMorale(4); healAll(2); return 'A good night\'s rest.'; }
+  },
+  {
+    id: 'snoring', bad: true, once: true, weight: 0.7,
+    apply() {
+      const m = healthyVictim(); damageAll(1); changeMorale(-2);
+      return { title: 'Nobody sleeps', text: m.name + ' snores like a bellows all night. In the morning everyone is short-tempered.', after: 'A poor night.' };
+    }
+  },
+  {
+    id: 'letter_home', bad: false, once: true, weight: 0.6,
+    when: c => G.miles > 500 && G.companions.some(m => m.health > 0),
+    apply() {
+      const m = pick(G.companions.filter(x => x.health > 0)); changeMorale(3);
+      return { title: 'A letter home', text: m.name + ' writes a long letter home by firelight, knowing there is no way to send it, and folds it away carefully anyway.', after: '' };
+    }
+  },
+  {
+    id: 'map_quarrel', bad: true, once: true, weight: 0.6,
+    when: c => !c.boat && !c.dark,
+    title: 'A quarrel over the way',
+    text: 'Two of the party disagree about which fork to take, loudly, for an hour. You take the wrong one anyway.',
+    apply() { G.miles = Math.max(0, G.miles - 10); changeMorale(-2); return 'Lose 10 miles.'; }
+  },
+  {
+    id: 'kind_farmer', bad: false, once: true, weight: c => ['shire', 'eriador', 'rohan'].includes(c.land) ? 1 : 0,
+    when: c => !c.boat,
+    title: 'An offer of a barn',
+    text: 'A farmer waves you in from the rain: a dry barn, a pail of milk, and a loaf still warm.',
+    apply() { G.supplies.food += 15; healAll(3); return '+15 lbs food. Everyone rests well.'; }
+  },
   // ── WEATHER & THE ROAD ────────────────────────────────────────────
   {
     id: 'rain', bad: true,

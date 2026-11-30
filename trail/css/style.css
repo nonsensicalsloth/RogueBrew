@@ -769,3 +769,7 @@ body {
 .town-btns .cond-btn { flex: 1; }
 .cond-btn.town { background: #6a4c1e; border-color: #c8a040; color: #fbecc0; }
 .cond-btn.town:hover:not([disabled]) { background: #7e5c26; }
+
+.shop-hint { display: block; font-size: 10px; opacity: 0.7; }
+.shop-carry { margin-top: 6px; font-size: 13px; }
+.shop-carry.over { color: #a02a10; }

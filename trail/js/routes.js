@@ -3687,14 +3687,16 @@ function rollEventForRoute() {
   const goodBias = mod.goodBias != null ? mod.goodBias : 0.5;
   const wantGood = Math.random() < goodBias;
   const pool = TRAVEL_EVENTS
-    .filter(e => e.bad === !wantGood && (!e.when || e.when(ctx)))
+    .filter(e => e.bad === !wantGood && (!e.when || e.when(ctx)) && !(e.once && (G._evOnce || {})[e.id]))
     .map(e => ({ e, w: typeof e.weight === 'function' ? e.weight(ctx) : e.weight }))
     .filter(x => x.w > 0);
   if (pool.length === 0) return null;
   const total = pool.reduce((s, x) => s + x.w, 0);
   let r = Math.random() * total;
-  for (const x of pool) { r -= x.w; if (r <= 0) return Object.assign({ ctx }, x.e); }
-  return Object.assign({ ctx }, pool[0].e);
+  let chosen = pool[0].e;
+  for (const x of pool) { r -= x.w; if (r <= 0) { chosen = x.e; break; } }
+  if (chosen.once) (G._evOnce = G._evOnce || {})[chosen.id] = true;
+  return Object.assign({ ctx }, chosen);
 }
 
 function eventContext(flavor) {

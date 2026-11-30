@@ -7,7 +7,7 @@ const G = {
   brew: null,
 
   // resources
-  supplies: { food: 600, coin: 200, parts: 3, ponies: 4, athelas: 2, arrows: 30, blades: 1 },
+  supplies: { food: 0, coin: 500, parts: 0, ponies: 0, athelas: 0, arrows: 0, blades: 0, carts: 0 },   // you buy everything at the Outfitter
   beer: 100,                   // keg VOLUME, 0–100 %
   brewQ: 90,                   // keg QUALITY, 0–100. Starts young and conditions on the road;
                                // heat and age spoil it for good, jostling only until it settles
@@ -82,9 +82,9 @@ const RATIONS = {
 };
 
 const ROLES = {
-  head_brewer: { label: 'Head Brewer from Michel Delving', coin: 400, mult: 0.7, desc: 'The most coin. Easier start, smaller final score.' },
-  assistant:   { label: 'Assistant Brewer from Hobbiton',  coin: 200, mult: 1.0, desc: 'Balanced coin. The middle path.' },
-  cellarman:   { label: 'Cellarman from Bywater',          coin: 100, mult: 1.5, desc: 'Least coin. Hardest start, biggest score.' },
+  head_brewer: { label: 'Head Brewer from Michel Delving', coin: 750, mult: 0.7, desc: 'The most coin. Easier start, smaller final score.' },
+  assistant:   { label: 'Assistant Brewer from Hobbiton',  coin: 500, mult: 1.0, desc: 'Balanced coin. The middle path.' },
+  cellarman:   { label: 'Cellarman from Bywater',          coin: 320, mult: 1.5, desc: 'Least coin. Hardest start, biggest score.' },
 };
 
 const CROLES = [
@@ -204,7 +204,7 @@ const STYLES = {
 
 // Shop prices rise the further you get from the Shire (as on the Oregon Trail).
 const TOWN_PRICES = {
-  'The Shire': 1.0, 'Bree': 1.25, 'Rivendell': 1.4, 'Lothlórien': 1.6, 'Edoras': 1.9, 'Minas Tirith': 2.3,
+  'The Shire': 1.0, 'Bree': 1.2, 'Rivendell': 1.3, 'Lothlórien': 1.4, 'Edoras': 1.6, 'Minas Tirith': 1.8,
 };
 
 // Departure months offered at setup (0-indexed).

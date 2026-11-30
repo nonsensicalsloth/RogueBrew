@@ -10,7 +10,7 @@ const UI = (() => {
     el('c-mtot').textContent    = G.miles + ' mi.';
     el('c-pace').textContent    = PACE[G.pace].label;
     el('c-rations').textContent = RATIONS[G.rations].label;
-    el('c-food').textContent    = G.supplies.food + ' lbs';
+    el('c-food').textContent    = G.supplies.food + ' / ' + carryCap() + ' lbs';
     el('c-food').className      = 'cv' + (G.supplies.food < 80 ? ' crit' : G.supplies.food < 200 ? ' warn' : '');
     el('c-morale').textContent  = moraleLabel();
     el('c-morale').className    = 'cv' + (G.morale >= 60 ? ' good' : G.morale >= 30 ? ' warn' : ' crit');
