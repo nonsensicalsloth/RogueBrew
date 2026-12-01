@@ -74,7 +74,8 @@ function renderSettings() {
       <div class="set-text"><div class="set-label">Erase all progress</div><div class="set-hint">Deletes decks, collection, unlocks, achievements and your current run. Settings stay. This cannot be undone.</div></div>
       <div class="set-opts"><button class="set-opt set-danger${_eraseArmed ? ' armed' : ''}" onclick="eraseProgress()">${_eraseArmed ? 'TAP AGAIN TO ERASE' : 'ERASE'}</button></div>
     </div>
-    <div id="set-msg" class="set-msg">${_setMsg}</div>`;
+    <div id="set-msg" class="set-msg">${_setMsg}</div>
+    <div class="set-build">v${GAME_VERSION} · build: ${CARDS_VERSION}</div>`;
   _setMsg = '';
 }
 let _setMsg = '';

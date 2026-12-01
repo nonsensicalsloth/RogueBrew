@@ -1282,3 +1282,9 @@ body.set-no-tips .kw-term, body.set-no-tips [data-tip] { cursor: inherit; }
 .map-upcoming b { font-weight: normal; }
 .map-upcoming .up-rule b { color: #81d4fa; }
 .map-upcoming .up-goal b { color: var(--gold); }
+
+.set-build { font-family: var(--read-font); font-size: 15px; color: #4a4a68; text-align: center; margin-top: 4px; }
+
+/* Pixel icons (stand-ins for emoji) */
+.px-icon { display: inline-block; vertical-align: -0.14em; overflow: visible; }
+.px-text { white-space: inherit; border: none !important; padding: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; font: inherit; color: inherit; display: inline; }

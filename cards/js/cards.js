@@ -1,6 +1,8 @@
 // Bump this whenever card stats change — the title screen shows it so you can
 // confirm the browser is loading the latest card file.
-const CARDS_VERSION = 'chalkboard frame v2 (Nov 30)';
+const GAME_VERSION = '0.3';
+// Build note: shown in the browser console and at the bottom of Settings, to confirm an upload loaded
+const CARDS_VERSION = 'pixel icons, plain version (Dec 1)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
@@ -398,3 +400,5 @@ function buildDeck(idList) {
 function buildDefaultDeck() {
   return buildDeck(DEFAULT_DECK_IDS);
 }
+
+if (typeof console !== 'undefined') console.log(`Wortcraft v${GAME_VERSION} · build: ${CARDS_VERSION}`);
