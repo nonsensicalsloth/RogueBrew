@@ -291,7 +291,7 @@ function renderMap() {
     const walked = mapState.visited[edge.from] && mapState.visited[edge.to];
     const next   = choices.has(edge.to) && !!mapState.currentNode && mapState.currentNode.id === edge.from;
     const ahead  = reach.has(edge.from) && reach.has(edge.to);
-    const stroke = walked ? '#6c63ff' : next ? '#ffd700' : '#4a4a72';
+    const stroke = walked ? '#e1ae81' : next ? '#ffd700' : '#8a6748';
     svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}"
       stroke-width="${walked || next ? 2.5 : 1.2}" stroke-dasharray="${walked || next ? 'none' : '3,4'}"
       opacity="${walked || next ? 0.95 : ahead ? 0.7 : 0.22}"/>`;
@@ -313,7 +313,7 @@ function renderMap() {
       path:  { fill: color + '30', stroke: '#ffd700', sw: 2.5, icon: '#ffd700', op: 1 },
       next:  { fill: color + '50', stroke: color,     sw: 2.5, icon: color,     op: 1 },
       ahead: { fill: color + '1c', stroke: color + '70', sw: 1.5, icon: color, op: 0.75 },
-      gone:  { fill: '#1b1b28',    stroke: '#34344a', sw: 1.2, icon: '#777',    op: 0.4 },
+      gone:  { fill: '#31251a',    stroke: '#5a4533', sw: 1.2, icon: '#777',    op: 0.4 },
     }[state];
 
     svg += `<g transform="translate(${x},${y})" class="map-node map-node-${state}" ${isHere || (canClick && !mapState.currentNode) ? 'data-focus="1"' : ''}
@@ -370,7 +370,7 @@ function mapNodeBadges(node, r, canClick, x = 0, W = 0) {
   let out = `<title>${tip.replace(/</g, '&lt;')}</title>`;
   marks.forEach((m, i) => {
     const bx = r - i * 19, by = -r + 1;
-    out += `<circle cx="${bx}" cy="${by}" r="9.5" fill="#0d0d1a" stroke="${m.color}" stroke-width="1.5"/>
+    out += `<circle cx="${bx}" cy="${by}" r="9.5" fill="#1f150d" stroke="${m.color}" stroke-width="1.5"/>
       <text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="11">${m.icon}</text>`;
   });
   // Under nodes you can pick next, spell the rule out so you can plan your route

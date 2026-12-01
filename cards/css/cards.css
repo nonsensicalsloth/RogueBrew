@@ -17,8 +17,8 @@
 .card:hover:not(.card-disabled) { transform: translateY(-6px) scale(1.04); z-index: 10; }
 /* Can't afford it: darkened and greyed but still solid, so it fully covers the card beneath it in a crowded hand */
 .card.card-disabled { filter: grayscale(0.7) brightness(0.42); cursor: not-allowed; }
-.card.mulligan-on   { border-color: var(--orange) !important; box-shadow: 0 0 8px var(--orange); }
-.card.selected-card { box-shadow: 0 0 12px var(--gold); border-color: var(--gold) !important; }
+.card.mulligan-on   { border-color: var(--orange) !important; box-shadow: 0 0 2px var(--orange); }
+.card.selected-card { box-shadow: 0 0 4px var(--gold); border-color: var(--gold) !important; }
 
 /* Cost gem — top left */
 .card-cost-gem {
@@ -26,10 +26,10 @@
   top: -10px; left: -10px;
   width: 24px; height: 24px;
   border-radius: 50%;
-  background: #1a1a3e;
-  border: 2px solid #6c63ff;
+  background: #46301d;
+  border: 2px solid #e1ae81;
   display: flex; align-items: center; justify-content: center;
-  font-size: 9px; font-weight: bold; color: #fff;
+  font-size: 9px; font-weight: bold; color: #ffffff;
   z-index: 2;
   font-family: 'Press Start 2P', monospace;
 }
@@ -133,7 +133,7 @@
 
 /* ── Tags ── */
 .card-tag     { font-size: 5px; padding: 1px 3px; border: 1px solid; display: inline-block; }
-.tag-sweet    { color: #ff9eb5; border-color: #ff9eb5; }
+.tag-sweet    { color: #edbab0; border-color: #edbab0; }
 .tag-toasty   { color: #d4af37; border-color: #d4af37; }
 .tag-bitter   { color: #4caf50; border-color: #4caf50; }
 .tag-crisp    { color: #4fc3f7; border-color: #4fc3f7; }
@@ -149,18 +149,18 @@
 .tag-bready   { color: #bcaaa4; border-color: #bcaaa4; }
 .tag-nuanced  { color: #ce93d8; border-color: #ce93d8; }
 .tag-spicy    { color: #ff7043; border-color: #ff7043; }
-.tag-fruity   { color: #f48fb1; border-color: #f48fb1; }
+.tag-fruity   { color: #e8a89b; border-color: #e8a89b; }
 .tag-citrus   { color: #fff176; border-color: #fff176; }
 .tag-piney    { color: #66bb6a; border-color: #66bb6a; }
 .tag-earthy   { color: #8d6e63; border-color: #8d6e63; }
 .tag-c-hop    { color: #ff9800; border-color: #ff9800; font-weight: bold; }
 .tag-clean    { color: #e3f2fd; border-color: #e3f2fd; }
-.tag-sour     { color: #f06292; border-color: #f06292; }
-.tag-belgian  { color: #7986cb; border-color: #7986cb; }
+.tag-sour     { color: #de8574; border-color: #de8574; }
+.tag-belgian  { color: #d4b397; border-color: #d4b397; }
 .tag-noble    { color: #c5e1a5; border-color: #c5e1a5; }
 .tag-dank     { color: #558b2f; border-color: #558b2f; }
 .tag-tropical { color: #ffb74d; border-color: #ffb74d; }
-.tag-floral   { color: #f8bbd0; border-color: #f8bbd0; }
+.tag-floral   { color: #f1cac2; border-color: #f1cac2; }
 .tag-sticky   { color: #d7ccc8; border-color: #a1887f; border-style: dashed; }
 .tag-oaky     { color: #bcaaa4; border-color: #8d6e63; font-weight: bold; }
 .tag-thiol    { color: #ea80fc; border-color: #ea80fc; font-weight: bold; }
@@ -182,17 +182,17 @@
 .field-card.e .field-card-pts { color: var(--enemy); }
 
 /* ── Hand states ── */
-.card-cost-gem.cost-discounted { border-color: var(--green, #4caf50); color: #b9f6ca; box-shadow: 0 0 6px #4caf50; }
-.card.card-new { box-shadow: 0 0 10px rgba(79,195,247,0.7); }
-.card.must-play { border-color: #f44336 !important; box-shadow: 0 0 14px #f44336; animation: mustPlayPulse 1s ease-in-out infinite; }
+.card-cost-gem.cost-discounted { border-color: var(--green, #4caf50); color: #b9f6ca; box-shadow: 0 0 2px #4caf50; }
+.card.card-new { box-shadow: 0 0 3px rgba(79,195,247,0.7); }
+.card.must-play { border-color: #f44336 !important; box-shadow: 0 0 4px #f44336; animation: mustPlayPulse 1s ease-in-out infinite; }
 @keyframes mustPlayPulse { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(-8px); } }
 
 .field-card-mult { font-size: 6px; color: var(--gold); }
 .field-card.field-card-neg .field-card-pts { color: var(--red); }
 
 /* ── Live values on formula cards (green = better than printed, red = worse) ── */
-.card-pts-gem.pts-up   { color: #69f0ae !important; border-color: #69f0ae !important; box-shadow: 0 0 6px #69f0ae; }
-.card-pts-gem.pts-down { color: #ff5252 !important; border-color: #ff5252 !important; box-shadow: 0 0 6px #ff5252; }
+.card-pts-gem.pts-up   { color: #69f0ae !important; border-color: #69f0ae !important; box-shadow: 0 0 2px #69f0ae; }
+.card-pts-gem.pts-down { color: #ff5252 !important; border-color: #ff5252 !important; box-shadow: 0 0 2px #ff5252; }
 .now-note        { color: var(--text); display: block; margin-top: 2px; }
 .now-note.pts-up   { color: #69f0ae; }
 .now-note.pts-down { color: #ff5252; }
@@ -202,9 +202,9 @@
 
 /* ── Rarity ── */
 .card-rarity { height: 3px; width: 100%; }
-.card-rarity.rarity-common   { background: #5a5f6e; }
-.card-rarity.rarity-uncommon { background: #42a5f5; box-shadow: 0 0 4px #42a5f5; }
-.card-rarity.rarity-rare     { background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b); box-shadow: 0 0 6px #ffd700; }
+.card-rarity.rarity-common   { background: #886e58; }
+.card-rarity.rarity-uncommon { background: #42a5f5; box-shadow: 0 0 2px #42a5f5; }
+.card-rarity.rarity-rare     { background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b); box-shadow: 0 0 2px #ffd700; }
 .rarity-text.rarity-uncommon { color: #64b5f6; }
 .rarity-text.rarity-rare     { color: #ffd700; }
 
@@ -214,9 +214,9 @@
 .unlock-badge { font-size: 5px; color: var(--gold); text-align: center; padding: 2px 0 3px; }
 
 /* Legendary rarity */
-.card-rarity.rarity-legendary { background: linear-gradient(90deg, #ff6f00, #ffd54f, #ff6f00); box-shadow: 0 0 8px #ff9800; animation: legendShine 2s ease-in-out infinite; }
+.card-rarity.rarity-legendary { background: linear-gradient(90deg, #ff6f00, #ffd54f, #ff6f00); box-shadow: 0 0 2px #ff9800; animation: legendShine 2s ease-in-out infinite; }
 .rarity-text.rarity-legendary { color: #ffab40; }
-@keyframes legendShine { 50% { box-shadow: 0 0 14px #ffb74d; } }
+@keyframes legendShine { 50% { box-shadow: 0 0 4px #ffb74d; } }
 
 
 /* Readable text: pixel font for titles and numbers, VT323 for everything you read */
@@ -229,7 +229,7 @@
 /* Card art: a 16x16 pixel sprite drawn at 3x, over a faint wash of the card's own color */
 .card-art {
   height: 54px;
-  background: radial-gradient(ellipse 70% 85% at 50% 60%, color-mix(in srgb, var(--art, #888) 34%, transparent), transparent 78%), var(--bg3);
+  background: radial-gradient(ellipse 70% 85% at 50% 60%, color-mix(in srgb, var(--art, #888888) 34%, transparent), transparent 78%), var(--bg3);
 }
 .card-art .sprite { width: 48px; height: 48px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
 .card-art .twinkle { animation: artTwinkle 2.4s ease-in-out infinite; }
@@ -285,7 +285,7 @@
   padding: 0 6px; background: var(--bg2); color: #d9b98a; border-radius: 0 0 3px 3px; white-space: nowrap; }
 .clump-warn { border-color: var(--orange); animation: clumpWarn 1.2s ease-in-out infinite; }
 .clump-warn .clump-label { color: var(--orange); }
-@keyframes clumpWarn { 0%,100% { box-shadow: 0 0 0 rgba(255,152,0,0); } 50% { box-shadow: 0 0 10px rgba(255,152,0,.55); } }
+@keyframes clumpWarn { 0%,100% { box-shadow: 0 0 0 rgba(255,152,0,0); } 50% { box-shadow: 0 0 3px rgba(255,152,0,.55); } }
 .clump-stuck { border-color: #5a3a1e; background: repeating-linear-gradient(-45deg, rgba(70,40,15,.75) 0 6px, rgba(50,28,10,.75) 6px 12px); }
 .clump-stuck .field-card { background: rgba(40,24,10,.85); filter: saturate(.6); }
 .clump-stuck .clump-label { color: #ff7a7a; background: #2a1808; font-size: 15px; }
@@ -308,7 +308,7 @@
 .card-effect-text .kw.tag-crisp, .card-effect-text .kw[class*="tag-"] { text-decoration: underline dotted currentColor; text-underline-offset: 2px; }
 #kw-tip { position: fixed; z-index: 9999; display: none; max-width: 260px; padding: 6px 9px; pointer-events: none;
   font-family: var(--read-font); font-size: 17px; line-height: 1.15; color: var(--text);
-  background: #11111c; border: 1px solid var(--gold); border-radius: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+  background: #221911; border: 1px solid var(--gold); border-radius: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.6); }
 
 /* Card type: a small label where the art meets the name */
 .card-art { position: relative; }
@@ -317,7 +317,7 @@
   background: var(--bg2); border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; opacity: .85; }
 .card-type.t-malt    { color: #d4af37; }
 .card-type.t-hop     { color: #4caf50; }
-.card-type.t-yeast   { color: #b86ad0; }
+.card-type.t-yeast   { color: #da9960; }
 .card-type.t-adjunct { color: #4fc3f7; }
 .card-type.t-process { color: #b0bec5; }
 .card-type.t-token   { color: #f44336; }

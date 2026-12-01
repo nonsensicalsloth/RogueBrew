@@ -27,9 +27,9 @@
 
   /* Docked hand: stays on screen while the board scrolls above it */
   #game-screen .hand-area { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 40; margin: 6px -6px 0; padding: 6px 6px 2px;
-    background: linear-gradient(180deg, rgba(10,10,18,.92), #0a0a12 18px); border-top: 1px solid #2e2e4a; box-shadow: 0 -8px 18px rgba(0,0,0,.55); }
+    background: linear-gradient(180deg, rgba(22,15,10,.92), #160f0a 18px); border-top: 1px solid #59422d; box-shadow: 0 -8px 18px rgba(0,0,0,.55); }
   #game-screen .actions { position: sticky; bottom: 0; z-index: 41; margin: 0 -6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    background: #0a0a12; display: flex; gap: 8px; flex-wrap: nowrap; justify-content: center; height: 52px; box-sizing: content-box; }
+    background: #160f0a; display: flex; gap: 8px; flex-wrap: nowrap; justify-content: center; height: 52px; box-sizing: content-box; }
   #game-screen .actions .btn { min-height: 40px; height: 40px; padding-top: 0; padding-bottom: 0; white-space: nowrap; font-size: 8px; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
   #game-screen .actions > span { display: none; }   /* the hint wraps on narrow phones; the play buttons say it */
   #game-screen .piles { flex-direction: column; gap: 4px; }
@@ -56,12 +56,12 @@
   #game-screen .hand-cards.hand-mulligan > .card .card-effect-text { display: flex; }
 
   /* Selected card, shown large with play buttons */
-  .m-preview { border: 1px solid var(--gold); background: #12122a; padding: 8px 10px; margin: 0 0 6px; box-shadow: 0 0 12px rgba(255,215,0,.18); }
+  .m-preview { border: 1px solid var(--gold); background: #302113; padding: 8px 10px; margin: 0 0 6px; box-shadow: 0 0 4px rgba(255,215,0,.18); }
   .mp-head { display: flex; align-items: center; gap: 8px; }
-  .mp-cost { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #7b7bff; color: #fff; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+  .mp-cost { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #e6ba94; color: #ffffff; font-size: 9px; display: flex; align-items: center; justify-content: center; }
   .mp-name { flex: 1; font-size: 9px; color: var(--gold); }
   .mp-pts  { font-size: 10px; color: var(--gold); }
-  .mp-x { background: none; border: 1px solid #3a3a5a; color: var(--dim); font-size: 12px; width: 30px; height: 30px; cursor: pointer; }
+  .mp-x { background: none; border: 1px solid #6d5139; color: var(--dim); font-size: 12px; width: 30px; height: 30px; cursor: pointer; }
   .mp-tags { margin: 5px 0 2px; display: flex; gap: 4px; flex-wrap: wrap; }
   .mp-desc { font-family: var(--read-font); font-size: 18px; line-height: 1.1; color: var(--text); margin: 4px 0 6px; }
   .mp-play { display: flex; gap: 8px; }
@@ -97,13 +97,13 @@
 
   /* Right-hand panel: selected card, hand and the turn buttons, always in view */
   #game-screen #app > .hand-area { grid-column: 2; grid-row: 1 / span 30; position: sticky; top: 0; bottom: auto; align-self: start;
-    height: calc(100vh - 56px); overflow-y: auto; margin: 0; padding: 6px 8px; box-shadow: none; border-top: 0; border-left: 1px solid #2e2e4a;
-    background: #0a0a12; flex-direction: column; }
+    height: calc(100vh - 56px); overflow-y: auto; margin: 0; padding: 6px 8px; box-shadow: none; border-top: 0; border-left: 1px solid #59422d;
+    background: #160f0a; flex-direction: column; }
   #game-screen .piles { flex-direction: row; gap: 6px; }
   #game-screen .hand-cards { flex-wrap: wrap; overflow: visible; gap: 12px 8px; padding: 12px 8px 6px; scroll-snap-type: none; }
   #game-screen .hand-cards > .card { width: 88px; min-width: 88px; }
   #game-screen #app > .actions { position: fixed; right: 0; bottom: 0; width: 316px; margin: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    border-left: 1px solid #2e2e4a; border-top: 1px solid #2e2e4a; z-index: 45; }
+    border-left: 1px solid #59422d; border-top: 1px solid #59422d; z-index: 45; }
   #game-screen .actions > span { display: none; }   /* the hint doesn't fit; the play buttons say it */
 
   .m-preview { padding: 6px 8px; }
