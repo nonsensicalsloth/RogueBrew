@@ -207,26 +207,26 @@
 
 /* ═══ The Cellar (cosmetics picker) and title display ═══ */
 .ach-tabs { max-width: 980px; margin: 0 auto 12px; display: flex; gap: 8px; }
-.ach-tab { font-family: 'Press Start 2P', monospace; font-size: 9px; padding: 8px 14px; background: #14142a; color: #9aa3b8; border: 1px solid #2e2e4a; cursor: pointer; }
-.ach-tab.active { color: var(--gold); border-color: var(--gold); box-shadow: 0 0 8px rgba(255,215,0,.2); }
+.ach-tab { font-family: 'Press Start 2P', monospace; font-size: 9px; padding: 8px 14px; background: #312214; color: #cfbcab; border: 1px solid #59422d; cursor: pointer; }
+.ach-tab.active { color: var(--gold); border-color: var(--gold); box-shadow: 0 0 2px rgba(255,215,0,.2); }
 .cos-row { display: grid; gap: 10px; padding-bottom: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .cos-row-title { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-.cos-tile { border: 1px solid #2e2e4a; background: #12122a; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.cos-tile { border: 1px solid #59422d; background: #302113; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
 .cos-tile.cos-have { cursor: pointer; }
-.cos-tile.cos-have:hover { border-color: #7b7bff; }
-.cos-tile.cos-on { border-color: var(--gold); box-shadow: 0 0 10px rgba(255,215,0,.25); }
+.cos-tile.cos-have:hover { border-color: #e6ba94; }
+.cos-tile.cos-on { border-color: var(--gold); box-shadow: 0 0 3px rgba(255,215,0,.25); }
 .cos-tile.cos-locked .cos-prev, .cos-tile.cos-locked .cos-title-prev { filter: grayscale(.85) brightness(.5); }
 .cos-name { font-size: 8px; color: var(--text); }
 .cos-on .cos-name { color: var(--gold); }
 .cos-worn { color: #7fe08a; font-size: 7px; margin-left: 6px; }
-.cos-blurb { font-family: var(--read-font); font-size: 16px; color: #9aa3b8; line-height: 1.05; }
-.cos-locked .cos-blurb { color: #7a7f98; }
+.cos-blurb { font-family: var(--read-font); font-size: 16px; color: #cfbcab; line-height: 1.05; }
+.cos-locked .cos-blurb { color: #b19882; }
 .cos-prev { pointer-events: none; }
 .cos-prev .lane { margin-bottom: 3px; }
 .cos-prev .lane-cards { display: flex; flex-wrap: nowrap; gap: 4px; }
 .cos-prev .field-card { min-width: 110px; }
-.cos-title-prev { border: 2px solid var(--gold); padding: 8px; text-align: center; background: #0e0e1c; }
-.cos-you { display: block; font-size: 8px; color: #9aa3b8; }
+.cos-title-prev { border: 2px solid var(--gold); padding: 8px; text-align: center; background: #21170e; }
+.cos-you { display: block; font-size: 8px; color: #cfbcab; }
 .cos-you-title { display: block; font-family: var(--read-font); font-size: 18px; color: #c9b26a; margin-top: 2px; }
 .score-title { font-family: var(--read-font); font-size: 15px; color: #c9b26a; line-height: 1; margin-top: -2px; }
 .title-brewer { font-size: 8px; color: #ffcf6e; text-align: center; margin: 8px auto 0; padding: 5px 10px; border: 1px solid #8a6a2a; background: rgba(255,200,80,.06); width: fit-content; }
