@@ -520,8 +520,8 @@ function takeNews() { const n = G._news || []; G._news = []; return n; }
 // someone falls ill, you can usually see why.
 // Difficulty dial: tuned so a cautious Head Brewer reaches Mount Doom about
 // 8 times in 10 (measured with the careful test bot).
-const ILLNESS_SCALE = 1.5;          // how often people fall ill
-const ILLNESS_DMG_SCALE = 1.35;     // how hard each day of illness hits
+const ILLNESS_SCALE = 1.9;          // how often people fall ill
+const ILLNESS_DMG_SCALE = 1.5;      // how hard each day of illness hits
 function illnessRisk(m) {
   let p = 0.002;
   p += (1 - clamp(m.health, 0, 100) / 100) * 0.012;
@@ -727,19 +727,24 @@ function travelDay() {
 
 // ═══════════════════════════════════════════ LOSING HEART
 // A company can give up. If morale stays at 20 or below (Despairing) for
-// four days running, they turn back for the Shire. You're warned when it
+// ten days running, they turn back for the Shire. You're warned when it
 // first gets that low, and again the day before they give up.
-const HEART_FLOOR = 20, HEART_DAYS = 4;
+const HEART_FLOOR = 20, HEART_DAYS = 10;
 // The road wears on you: every day morale drifts a little toward the middle,
 // so good food and fair weather keep spirits up but can't pin them at the top,
 // and a death or a run of hardships really tells.
-const MORALE_HOME = 48, MORALE_DRIFT = 0.05;
+// The fewer of you there are, the lower spirits settle: a full company of six
+// drifts toward 48, a company of three toward about 29. Despair is how a
+// journey that's going badly finally ends.
+const MORALE_DRIFT = 0.05;
+function moraleHome() { return 10 + 38 * partySize() / (1 + G.companions.length); }
 function moraleDay() {
   if (G.gameOver || window._pendingMoraleBreak) return;
-  G.morale = clamp(G.morale + (MORALE_HOME - G.morale) * MORALE_DRIFT, 0, 100);
+  G.morale = clamp(G.morale + (moraleHome() - G.morale) * MORALE_DRIFT, 0, 100);
   if (G.morale > HEART_FLOOR) { G.despairDays = 0; return; }
   G.despairDays = (G.despairDays || 0) + 1;
   if (G.despairDays === 1) news('The company is close to giving up. Rest, eat well, find something to lift them — or they will turn for home.', 'bad');
+  else if (G.despairDays === Math.ceil(HEART_DAYS / 2)) news('Days of grim silence. The company is still walking, but only just. A rest, a good meal, a bit of luck — anything would help.', 'bad');
   else if (G.despairDays === HEART_DAYS - 1) news('Hardly anyone is speaking. One more day like this and they will turn back.', 'bad');
   else if (G.despairDays >= HEART_DAYS) window._pendingMoraleBreak = true;
 }

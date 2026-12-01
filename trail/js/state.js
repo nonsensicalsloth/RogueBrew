@@ -82,7 +82,7 @@ const RATIONS = {
 };
 
 const ROLES = {
-  head_brewer: { label: 'Head Brewer from Michel Delving', coin: 650, mult: 0.7, desc: 'The most coin. Easier start, smaller final score.' },
+  head_brewer: { label: 'Head Brewer from Michel Delving', coin: 600, mult: 0.7, desc: 'The most coin. Easier start, smaller final score.' },
   assistant:   { label: 'Assistant Brewer from Hobbiton',  coin: 500, mult: 1.0, desc: 'Balanced coin. The middle path.' },
   cellarman:   { label: 'Apprentice from Bywater',          coin: 320, mult: 1.5, desc: 'Least coin. Hardest start, biggest score.' },
 };

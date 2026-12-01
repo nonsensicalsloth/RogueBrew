@@ -14,7 +14,7 @@ function missed(rk) {
 
 const STORY = [
   // ── Hop Farmer ────────────────────────────────────────────────────
-  { rk: 'hop_farmer', id: 'hop1', phase: 'early', at: () => G.miles >= 110,
+  { rk: 'hop_farmer', id: 'hop1', phase: 'early', weight: 0.5, at: () => G.miles >= 110,
     beat: (c) => ({ decision: {
       title: c.name + ' stops at the last hedgerow',
       body: c.name + ' stops at the edge of the Shire, beside an old hop-bine climbing a hedge, and doesn\'t move for a long while.\n\n"If I take one more step, it\'ll be the furthest I\'ve ever been from home."',
@@ -67,13 +67,13 @@ const STORY = [
       ] } }) },
 
   // ── Taproom Hand ──────────────────────────────────────────────────
-  { rk: 'taproom_hand', id: 'tap1', phase: 'early', tag: 'song', at: () => G.miles >= 50,
+  { rk: 'taproom_hand', id: 'tap1', phase: 'early', tag: 'song', weight: 0.5, at: () => G.miles >= 50,
     beat: (c) => { changeMorale(6);
       return { title: c.name + ' starts a walking song', text: 'A song about a hobbit, a hill and a very large pie. By evening everyone knows the words, whether they wanted to or not.', aftermath: 'Spirits up.', bad: false }; } },
-  { rk: 'taproom_hand', id: 'tap2', phase: 'mid', tag: 'song', at: () => G.location === 'Rivendell' || (G.miles >= 690 && G.miles < 900),
+  { rk: 'taproom_hand', id: 'tap2', phase: 'mid', tag: 'song', weight: 0.5, at: () => G.location === 'Rivendell' || (G.miles >= 690 && G.miles < 900),
     beat: (c) => { G.pathFlags.rivendellSong = true; changeMorale(6); addNote('sung over in the Hall of Fire');
       return { title: 'A song from the Hall of Fire', text: 'On your last night in Rivendell, ' + c.name + ' sat up by the fire with a very old hobbit who knew a great deal about rhymes. Now there is a brand-new drinking song about the keg.', aftermath: c.name + ' won\'t stop humming it.', bad: false }; } },
-  { rk: 'taproom_hand', id: 'tap3', phase: 'late', tag: 'song', at: () => G.pathFlags.inMordor && G.miles >= 2250,
+  { rk: 'taproom_hand', id: 'tap3', phase: 'late', tag: 'song', weight: 0.5, at: () => G.pathFlags.inMordor && G.miles >= 2250,
     beat: (c) => { const big = G.morale < 40; changeMorale(big ? 25 : 10);
       return { title: c.name + ' sings in the dark', text: G.pathFlags.rivendellSong
           ? 'When it is darkest, ' + c.name + ' starts to sing the song from Rivendell, very quietly. Nobody tells them to stop.'
@@ -188,28 +188,47 @@ const STORY = [
       return gone.length
         ? { title: 'Names on the keg', text: 'One night ' + c.name + ' carves small letters into the keg\'s head with a knife-point: ' + gone.join(', ') + '. "So they get there too."', aftermath: 'Spirits up.', bad: false }
         : { title: 'A mark on the keg', text: c.name + ' carves a tiny mountain into the head of the keg, and a hobbit-hole beneath it. "There and back," ' + c.name + ' says.', aftermath: 'Spirits up.', bad: false }; } },
+  // ── a few more, so each journey draws from a bigger pool ─────────
+  { rk: 'hop_farmer', id: 'hop7', phase: 'mid', at: () => G.miles >= 600 && G.miles < 1800 && !['moria'].includes(landOf()) && !(G.weather && G.weather.type === 'storm'),
+    beat: (c) => { healAll(3); G.miles = Math.max(0, G.miles - 8);
+      return { title: c.name + ' smells the weather', text: c.name + ' stops, sniffs, and looks at the sky for a long time. "Rain by dark. Big rain." You make camp early under an overhang, and at dusk the heavens open on everything but you.', aftermath: 'A dry night. Lose 8 miles.', bad: false }; } },
+  { rk: 'maltster', id: 'malt7', phase: 'early', at: () => G.miles >= 60 && G.miles < 700 && ['shire', 'eriador'].includes(landOf()),
+    beat: (c) => { const f = 15 + Math.round(Math.random() * 10); G.supplies.food += f;
+      return { title: 'A sack of oats', text: c.name + ' falls to talking with a farmer about the barley harvest, and walks away an hour later with a sack of oats and an invitation to come back for the wedding.', aftermath: '+' + f + ' lbs food.', bad: false }; } },
+  { rk: 'taproom_hand', id: 'tap7', phase: 'mid', at: () => G.miles >= 500 && G.miles < 2200,
+    beat: (c) => { changeMorale(6);
+      return { title: 'A riddle game', text: c.name + ' starts a riddle game by the fire. It goes on far too long, gets very silly, and ends with everyone accusing everyone else of cheating.', aftermath: 'Spirits up.', bad: false }; } },
+  { rk: 'cellarman_c', id: 'cel7', phase: 'early', at: () => G.miles >= 250 && G.miles < 900,
+    beat: (c) => { changeMorale(3);
+      return { title: c.name + ' tastes the keg', text: c.name + ' draws off a thimbleful, holds it to the light, sniffs, sips, and thinks for a long minute. "She\'ll do," is all ' + c.name + ' will say. From a cellarman, that\'s high praise.', aftermath: '', bad: false }; } },
+  { rk: 'cooper', id: 'coop7', phase: 'mid', at: () => G.miles >= 700 && G.miles < 2000,
+    beat: (c) => { G.supplies.parts += 1;
+      return { title: 'Scrap iron', text: 'At an abandoned forge by the road, ' + c.name + ' finds a heap of old iron, lights the hearth for an hour, and beats out a hoop and two pony-shoes.', aftermath: '+1 spare gear.', bad: false }; } },
 ];
 
-// Each game, each companion gets two moments from different parts of the
-// road (picked at random from their six), and only one moment in the whole
-// game is a song. So every journey tells a slightly different story.
+// Personal moments should feel special. Each game draws only 3–5 of them
+// from the whole pool (at most one per companion), favouring a spread across
+// the road, and they come at least two weeks apart. The most familiar ones
+// (the songs, the hop cutting) are drawn half as often.
 function storyPlan() {
   if (G._storyPlan) return G._storyPlan;
-  const plan = {}; let song = false;
-  CROLES.forEach(({ rk }) => {
-    const pool = STORY.filter(b => b.rk === rk).sort(() => Math.random() - 0.5);
-    const phases = new Set(); let n = 0;
-    for (const b of pool) {
-      if (n >= 2 || phases.has(b.phase) || (b.tag === 'song' && song)) continue;
-      plan[b.id] = true; phases.add(b.phase); n++; if (b.tag === 'song') song = true;
-    }
-  });
+  const want = 3 + Math.floor(Math.random() * 3);
+  const plan = {}, usedRk = new Set(), phaseN = {}; let song = false;
+  let pool = STORY.slice();
+  while (Object.keys(plan).length < want && pool.length) {
+    pool = pool.filter(b => !usedRk.has(b.rk) && !(b.tag === 'song' && song) && (phaseN[b.phase] || 0) < 2);
+    if (!pool.length) break;
+    const total = pool.reduce((a, b) => a + (b.weight || 1), 0);
+    let r = Math.random() * total, b = pool[0];
+    for (const x of pool) { r -= (x.weight || 1); if (r <= 0) { b = x; break; } }
+    plan[b.id] = true; usedRk.add(b.rk); phaseN[b.phase] = (phaseN[b.phase] || 0) + 1; if (b.tag === 'song') song = true;
+  }
   return (G._storyPlan = plan);
 }
 
-// One personal moment at a time, about a week apart.
+// One personal moment at a time, at least two weeks apart.
 function storyTick() {
-  if (G.day - (G._lastStoryDay == null ? -99 : G._lastStoryDay) < 7) return null;
+  if (G.day - (G._lastStoryDay == null ? -99 : G._lastStoryDay) < 14) return null;
   G._story = G._story || {};
   const plan = storyPlan();
   for (const b of STORY) {
