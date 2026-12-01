@@ -3,24 +3,33 @@
 // legendary names to beat. Kept in this browser.
 
 const TopTen = (() => {
-  const KEY = 'brewtrail_topten_v1';
+  // Seed scores are what a believable run would earn: up to 100 for the
+  // journey and its ending (an excellent run makes about 80), times the role
+  // multiplier (Head Brewer ×0.7, Assistant ×1, Cellarman ×1.5). Bilbo's is a
+  // near-perfect Cellarman run; a good run lands mid-table.
+  const KEY = 'brewtrail_topten_v2', OLD_KEY = 'brewtrail_topten_v1';
   const SEED = [
-    { name: 'Bilbo Baggins',   brew: 'Old Took\'s Reserve',  style: 'Porter',   role: 'Cellarman',      score: 120, day: 168, seed: true },
-    { name: 'Lobelia S-B',     brew: 'Sackville Sour',       style: 'Wheat',    role: 'Head Brewer',    score: 64,  day: 214, seed: true },
-    { name: 'Farmer Maggot',   brew: 'Mushroom Mild',        style: 'Pale Ale', role: 'Assistant',      score: 78,  day: 190, seed: true },
-    { name: 'The Gaffer',      brew: 'Bagshot Bitter',       style: 'Stout',    role: 'Assistant',      score: 92,  day: 181, seed: true },
-    { name: 'Rosie Cotton',    brew: 'Green Dragon Gold',    style: 'Lager',    role: 'Cellarman',      score: 105, day: 175, seed: true },
-    { name: 'Fatty Bolger',    brew: 'Second Breakfast Ale', style: 'Porter',   role: 'Head Brewer',    score: 48,  day: 232, seed: true },
-    { name: 'Old Noakes',      brew: 'Bywater Brown',        style: 'Stout',    role: 'Assistant',      score: 55,  day: 222, seed: true },
-    { name: 'Barliman B.',     brew: 'Prancing Pony Pale',   style: 'Pale Ale', role: 'Head Brewer',    score: 70,  day: 199, seed: true },
-    { name: 'Ted Sandyman',    brew: 'Mill-Race IPA',        style: 'IPA',      role: 'Assistant',      score: 40,  day: 240, seed: true },
-    { name: 'Hamfast Gamgee',  brew: 'Gaffer\'s Garden',     style: 'Wheat',    role: 'Cellarman',      score: 84,  day: 188, seed: true },
+    { name: 'Bilbo Baggins',   brew: 'Old Took\'s Reserve',  style: 'Porter',   role: 'Cellarman',      score: 115, day: 168, seed: true },
+    { name: 'Rosie Cotton',    brew: 'Green Dragon Gold',    style: 'Lager',    role: 'Cellarman',      score: 98,  day: 175, seed: true },
+    { name: 'The Gaffer',      brew: 'Bagshot Bitter',       style: 'Stout',    role: 'Assistant',      score: 84,  day: 181, seed: true },
+    { name: 'Hamfast Gamgee',  brew: 'Gaffer\'s Garden',     style: 'Wheat',    role: 'Cellarman',      score: 78,  day: 188, seed: true },
+    { name: 'Farmer Maggot',   brew: 'Mushroom Mild',        style: 'Pale Ale', role: 'Assistant',      score: 70,  day: 190, seed: true },
+    { name: 'Barliman B.',     brew: 'Prancing Pony Pale',   style: 'Pale Ale', role: 'Head Brewer',    score: 56,  day: 199, seed: true },
+    { name: 'Lobelia S-B',     brew: 'Sackville Sour',       style: 'Wheat',    role: 'Head Brewer',    score: 50,  day: 214, seed: true },
+    { name: 'Old Noakes',      brew: 'Bywater Brown',        style: 'Stout',    role: 'Assistant',      score: 45,  day: 222, seed: true },
+    { name: 'Fatty Bolger',    brew: 'Second Breakfast Ale', style: 'Porter',   role: 'Head Brewer',    score: 38,  day: 232, seed: true },
+    { name: 'Ted Sandyman',    brew: 'Mill-Race IPA',        style: 'IPA',      role: 'Assistant',      score: 32,  day: 240, seed: true },
   ];
 
   function all() {
     let list;
     try { list = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { list = null; }
-    if (!Array.isArray(list)) list = SEED.slice();
+    if (!Array.isArray(list)) {
+      // First time with the new seeds: keep any real journeys from the old list
+      let old = [];
+      try { old = (JSON.parse(localStorage.getItem(OLD_KEY) || '[]') || []).filter(e => !e.seed); } catch (e) { old = []; }
+      list = SEED.concat(old);
+    }
     return list.sort((a, b) => b.score - a.score).slice(0, 10);
   }
 
