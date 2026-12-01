@@ -96,7 +96,7 @@
   <h2>Changes</h2>
   <p>If this ever changes, we'll update this page and the date at the top.</p>
 
-  <a class="back" href="./">← Back to RogueBrew</a>
+  <a class="back" id="back-link" href="./">← Back to RogueBrew</a>
 </main>
 
 <script>
@@ -130,6 +130,20 @@
       render();
     });
     render();
+
+    // If they came here from another page on this site (a game, the taproom...),
+    // send the back link to that page instead of always to the main menu.
+    var back = document.getElementById('back-link');
+    try {
+      var ref = document.referrer ? new URL(document.referrer) : null;
+      if (ref && ref.origin === location.origin && ref.pathname !== location.pathname) {
+        back.href = ref.href;
+        back.textContent = '← Back';
+        back.addEventListener('click', function (e) {
+          if (history.length > 1) { e.preventDefault(); history.back(); }
+        });
+      }
+    } catch (e) {}
   })();
 </script>
 </body>
