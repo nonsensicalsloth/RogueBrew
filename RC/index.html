@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>New Glory RC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a toy in a working brewery: playful, but built from real steel and concrete.
+IDEA: an RC transmitter + a keg tag: chunky condensed labels, steel-grey glass panels.
+PICTURE: the 3D production hall itself, full-bleed; HUD stays on the edges.
+COLOUR and TYPE: stainless greys, track orange #ff6a14 as the one accent, car teal #0f8f86; Barlow Condensed.
+LAYOUT: speed bottom-left, mode buttons top-right, build palette as a bottom tray; touch pads on phones.
+*/
+:root{color-scheme:dark;--glass:rgba(18,22,26,.72);--line:rgba(255,255,255,.14);--ink:#f3f1ec;--mute:#aab3ba;--acc:#ff6a14;--teal:#16b3a6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd6db;font:600 16px/1.3 "Barlow Condensed",Arial,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+#app canvas{display:block}
+button{font:inherit;color:inherit;background:var(--glass);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);letter-spacing:.02em}
+button:hover{border-color:rgba(255,255,255,.35)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#1a0d04}
+.panel{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#brand{top:12px;left:12px;padding:8px 14px 9px;display:flex;gap:12px;align-items:center}
+#brand b{font-size:22px;font-weight:800;letter-spacing:.01em}
+#brand small{color:var(--mute);font-size:14px;font-weight:500}
+#brand .dot{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(255,106,20,.25)}
+#top{position:fixed;top:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+#speedo{left:12px;bottom:12px;padding:10px 16px 12px;width:200px}
+#speedo .n{font-size:58px;font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+#speedo .u{font-size:16px;color:var(--mute);margin-left:4px}
+#speedo .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+#spdBar{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--acc))}
+#speedo .row{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:6px;font-weight:500}
+#boostInd{color:var(--mute)}#boostInd.on{color:#ffd21f}
+#help{right:12px;bottom:12px;padding:10px 14px;color:var(--mute);font-size:15px;font-weight:500;max-width:330px}
+#help kbd{font:700 13px/1 "Barlow Condensed",Arial;color:var(--ink);background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:5px;padding:2px 6px;margin-right:3px}
+#help p{margin:2px 0}
+#toast{position:fixed;left:50%;top:70px;transform:translate(-50%,-8px);opacity:0;transition:.2s;background:var(--glass);border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-size:17px;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* build tray */
+#tray{left:50%;transform:translateX(-50%);bottom:12px;padding:10px;width:min(980px,calc(100vw - 24px));display:none}
+body.building #tray{display:block}
+body.building #speedo,body.building #help,body.building #pads{display:none}
+#palette{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+#palette button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:82px;height:62px;font-size:14px;padding:4px 8px}
+#palette button span{font-size:22px;line-height:1}
+#tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+#tools .sep{flex:1}
+#tools .hint{color:var(--mute);font-size:14px;font-weight:500}
+#io{margin-top:8px}
+#io textarea{width:100%;height:70px;background:rgba(0,0,0,.35);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:13px/1.3 ui-monospace,monospace;padding:8px}
+#io div{display:flex;gap:6px;margin-top:6px}
+/* touch pads */
+#pads{display:none}
+@media (pointer:coarse){
+  #pads{display:block}
+  #help{display:none}
+  #speedo{left:50%;transform:translateX(-50%);bottom:auto;top:66px;width:auto;padding:6px 14px;display:flex;align-items:baseline;gap:10px}
+  #speedo .n{font-size:34px}#speedo .bar,#speedo .row{display:none}
+}
+.pad{position:fixed;bottom:18px;width:84px;height:84px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;font-size:30px;font-weight:800}
+.pad.on{background:var(--acc);color:#1a0d04}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#1a1e22;color:var(--ink);z-index:10}
+#loading div{text-align:center}
+#loading b{display:block;font-size:44px;font-weight:800}
+#loading span{color:var(--mute);font-weight:500}
+@media (max-width:600px){#brand{display:none}#top{left:8px;right:8px;max-width:none;justify-content:space-between;gap:6px}#top button{flex:1;padding:0 6px;font-size:15px}}
+#trackMenu{position:fixed;top:72px;right:16px;width:min(360px,calc(100vw - 32px));padding:10px;z-index:30;max-height:calc(100vh - 100px);overflow:auto}
+#trackMenu .tmHead{font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:2px 4px 8px}
+#trackList button{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 6px;min-height:0;line-height:1.3}
+#trackList button b{display:block;font-size:16px}
+#trackList button small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+#trackList button.cur{border-color:#ff8a3d;box-shadow:0 0 0 1px #ff8a3d inset}
+#trackList button.cur b::after{content:' · current';color:#ff8a3d;font-size:12px;font-weight:600}
+#speedo .nitro{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;letter-spacing:.08em;color:var(--mute)}
+#speedo .nbar{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+#nitroBar{height:100%;width:100%;background:linear-gradient(90deg,#2bd4ff,#a46bff);transition:width .1s}
+#nitroBar.low{background:#ff4d4d}
+#scorePanel{left:12px;top:72px;padding:8px 14px 10px;min-width:150px}
+#scorePanel .lbl,#timerPanel .lbl{font-size:12px;letter-spacing:.12em;color:var(--mute)}
+#score{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:#ffd84a}
+#combo{font-size:18px;font-weight:800;color:var(--acc);min-height:20px}
+#timerPanel{left:12px;top:172px;padding:8px 14px 10px;min-width:150px}
+#clock{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#timerPanel .sub{font-size:13px;color:var(--mute);margin-top:3px}
+#capPanel{left:12px;top:262px;padding:8px 14px 10px;min-width:150px;cursor:pointer;pointer-events:auto}
+#capPanel .lbl{font-size:12px;letter-spacing:.12em;color:var(--mute)}
+#capN{font:italic 800 28px/1.1 "Barlow Condensed",Arial;color:#ffd84a}
+#capList{display:none;margin-top:6px;font-size:13px;line-height:1.5;color:var(--mute);max-height:calc(100vh - 470px);min-height:90px;overflow:auto}
+#capPanel.open{z-index:12;background:rgba(20,22,26,.92)}
+#capPanel.open #capList{display:block}
+#capList .got{color:#ffd84a}
+#capList button{margin-top:6px;font:inherit;font-size:12px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:3px 8px;cursor:pointer}
+#stunt .ln:first-child{font-size:40px}
+#stunt{position:fixed;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:20}
+#stunt .ln{font:italic 800 34px/1.05 "Barlow Condensed",Arial;color:#fff;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.6);letter-spacing:.02em;animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
+#stunt .pts{font:italic 800 46px/1.1 "Barlow Condensed",Arial;color:#ffd84a;text-shadow:0 3px 0 #000,0 0 22px rgba(255,170,0,.6);animation:pop .35s .08s cubic-bezier(.2,1.6,.4,1) both}
+#stunt .wreck{font:italic 800 64px/1 "Barlow Condensed",Arial;color:#ff3b30;text-shadow:0 4px 0 #000;animation:shake .5s both}
+#stunt.out{opacity:0;transition:opacity .4s}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-14px) rotate(-3deg)}40%{transform:translateX(12px) rotate(2deg)}60%{transform:translateX(-8px)}80%{transform:translateX(5px)}}
+#banner{position:fixed;left:50%;top:14%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:21}
+#banner.show{opacity:1}
+#banner .big{font:italic 800 58px/1 "Barlow Condensed",Arial;color:#fff;text-shadow:0 4px 0 #000;letter-spacing:.03em}
+#banner .small{font:700 20px/1.3 "Barlow Condensed",Arial;color:#ffd84a;text-shadow:0 2px 0 #000;margin-top:6px}
+@media (max-width:700px){#scorePanel,#timerPanel,#capPanel{transform:scale(.85);transform-origin:top left}#timerPanel{top:150px}#capPanel{top:226px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading"><div><b>New Glory RC</b><span id="loadmsg">Loading…</span></div></div>
+
+<div id="brand" class="panel"><span class="dot"></span><b>New Glory RC</b><small>Production hall · Sacramento</small></div>
+<div id="top">
+  <button id="tracksBtn">🏁 Tracks</button>
+  <button id="buildBtn">🧱 Build</button>
+  <button id="camBtn">🎥 Chase</button>
+  <button id="flipBtn" title="Flip upright (R)">↻ Flip</button>
+  <button id="resetBtn" title="Restart run (Backspace)">⟲ Restart</button>
+</div>
+
+<div id="speedo" class="panel">
+  <div><span class="n" id="spd">0</span><span class="u">scale mph</span></div>
+  <div class="bar"><div id="spdBar"></div></div>
+  <div class="row"><span>Best <b id="best">0</b></span><span id="boostInd">⚡ Boost</span></div>
+  <div class="nitro"><span>NITRO</span><div class="nbar"><div id="nitroBar"></div></div></div>
+</div>
+<div id="scorePanel" class="panel">
+  <div class="lbl">STUNT SCORE</div><div id="score">0</div><div id="combo"></div>
+</div>
+<div id="timerPanel" class="panel">
+  <div class="lbl" id="lapLbl">TIME</div><div id="clock">0:00.00</div><div class="sub">BEST <b id="bestTime">—</b></div>
+</div>
+<div id="capPanel" class="panel" title="Click for the list">
+  <div class="lbl">BOTTLE CAPS</div><div id="capN">0 / 0</div><div id="capList"></div>
+</div>
+<div id="stunt"></div>
+<div id="banner"><div class="big"></div><div class="small"></div></div>
+
+<div id="help" class="panel">
+  <p><kbd>W</kbd><kbd>S</kbd> gas / brake · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Shift</kbd> nitro · <kbd>Space</kbd> drift</p>
+  <p><b>In the air:</b> <kbd>W</kbd><kbd>S</kbd> flip · <kbd>A</kbd><kbd>D</kbd> spin · <kbd>Q</kbd><kbd>E</kbd> roll — land on your wheels!</p>
+  <p>Find the hidden <b style="color:#ffd84a">bottle caps</b> — follow the gold beams!</p>
+  <p><kbd>T</kbd> checkpoint · <kbd>R</kbd> flip · <kbd>C</kbd> camera · <kbd>M</kbd> sound · <kbd>B</kbd> build</p>
+</div>
+
+<div id="trackMenu" class="panel" hidden>
+  <div class="tmHead">Pick a track</div>
+  <div id="trackList"></div>
+</div>
+<div id="tray" class="panel">
+  <div id="palette"></div>
+  <div id="tools">
+    <button id="rotL" title="Rotate left (Q)">⟲ Q</button>
+    <button id="rotR" title="Rotate right (E)">⟳ E</button>
+    <button id="upBtn" title="Raise (R)">▲ R</button>
+    <button id="downBtn" title="Lower (F)">▼ F</button>
+    <button id="delBtn" title="Delete mode (X)">✕ Delete</button>
+    <button id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+    <span class="sep"></span>
+    <span class="hint">Tap to place · pieces snap to open track ends · drag to orbit</span>
+    <button id="presetBtn">Starter track</button>
+    <button id="shareBtn">Track code</button>
+    <button id="clearBtn">Clear all</button>
+  </div>
+  <div id="io" hidden>
+    <textarea id="ioText" spellcheck="false"></textarea>
+    <div><button id="copyBtn">Copy</button><button id="loadBtn">Load pasted code</button></div>
+  </div>
+</div>
+
+<div id="pads">
+  <div class="pad" data-touch="left" style="left:16px">◀</div>
+  <div class="pad" data-touch="right" style="left:110px">▶</div>
+  <div class="pad" data-touch="brake" style="right:110px">▼</div>
+  <div class="pad" data-touch="gas" style="right:16px">▲</div>
+  <div class="pad" data-touch="boost" style="right:63px;bottom:112px;width:64px;height:64px;font-size:22px">⚡</div>
+</div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
