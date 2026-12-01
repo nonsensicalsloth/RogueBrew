@@ -333,10 +333,12 @@ function renderMap() {
 
   svg += '</svg>';
 
-  // Legend: only the room types in this act
-  const types = [...new Set(actNodes.flat().map(n => n.type))];
-  const legend = `<div class="map-legend">${types.map(t =>
-    `<span style="color:${NODE_COLORS[t]}">${NODE_ICONS[t]} ${NODE_NAMES[t]}</span>`).join('')}</div>`;
+  const LEGEND_ORDER = ['battle', 'festival', 'event', 'draft', 'shop', 'rest', 'lab', 'barrel', 'collab', 'taproom', 'contract', 'disaster', 'boss'];
+  // Legend: every stop type, always in the same order; ones that aren't on this act's map are dimmed
+  const here = new Set(actNodes.flat().filter(Boolean).map(n => n.type));
+  const legend = `<div class="map-legend">${LEGEND_ORDER.map(t => here.has(t)
+    ? `<span style="color:${NODE_COLORS[t]}">${NODE_ICONS[t]} ${NODE_NAMES[t]}</span>`
+    : `<span class="legend-absent" style="color:${NODE_COLORS[t]}" title="Not on this act's map">${NODE_ICONS[t]} ${NODE_NAMES[t]}</span>`).join('')}</div>`;
 
   el.innerHTML = legend + mapUpcomingHtml(actNodes.flat().filter(n => choices.has(n.id))) + svg;
 

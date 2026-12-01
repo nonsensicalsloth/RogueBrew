@@ -959,6 +959,7 @@ body::after {
 .map-legend { font-family: var(--read-font); font-size: 15px !important; gap: 6px 8px !important; padding: 10px 12px 12px !important;
   border-bottom: 1px solid var(--border); margin-bottom: 8px; }
 .map-legend span { padding: 0 6px; border: 1px solid currentColor; border-radius: 3px; opacity: .85; }
+.map-legend span.legend-absent { opacity: .3; border-style: dashed; }
 .map-label { font-family: var(--read-font); }
 .map-node-grey { filter: grayscale(1); }
 
