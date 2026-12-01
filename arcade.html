@@ -8,6 +8,8 @@
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-H3NCNGHN55"></script>
   <script>
+    // Respect the opt-out button on privacy.html
+    try { if (localStorage.getItem('roguebrew_analytics_optout') === '1') window['ga-disable-G-H3NCNGHN55'] = true; } catch (e) {}
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
@@ -144,5 +146,6 @@
   </ul>
 
   <a class="back" href="./">← Back to RogueBrew</a>
+  <a class="back" href="privacy.html" style="margin-top:10px;">Privacy</a>
 </body>
 </html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy — RogueBrew</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1a1a1a;
+      --bg2: #2d2d2d;
+      --border: #555555;
+      --accent: #d4af37;
+      --gold: #ffd700;
+      --text: #e0e0e0;
+      --text-dim: #9a9a9a;
+      --green: #4caf50;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      padding: 48px 16px 40px;
+    }
+    main { max-width: 680px; margin: 0 auto; }
+    h1, h2, .btn { font-family: 'Press Start 2P', monospace; }
+    h1 {
+      font-size: clamp(16px, 4vw, 24px);
+      color: var(--gold);
+      text-shadow: 0 0 16px rgba(255,215,0,0.5);
+      margin-bottom: 8px;
+    }
+    .updated { color: var(--text-dim); font-size: 13px; margin-bottom: 32px; }
+    h2 { font-size: 11px; color: var(--accent); margin: 32px 0 12px; line-height: 1.8; }
+    p, li { margin-bottom: 10px; }
+    ul { padding-left: 22px; }
+    a { color: var(--accent); }
+    .optout {
+      background: var(--bg2);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 20px;
+      margin-top: 8px;
+    }
+    #status { font-weight: 600; margin-bottom: 14px; }
+    #status.off { color: var(--green); }
+    .btn {
+      font-size: 10px;
+      padding: 12px 16px;
+      background: var(--accent);
+      color: #1a1a1a;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn:hover, .btn:focus-visible { background: var(--gold); outline: none; }
+    .small { color: var(--text-dim); font-size: 14px; margin-top: 12px; }
+    .back { display: inline-block; margin-top: 40px; color: var(--text-dim); text-decoration: none; font-size: 14px; }
+    .back:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Privacy</h1>
+  <div class="updated">Last updated: December 1, 2026</div>
+
+  <p>RogueBrew is a free hobby project. There are no accounts, no ads, and nothing to buy. Here's everything the site does with information about you.</p>
+
+  <h2>Your game saves</h2>
+  <p>Your progress, achievements and settings are saved in your own browser (in "local storage"). They're never sent to us or anyone else. Clearing your browser's data for this site will erase them.</p>
+
+  <h2>Google Analytics</h2>
+  <p>Some pages use Google Analytics to count visits so we can see how many people play and which pages they use. It sets cookies in your browser and sends Google information like the pages you visit, roughly where you are (country or city), and your device and browser type. Google doesn't store your full IP address. We don't use Analytics for advertising, and we can't see who you are.</p>
+  <p>You can read more in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses information from sites that use its services</a>.</p>
+
+  <h2>Cloudflare</h2>
+  <p>The site is served through Cloudflare, which also counts visits. Cloudflare's analytics don't use cookies and don't track you from page to page or site to site.</p>
+
+  <h2>Opting out</h2>
+  <div class="optout">
+    <div id="status">Checking…</div>
+    <button id="toggle" class="btn" type="button">…</button>
+    <p class="small">This setting only applies to this site, in this browser. Your game saves aren't affected either way.</p>
+  </div>
+  <p style="margin-top:16px;">To opt out everywhere, you can install Google's <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Analytics opt-out browser add-on</a>, or use a tracker blocker such as uBlock Origin.</p>
+
+  <h2>Changes</h2>
+  <p>If this ever changes, we'll update this page and the date at the top.</p>
+
+  <a class="back" href="./">← Back to RogueBrew</a>
+</main>
+
+<script>
+  (function () {
+    var KEY = 'roguebrew_analytics_optout';
+    var status = document.getElementById('status');
+    var btn = document.getElementById('toggle');
+
+    function isOptedOut() {
+      try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+    }
+    function render() {
+      if (isOptedOut()) {
+        status.textContent = '✓ You are opted out. Google Analytics is turned off for you on this site.';
+        status.className = 'off';
+        btn.textContent = 'Turn analytics back on';
+      } else {
+        status.textContent = 'Google Analytics is currently on for you.';
+        status.className = '';
+        btn.textContent = "Don't track me";
+      }
+    }
+    btn.addEventListener('click', function () {
+      try {
+        if (isOptedOut()) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, '1');
+      } catch (e) {
+        status.textContent = "Your browser blocked saving this setting. Try the browser add-on below instead.";
+        return;
+      }
+      render();
+    });
+    render();
+  })();
+</script>
+</body>
+</html>

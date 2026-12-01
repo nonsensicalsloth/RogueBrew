@@ -7,6 +7,8 @@
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-H3NCNGHN55"></script>
   <script>
+    // Respect the opt-out button on privacy.html
+    try { if (localStorage.getItem('roguebrew_analytics_optout') === '1') window['ga-disable-G-H3NCNGHN55'] = true; } catch (e) {}
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
@@ -38,6 +40,7 @@
     <button onclick="openHallOfFameModal()" class="btn-secondary">🏛️ Hall of Fame</button>
     <button onclick="openPatchNotesModal()" class="btn-secondary">📋 Patch Notes</button>
   </div>
+  <a href="privacy.html" style="color:var(--text-dim);font-size:8px;margin-top:14px;text-decoration:none;">Privacy</a>
 </div>
 
 <!-- ===== TRAINER SELECT ===== -->
