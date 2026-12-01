@@ -11,7 +11,7 @@
 const ITEMS = {
   food:    { label: 'lbs of food', one: 'lb of food', value: 0.12, round: 10, min: 10 },  // traders value food above the store's bulk price
   arrows:  { label: 'arrows',      one: 'arrow',      value: 0.4,  round: 5,  min: 5 },
-  parts:   { label: 'spare parts', one: 'spare part', value: 15,   round: 1,  min: 1 },
+  parts:   { label: 'spare gear', one: 'piece of spare gear', value: 15,   round: 1,  min: 1 },
   ponies:  { label: 'pack ponies', one: 'pack pony',  value: 40,   round: 1,  min: 1 },
   athelas: { label: 'athelas',     one: 'athelas',    value: 20,   round: 1,  min: 1 },
   blades:  { label: 'blades',      one: 'blade',      value: 25,   round: 1,  min: 1 },

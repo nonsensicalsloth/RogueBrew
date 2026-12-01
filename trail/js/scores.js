@@ -5,14 +5,14 @@
 const TopTen = (() => {
   // Seed scores are what a believable run would earn: up to 100 for the
   // journey and its ending (an excellent run makes about 80), times the role
-  // multiplier (Head Brewer ×0.7, Assistant ×1, Cellarman ×1.5). Bilbo's is a
-  // near-perfect Cellarman run; a good run lands mid-table.
+  // multiplier (Head Brewer ×0.7, Assistant ×1, Apprentice ×1.5). Bilbo's is a
+  // near-perfect Apprentice run; a good run lands mid-table.
   const KEY = 'brewtrail_topten_v2', OLD_KEY = 'brewtrail_topten_v1';
   const SEED = [
-    { name: 'Bilbo Baggins',   brew: 'Old Took\'s Reserve',  style: 'Porter',   role: 'Cellarman',      score: 115, day: 168, seed: true },
-    { name: 'Rosie Cotton',    brew: 'Green Dragon Gold',    style: 'Lager',    role: 'Cellarman',      score: 98,  day: 175, seed: true },
+    { name: 'Bilbo Baggins',   brew: 'Old Took\'s Reserve',  style: 'Porter',   role: 'Apprentice',     score: 115, day: 168, seed: true },
+    { name: 'Rosie Cotton',    brew: 'Green Dragon Gold',    style: 'Lager',    role: 'Apprentice',     score: 98,  day: 175, seed: true },
     { name: 'The Gaffer',      brew: 'Bagshot Bitter',       style: 'Stout',    role: 'Assistant',      score: 84,  day: 181, seed: true },
-    { name: 'Hamfast Gamgee',  brew: 'Gaffer\'s Garden',     style: 'Wheat',    role: 'Cellarman',      score: 78,  day: 188, seed: true },
+    { name: 'Hamfast Gamgee',  brew: 'Gaffer\'s Garden',     style: 'Wheat',    role: 'Apprentice',     score: 78,  day: 188, seed: true },
     { name: 'Farmer Maggot',   brew: 'Mushroom Mild',        style: 'Pale Ale', role: 'Assistant',      score: 70,  day: 190, seed: true },
     { name: 'Barliman B.',     brew: 'Prancing Pony Pale',   style: 'Pale Ale', role: 'Head Brewer',    score: 56,  day: 199, seed: true },
     { name: 'Lobelia S-B',     brew: 'Sackville Sour',       style: 'Wheat',    role: 'Head Brewer',    score: 50,  day: 214, seed: true },

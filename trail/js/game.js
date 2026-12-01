@@ -76,7 +76,7 @@ const Game = (() => {
       '<p class="hint" id="bs-hint">' + STYLES['Pale Ale'].desc + '</p>' +
       '<div class="form-row"><label>Leave in</label><select id="bm" onchange="Game.styleHint()">' + monthOpts + '</select></div>' +
       '<p class="hint" id="bm-hint">' + DEPART_MONTHS.find(m => m.mo === 8).note + '</p>',
-      '<button class="btn" onclick="Game.setupRole()">Pack the barrel →</button>',
+      '<button class="btn" onclick="Game.setupRole()">Pack the keg →</button>',
       true
     );
   }
@@ -110,11 +110,11 @@ const Game = (() => {
   }
 
   const ROLE_PERKS = {
-    hop_farmer:   'better hunting yields · dry-hops the keg',
-    maltster:     'haggles better prices in towns',
-    taproom_hand: 'sells jugs of brew for more',
-    cellarman_c:  'slows the brew spoiling',
-    cooper:       'repairs the keg without spare parts',
+    hop_farmer:   'knows the land: bigger hunts, finds food when you rest in the wild',
+    maltster:     'knows grain and grain-sellers: cheaper shops, saves spoiling food',
+    taproom_hand: 'keeps spirits up, and sells jugs of brew for more',
+    cellarman_c:  'keeps the keg cool: heat and age spoil it slower',
+    cooper:       'mends loose hoops for free, and lashes the keg so it shakes less',
   };
 
   function pickRole(k) {
@@ -156,7 +156,7 @@ const Game = (() => {
       '"Off to Mordor, is it? With a <i>keg?</i>" Old Hob Brockhouse leans on his counter. "Well, you\'ll need everything, then. ' +
       'Ponies first — you can\'t carry more than a few days\' food on your own backs, and each pony takes ' + CARRY.pony + ' lbs. ' +
       'Six of you eat near enough eighteen pounds a day at full rations, so fill the ponies up. Arrows for hunting in the wild country; a blade or two, for there\'s worse than wolves out there; ' +
-      'spare hoops for that keg. And keep some coin back — Bree and Rivendell sell food, at a price."',
+      'spare hoops for that keg and shoes for the ponies. And keep some coin back — Bree and Rivendell sell food, at a price."',
       checkKit);
   }
 
@@ -1052,7 +1052,7 @@ const Game = (() => {
       '<h4>The Crack of Doom</h4>' +
       '<p>At the end you choose what to do with the brew, and each choice rewards a different journey. <b>The Offering</b> (pour it into the fire) honours how much you carried and how quietly you came — the taste doesn\'t matter. <b>The Toast</b> (share it) honours how good it is and how many of you are left to drink it, plus the friends you made — and if no one is watching, help may come. <b>Keeping it</b> is the biggest prize of all, if nothing has followed you, the Eye hasn\'t found you, and your companions don\'t resent you for it.</p>' +
       '<h4>Your Companions</h4>' +
-      '<p>Each has a trade. The <b>Hop Farmer</b> hunts better and dry-hops the keg. The <b>Maltster</b> haggles in towns. The <b>Taproom Hand</b> sells brew for more. The <b>Cellarman</b> slows spoiling. The <b>Cooper</b> mends the keg. Lose them, lose their skills.</p>' +
+      '<p>Each companion has a trade, and the log tells you when it helps. The <b>Hop Farmer</b> knows the land: bigger hunts, and food foraged on rest days in the wild. The <b>Maltster</b> knows grain and the people who sell it: lower prices in shops, and damp or spoiling sacks caught in time. The <b>Taproom Hand</b> keeps everyone\'s spirits up and sells jugs for more. The <b>Cellarman</b> keeps the keg cool, so heat and age spoil it slower. The <b>Cooper</b> mends loose hoops without spare gear and lashes the keg so rough roads shake it less. Lose one, and the game will remind you what they used to do.</p>' +
       '<h4>Fighting</h4>' +
       '<p>Brigands, orcs, wolves and worse wait on the road. Your <b>fighting strength</b> decides how fights go: how many of you are fit to fight, how many carry <b>blades</b>, whether you have <b>arrows</b>, your health and morale, and any allies you\'ve won. Every fight shows your odds. Buy blades in towns, and remember: each companion you lose makes the next fight harder.</p>' +
       '<p>At the great moments — Weathertop, the Bridge of Khazad-dûm, Shelob\'s lair — you can fight it out yourself in a short action scene. Do well and everyone walks away.</p>' +
@@ -1085,7 +1085,7 @@ const Game = (() => {
       '<div><span>Arrows</span><strong>' + G.supplies.arrows + '</strong></div>' +
       '<div><span>Blades</span><strong>' + G.supplies.blades + (G.pathFlags.dunedainSwords ? ' + 2 Dúnedain' : '') + '</strong></div>' +
       '<div><span>Fighting strength</span><strong>' + mightLabel() + ' (' + partyMight() + ')</strong></div>' +
-      '<div><span>Spare parts</span><strong>' + G.supplies.parts + '</strong></div>' +
+      '<div><span>Spare gear</span><strong>' + G.supplies.parts + '</strong></div>' +
       '<div><span>Pack ponies</span><strong>' + G.supplies.ponies + '</strong></div>' +
       '<div><span>Athelas</span><strong>' + G.supplies.athelas + '</strong></div>' +
       '<div><span>Morale</span><strong>' + moraleLabel() + ' (' + G.morale + ')</strong></div>' +
@@ -1251,6 +1251,13 @@ const Game = (() => {
     });
     rollRecoveries(true);
     takeNews().forEach(([t, c]) => UI.log(t, c));
+    // The Hop Farmer knows the land: a rest day in the wild means something for the pot
+    const hf = memberByRole('hop_farmer');
+    if (hf && !atTown() && !G.pathFlags.inMordor && !['moria', 'mordor'].includes(landOf()) && foodRoom() > 0) {
+      const lean = G.weather && G.weather.type === 'snow' ? 0.3 : gameAbundance();
+      const f = Math.min(foodRoom(), Math.round((6 + Math.random() * 10) * lean));
+      if (f > 0) { G.supplies.food += f; UI.log(hf.name + ' the Hop Farmer forages while you rest: ' + pick(['mushrooms and wild garlic', 'roots and a few late berries', 'nettles, sorrel and a rabbit in a snare', 'hazelnuts and crab-apples']) + '. +' + f + ' lbs food.', 'good'); }
+    }
     if (G.pathFlags.ponyBittenAt != null) {
       G.pathFlags.ponyBittenAt = null;
       UI.log('The bitten pony recovered with rest.', 'good');
@@ -1329,7 +1336,7 @@ const Game = (() => {
     { key: 'food',    label: 'Food',        step: 50, price: 4 },
     { key: 'arrows',  label: 'Arrows',      step: 10, price: 4 },
     { key: 'blades',  label: 'Blades',      step: 1,  price: 25 },
-    { key: 'parts',   label: 'Spare Parts', step: 1,  price: 15 },
+    { key: 'parts',   label: 'Spare Gear',  step: 1,  price: 15 },
     { key: 'ponies',  label: 'Pack Ponies', step: 1,  price: 40 },
     { key: 'athelas', label: 'Athelas',     step: 1,  price: 20 },
   ];
@@ -1337,7 +1344,7 @@ const Game = (() => {
     food: 'Each hobbit eats 2–3 lbs a day',
     arrows: 'For hunting',
     blades: 'Arm the party for fights',
-    parts: 'Hoops and staves to mend the keg',
+    parts: 'Hoops for the keg, shoes for the ponies',
     ponies: 'Each carries ' + CARRY.pony + ' lbs',
     athelas: 'Cures illness at once',
   };
@@ -1559,7 +1566,7 @@ const Game = (() => {
 
     if (choice === 'empty') return { key: 'empty', title: 'Nothing Left', ach: ['empty', 'Arrived with an empty keg'],
       parts: { 'The empty keg': 5, 'Unseen': unseen },
-      text: 'You throw the empty keg into the fire. It burns like any other barrel. The legend will have to wait for someone else — but you made it, and that is a story too.' };
+      text: 'You throw the empty keg into the fire. It burns like any other firewood. The legend will have to wait for someone else — but you made it, and that is a story too.' };
 
     if (choice === 'cast') {
       const flare = f.vol >= 60 ? 'a pillar of golden flame roars up out of Orodruin, high enough to be seen from the Shire'

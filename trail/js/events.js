@@ -159,7 +159,12 @@ const TRAVEL_EVENTS = [
     when: () => G.supplies.food > 60,
     title: 'Food spoiled',
     text: 'The heat got into the packs. Some of the food has gone off.',
-    apply() { const lost = Math.round(G.supplies.food * 0.1); G.supplies.food -= lost; return '−' + lost + ' lbs food.'; }
+    apply() {
+      const m = memberByRole('maltster');
+      const lost = Math.round(G.supplies.food * (m ? 0.03 : 0.1)); G.supplies.food -= lost;
+      if (m) return m.name + ' the Maltster smells the damp in one sack before it spreads, and turns the rest out to air. Only −' + lost + ' lbs food.';
+      return '−' + lost + ' lbs food.' + (missed('maltster') ? ' ' + missed('maltster') + ' would have caught it sooner.' : '');
+    }
   },
 
   // ── PEOPLE ────────────────────────────────────────────────────────
@@ -245,7 +250,7 @@ const TRAVEL_EVENTS = [
     id: 'barrel_leak', bad: true,
     weight: c => 1.5 * c.paceF * (c.reg === 'mountain' || c.reg === 'marsh' ? 1.3 : 1),
     when: () => G.beer > 0,
-    title: 'Barrel fitting works loose',
+    title: 'A hoop works loose',
     text: 'A hoop shifts on the keg. Brew weeps out between the staves.',
     apply() {
       const cooper = memberByRole('cooper');
@@ -256,7 +261,7 @@ const TRAVEL_EVENTS = [
       if (G.supplies.parts > 0) {
         G.supplies.parts--;
         spillBrew(4);
-        return 'Spare part used. −1 part · −4% brew.';
+        return 'You hammer on a spare hoop. −1 spare gear · −4% brew.';
       }
       const gone = missed('cooper');
       if (G.pathFlags.hoopTaught && !G.pathFlags._hoopUsed) {
@@ -265,7 +270,7 @@ const TRAVEL_EVENTS = [
         return 'Nobody has the parts — but you remember ' + (gone || 'the Cooper') + '\'s lesson, and seat the hoop yourselves. −3% brew.';
       }
       const lost = Math.round(spillBrew(rand(8, 15), 3));
-      return (gone ? 'You think of ' + gone + ', who could have fixed it in a minute. ' : 'No spare parts and no cooper. ') + '−' + lost + '% brew.';
+      return (gone ? 'You think of ' + gone + ', who could have fixed it in a minute. ' : 'No spare hoop and no cooper. ') + '−' + lost + '% brew.';
     }
   },
   {
@@ -343,7 +348,7 @@ const TRAVEL_EVENTS = [
       const r = Math.random();
       if (r < 0.4) { const f = rand(20, 60); G.supplies.food += f; return 'Found ' + f + ' lbs of food.'; }
       if (r < 0.65) { const a = rand(5, 15); G.supplies.arrows += a; return 'Found ' + a + ' arrows.'; }
-      if (r < 0.85) { G.supplies.parts++; return 'Found a spare barrel hoop. +1 spare part.'; }
+      if (r < 0.85) { G.supplies.parts++; return 'Found a good iron hoop by the road. +1 spare gear.'; }
       const c = rand(8, 25); G.supplies.coin += c; return 'Found ' + c + ' coin in a forgotten purse.';
     }
   },
@@ -414,10 +419,12 @@ const TRAVEL_EVENTS = [
     text: 'Green cones climbing an old hedge, sticky and fragrant. Harvest time.',
     apply() {
       const hf = memberByRole('hop_farmer');
-      if (hf && G.beer > 0) {
-        G.brewQ = clamp(G.brewQ + 6, 0, 100);
-        addNote('dry-hopped on the road with wild hedgerow hops');
-        return hf.name + ' the Hop Farmer dry-hops the keg. Brew quality +6.';
+      if (hf) {
+        // Hop pillows: an old country cure for sleepless nights
+        const sleepless = Object.keys(G.illnesses).filter(n => G.illnesses[n] === 'sleepless');
+        sleepless.forEach(n => delete G.illnesses[n]);
+        changeMorale(5); healAll(3);
+        return hf.name + ' the Hop Farmer stuffs a few pillows with the cones, the old way. Everyone sleeps like a stone' + (sleepless.length ? ' — even ' + sleepless.join(' and ') + '.' : '.');
       }
       changeMorale(3);
       return 'Nobody knows what to do with them, but they smell like home.';
@@ -463,7 +470,7 @@ const CHOICE_EVENTS = [
             if (Math.random() < 0.5) { G.miles += 18; UI.log('Warmed by your brew, they show you an old dwarf-road that cuts a day off. +18 miles.', 'good'); }
             else { changeAttention(-12); UI.log('"Anyone asking after you will be sent the wrong way," they promise. The Enemy\'s attention falls.', 'good'); }
           } },
-        { label: 'Trade with them', note: 'Dwarf steel, arrows, barrel hoops',
+        { label: 'Trade with them', note: 'Dwarf steel, arrows, keg hoops',
           handler: () => Game.decide(roadTraderDecision('dwarves', 'Trading with dwarves', 'They lay out their wares on a blanket: short heavy blades, arrows, iron hoops.')) },
         { label: 'Wish them well and walk on', note: '', handler: () => UI.log('The dwarves stump off east, singing about gold.', 'dim') },
       ],

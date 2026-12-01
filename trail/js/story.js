@@ -97,7 +97,7 @@ const STORY = [
   // ── Cooper ────────────────────────────────────────────────────────
   { rk: 'cooper', id: 'coop1', phase: 'early', at: () => G.miles >= 250,
     beat: (c) => { G.supplies.parts++;
-      return { title: c.name + ' carves a stave', text: 'At every rest, ' + c.name + ' whittles at a length of fallen oak. Three days later it is a perfect spare stave.', aftermath: '+1 spare part.', bad: false }; } },
+      return { title: c.name + ' carves a stave', text: 'At every rest, ' + c.name + ' whittles at a length of fallen oak. Three days later it is a perfect spare stave.', aftermath: '+1 spare gear.', bad: false }; } },
   { rk: 'cooper', id: 'coop2', phase: 'mid', at: () => G.miles >= 900,
     beat: (c) => { G.pathFlags.hoopTaught = true;
       return { title: 'A lesson in hoops', text: c.name + ' spends an evening teaching everyone how to seat a hoop on the keg. "Just in case," ' + c.name + ' says. Nobody likes the sound of that.', aftermath: 'The party has learned a cooper\'s trick.', bad: false }; } },
@@ -231,7 +231,7 @@ const EPILOGUE = {
     : c.name + ' went home, and never left the Shire again, and was glad of it.',
   maltster: (c) => c.name + ' went into business, and nobody in the Shire ever got a fair price out of them again' + (G.pathFlags.rohanBarley ? ' — malting with barley from Rohan, which nobody else could get.' : '.'),
   taproom_hand: (c) => c.name + (G.pathFlags.rivendellSong ? ' sang the song from Rivendell at the Green Dragon every Highday for fifty years.' : ' kept the Green Dragon\'s taps for fifty years and told this story to anyone who would listen.'),
-  cellarman_c: (c) => c.name + ' became cellarman at the Green Dragon, and still checked every barrel with the back of a hand.',
+  cellarman_c: (c) => c.name + ' became cellarman at the Green Dragon, and still checked every cask with the back of a hand.',
   cooper: (c) => c.name + ' went back to the cooperage. Every keg after carried a little carved mountain on the head.',
 };
 const REMEMBERED = {

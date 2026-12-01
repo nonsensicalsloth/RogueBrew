@@ -916,7 +916,7 @@ const FORKS = {
             G.supplies.food = Math.max(0, G.supplies.food - lost);
             if (Math.random() < 0.4) {
               G.beer = Math.max(0, G.beer - rand(4, 10));
-              UI.log('Forded the Brandywine — the wagon rolled in the current. −' + lost + ' lbs food, brew shaken.', 'bad');
+              UI.log('Forded the Brandywine — a pony stumbled in the current. −' + lost + ' lbs food, brew shaken.', 'bad');
             } else {
               UI.log('Forded the Brandywine — hard crossing. −' + lost + ' lbs food.', 'bad');
             }
@@ -1091,14 +1091,14 @@ const FORKS = {
               };
             }
 
-            // Wagon wheel / pony shoe — 6% per day
+            // A pony throws a shoe — 6% per day
             if (Math.random() < 0.06) {
               if (G.supplies.parts > 0) {
                 G.supplies.parts--;
                 return {
                   title: 'A pony loses a shoe',
-                  text:  'One of the pack ponies threw a shoe on the rough verge. Your cooper fitted a spare.',
-                  aftermath: '−1 spare part.',
+                  text:  'One of the pack ponies threw a shoe on the rough verge. You nail on a spare shoe.',
+                  aftermath: '−1 spare gear.',
                   bad:   false,
                 };
               }
@@ -1108,16 +1108,16 @@ const FORKS = {
                 const lost = rand(20, 50);
                 G.supplies.food = Math.max(0, G.supplies.food - lost);
                 return {
-                  title: 'Wagon wheel cracked',
-                  text:  'A wheel split on a rut and there is no spare part. Had to abandon a pony to lighten the load.',
+                  title: 'A pony goes lame',
+                  text:  'A pony threw a shoe on the stones and there is no spare. It went lame within the hour, and you had to leave it with a farmstead and share out its load.',
                   aftermath: '−1 pony · −' + lost + ' lbs food.',
                   bad:   true,
                 };
               }
               G.day += 1;
               return {
-                title: 'Wagon repair',
-                text:  'A wheel split on a rut. Lost a day patching it with what you had.',
+                title: 'A makeshift shoe',
+                text:  'A pony threw a shoe and there is no spare. Lost a day hammering one out of scrap iron.',
                 aftermath: '+1 day.',
                 bad:   true,
               };
@@ -1375,14 +1375,14 @@ const FORKS = {
               bad:   true,
             };
           }
-          // Wagon wheel / pony shoe — 6%
+          // A pony throws a shoe — 6%
           if (Math.random() < 0.06) {
             if (G.supplies.parts > 0) {
               G.supplies.parts--;
               return {
                 title: 'A pony loses a shoe',
-                text:  'One of the pack ponies threw a shoe on the stony road. Your cooper fitted a spare.',
-                aftermath: '−1 spare part.',
+                text:  'One of the pack ponies threw a shoe on the stony road. You nail on a spare shoe.',
+                aftermath: '−1 spare gear.',
                 bad:   false,
               };
             }
@@ -1391,16 +1391,16 @@ const FORKS = {
               const lost = rand(20, 50);
               G.supplies.food = Math.max(0, G.supplies.food - lost);
               return {
-                title: 'Wagon wheel cracked',
-                text:  'A wheel split on a rut and no spare. Had to abandon a pony to lighten the load.',
+                title: 'A pony goes lame',
+                text:  'A pony threw a shoe and there is no spare. It went lame, and you had to leave it behind and share out its load.',
                 aftermath: '−1 pony · −' + lost + ' lbs food.',
                 bad:   true,
               };
             }
             G.day += 1;
             return {
-              title: 'Wagon repair',
-              text:  'A wheel split. Lost a day patching it.',
+              title: 'A makeshift shoe',
+              text:  'A pony threw a shoe. Lost a day making do.',
               aftermath: '+1 day.',
               bad:   true,
             };
@@ -2941,21 +2941,21 @@ const FORKS = {
                 bad:   true,
               };
             }
-            // Wagon wheel — 4%
+            // A pony throws a shoe — 4%
             if (Math.random() < 0.04) {
               if (G.supplies.parts > 0) {
                 G.supplies.parts--;
                 return {
                   title: 'A pony loses a shoe',
-                  text:  'A pony threw a shoe on a flint-rock. Your cooper fitted a spare.',
-                  aftermath: '−1 spare part.',
+                  text:  'A pony threw a shoe on a flint-rock. You nail on a spare shoe.',
+                  aftermath: '−1 spare gear.',
                   bad:   false,
                 };
               }
               G.day += 1;
               return {
-                title: 'Wagon repair',
-                text:  'A wheel split. Lost a day patching it with what you had.',
+                title: 'A makeshift shoe',
+                text:  'A pony threw a shoe and there is no spare. Lost a day hammering one out of scrap iron.',
                 aftermath: '+1 day.',
                 bad:   true,
               };

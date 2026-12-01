@@ -177,7 +177,7 @@ function brewBandNews(before, settled) {
     const why = { heat: 'The heat is getting into the keg. Rest in the shade through hot days, and keep moving when it\'s cool.',
                   shaken: 'The keg\'s been shaken about and the beer is cloudy and lively. A day or two of rest will let it settle.',
                   spill: 'Water and grit got into the keg.',
-                  age: 'It\'s been a long time in the barrel.' }[G._qCause || 'age'];
+                  age: 'It\'s been a long time in the keg.' }[G._qCause || 'age'];
     news('The ' + n + ' has gone from ' + before.toLowerCase() + ' to ' + after.toLowerCase() + '. ' + why, after === 'Turning' || after === 'Skunked' ? 'bad' : 'dim');
   }
   G._qCause = null;
@@ -323,7 +323,10 @@ function befriendRanger() {
 }
 
 // ═══════════════════════════════════════════ MORALE
-function changeMorale(n) { G.morale = clamp(Math.round(G.morale + n), 0, 100); }
+function changeMorale(n) {
+  if (n < 0 && hasLiving('taproom_hand')) n *= 0.75;          // a joke, a song, a story: the Taproom Hand keeps spirits up
+  G.morale = clamp(Math.round(G.morale + n), 0, 100);
+}
 function moraleLabel() {
   const m = G.morale;
   if (m >= 75) return 'High';
