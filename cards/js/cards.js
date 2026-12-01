@@ -1,6 +1,6 @@
 // Bump this whenever card stats change — the title screen shows it so you can
 // confirm the browser is loading the latest card file.
-const CARDS_VERSION = 'new bosses + equipment auction (Nov 30)';
+const CARDS_VERSION = 'chalkboard frame v2 (Nov 30)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
@@ -36,12 +36,12 @@ const CARD_POOL = [
   { id:'crystal75',  name:'Crystal 75',    cat:'malt', lane:'hot', points:16, cost:4, tags:['sweet','toasty'],          desc:'+4 pts for each other card on your hot side.' },
 
   // ── Dark Crystal (explosive but dangerous) ──
-  { id:'crystal80',  name:'Crystal 80',    cat:'malt', lane:'hot', points:18, cost:2, tags:['sweet','toasty'],          desc:'Score = roast tokens x6.' },
+  { id:'crystal80',  name:'Crystal 80',    cat:'malt', lane:'hot', points:18, cost:2, tags:['sweet','toasty'],          desc:'Score = roast x6.' },
   { id:'crystal120', name:'Crystal 120',   cat:'malt', lane:'hot', points:12, cost:2, tags:['sweet','toasty'],          desc:'Choose a crystal malt on your hot side. Crystal 120 absorbs it and gains double its current points.' },
 
   // ── Specialty / Mid-range ──
   { id:'carapils',   name:'Carapils',      cat:'malt', lane:'hot', points:6,  cost:1, tags:['smooth'],          desc:'Cards next to this on your hot side get +3.' },
-  { id:'specialb',   name:'Special B',     cat:'malt', lane:'hot', points:6, cost:2, tags:['sweet','fruity'],          desc:'Score = 6 + roast tokens x6.' },
+  { id:'specialb',   name:'Special B',     cat:'malt', lane:'hot', points:6, cost:2, tags:['sweet','fruity'],          desc:'Score = 6 + roast x6.' },
   { id:'melanoidin', name:'Melanoidin',    cat:'malt', lane:'hot', points:11, cost:2, tags:['malty','toasty'],          desc:'Scores double if it is the 3rd or later malt you play this round. Its value cannot be reduced by other cards.' },
   { id:'aromatic',   name:'Aromatic Malt', cat:'malt', lane:'hot', points:14, cost:2, tags:['malty','bready'],          desc:'Copies the on-play effect of the last malt you played this round.' },
   { id:'biscuit',    name:'Biscuit Malt',  cat:'malt', lane:'hot', points:3,  cost:2, tags:['biscuity','toasty'],       desc:'Scores 3 × the number of cards on your hot side (including itself). Cannot benefit from multipliers.' },
@@ -49,18 +49,18 @@ const CARD_POOL = [
   { id:'caramun',    name:'Caramunich',    cat:'malt', lane:'hot', points:17, cost:2, tags:['sweet','toasty'],          desc:'' },
 
   // ── Dark Malts ──
-  { id:'choc',        name:'Chocolate Malt',   cat:'malt', lane:'hot', points:21, cost:3, tags:['toasty','roasty'],  desc:'Adds 1 roast token.' },
-  { id:'patent',      name:'Black Patent',     cat:'malt', lane:'hot', points:17, cost:3, tags:['roasty'],           desc:'Adds 2 roast tokens.' },
-  { id:'roastedbar',  name:'Roasted Barley',   cat:'malt', lane:'hot', points:21, cost:3, tags:['roasty','dry'],     desc:'Adds 2 roast tokens. If 3+ roast tokens total, +10 bonus pts.' },
+  { id:'choc',        name:'Chocolate Malt',   cat:'malt', lane:'hot', points:21, cost:3, tags:['toasty','roasty'],  desc:'Adds 1 roast.' },
+  { id:'patent',      name:'Black Patent',     cat:'malt', lane:'hot', points:17, cost:3, tags:['roasty'],           desc:'Adds 2 roast.' },
+  { id:'roastedbar',  name:'Roasted Barley',   cat:'malt', lane:'hot', points:21, cost:3, tags:['roasty','dry'],     desc:'Adds 2 roast. If 3+ roast total, +10 bonus pts.' },
   { id:'carafaI',     name:'Carafa I',         cat:'malt', lane:'hot', points:8,  cost:1, tags:['roasty','smooth'],  desc:'Adds 1 roast. Raises your roast limit by 1.' },
   { id:'carafaII',    name:'Carafa II',        cat:'malt', lane:'hot', points:13, cost:2, tags:['roasty','smooth'],  desc:'Adds 1 roast. Raises your roast limit by 1.' },
   { id:'carafaIII',   name:'Carafa III',       cat:'malt', lane:'hot', points:22, cost:3, tags:['roasty','smooth'],  desc:'Adds 2 roast. Raises your roast limit by 1.' },
-  { id:'blackmalt',   name:'Black Malt',       cat:'malt', lane:'hot', points:18, cost:2, tags:['roasty','toasty'],  desc:'Adds 2 roast tokens. An adjacent crystal malt scores double.' },
-  { id:'palechoc',    name:'Pale Chocolate',   cat:'malt', lane:'hot', points:16, cost:2, tags:['toasty','roasty'],  desc:'Adds 1 roast token.' },
+  { id:'blackmalt',   name:'Black Malt',       cat:'malt', lane:'hot', points:18, cost:2, tags:['roasty','toasty'],  desc:'Adds 2 roast. An adjacent crystal malt scores double.' },
+  { id:'palechoc',    name:'Pale Chocolate',   cat:'malt', lane:'hot', points:16, cost:2, tags:['toasty','roasty'],  desc:'Adds 1 roast.' },
   { id:'acidmalt',    name:'Acidulated Malt',       cat:'malt', lane:'hot', points:7,  cost:1, tags:['sour'],            desc:'Give the rival 2 Acid.' },
   { id:'midnightw',   name:'Midnight Wheat',   cat:'malt', lane:'hot', points:16, cost:3, tags:['roasty','smooth'],  desc:'Adds no roast. Every other roasty card on your hot side gets +3.' },
-  { id:'debittered',  name:'De-bittered Black',cat:'malt', lane:'hot', points:16, cost:2, tags:['roasty','smooth'],  desc:'Removes 1 roast token when played.' },
-  { id:'smokedmalt',  name:'Smoked Malt',      cat:'malt', lane:'hot', points:14, cost:2, tags:['roasty','dry'],     desc:'Adds 1 roast token. All other roasty cards on your hot side get +2 pts.' },
+  { id:'debittered',  name:'De-bittered Black',cat:'malt', lane:'hot', points:16, cost:2, tags:['roasty','smooth'],  desc:'Removes 1 roast when played.' },
+  { id:'smokedmalt',  name:'Smoked Malt',      cat:'malt', lane:'hot', points:14, cost:2, tags:['roasty','dry'],     desc:'Adds 1 roast. All other roasty cards on your hot side get +2 pts.' },
 
   // ── Adjuncts ──
 
@@ -82,7 +82,7 @@ const CARD_POOL = [
   // Sweet/pastry adjuncts
   { id:'vanilla',    name:'Vanilla',         cat:'adjunct', lane:'both', points:12, cost:2, tags:['sweet','smooth'],       desc:'Every other sweet card on your board gets +2, including ones played later.' },
   { id:'coconut',    name:'Coconut',         cat:'adjunct', lane:'both', points:11,  cost:2, tags:['sweet','smooth','tropical'], desc:'+2 pts for each other smooth or tropical card on your board.' },
-  { id:'cacaonibs',  name:'Cacao Nibs',      cat:'adjunct', lane:'both', points:19, cost:3, tags:['roasty','bitter'],       desc:'Adds 1 roast token. If Chocolate Malt on hot side, score double.' },
+  { id:'cacaonibs',  name:'Cacao Nibs',      cat:'adjunct', lane:'both', points:19, cost:3, tags:['roasty','bitter'],       desc:'Adds 1 roast. If Chocolate Malt on hot side, score double.' },
   { id:'honey',      name:'Honey',           cat:'adjunct', lane:'hot', points:12, cost:2, tags:['sweet','floral'],        desc:'Costs 0 if it is your first adjunct this round. +3 per floral card on your board.' },
   { id:'maple',      name:'Maple Syrup',     cat:'adjunct', lane:'hot', points:12, cost:2, tags:['sweet','malty'],        desc:'+4 pts for each other malty card on your hot side.' },
   { id:'marshm',     name:'Marshmallow',     cat:'adjunct', lane:'both', points:8,  cost:1, tags:['sweet','smooth'],       desc:'All other smooth cards on your board get +2 pts.' },
@@ -106,7 +106,7 @@ const CARD_POOL = [
   { id:'citrazest',  name:'Grapefruit Zest',      cat:'adjunct', lane:'both', points:8, cost:1, tags:['citrus','bitter'],      desc:'Your next hop costs 1 less.' },
   { id:'vanillabn',  name:'Vanilla Bean',    cat:'adjunct', lane:'both', points:17, cost:3, tags:['sweet','smooth'],       desc:'Every other sweet card on your board gets +3, including ones played later.' },
   { id:'toastedcoc', name:'Toasted Coconut', cat:'adjunct', lane:'both', points:12, cost:2, tags:['sweet','toasty'],       desc:'If another sweet card and a toasty card are on your hot side, +8 pts.' },
-  { id:'coldbrewcof',name:'Cold Brew Coffee',cat:'adjunct', lane:'cold', points:21, cost:3, tags:['toasty','roasty','smooth'], desc:'Adds 1 roast token. Roast penalty threshold +1.' },
+  { id:'coldbrewcof',name:'Cold Brew Coffee',cat:'adjunct', lane:'cold', points:21, cost:3, tags:['toasty','roasty','smooth'], desc:'Adds 1 roast. Raises your roast limit by 1.' },
   { id:'chili',      name:'Chili Pepper',    cat:'adjunct', lane:'both', points:8,  cost:2, tags:['spicy'],          desc:'The rival\'s highest-scoring card loses 6 pts.' },
   { id:'cinnamon',   name:'Cinnamon',        cat:'adjunct', lane:'hot', points:10,  cost:2, tags:['spicy','sweet'],        desc:'+3 pts for each other sweet card on your hot side.' },
   { id:'phantasm',   name:'Phantasm',        cat:'adjunct', lane:'both', points:6,  cost:1, tags:['fruity','thiol'],       desc:'A thiol yeast gives this +8.' },
@@ -153,7 +153,7 @@ const CARD_POOL = [
 
   // Noble & European — the lager hops
   { id:'saaz',       name:'Saaz',               cat:'hop', lane:'both', points:8,  cost:1, tags:['spicy','earthy','noble'],        desc:'+8 if a Pilsner malt is on your hot side.' },
-  { id:'hallertau',  name:'Hallertau Mittelfrüh',cat:'hop', lane:'both', points:8, cost:1, tags:['floral','spicy','noble'],        desc:'+6 if you have no roast tokens.' },
+  { id:'hallertau',  name:'Hallertau Mittelfrüh',cat:'hop', lane:'both', points:8, cost:1, tags:['floral','spicy','noble'],        desc:'+6 if you have no roast.' },
   { id:'tettnang',   name:'Tettnang',           cat:'hop', lane:'both', points:8,  cost:1, tags:['floral','earthy','noble'],        desc:'+2 for each crisp card on your board.' },
   { id:'spalt',      name:'Spalt',              cat:'hop', lane:'both', points:8,  cost:1, tags:['spicy','floral','noble'],        desc:'+2 for each other noble hop on your board.' },
   { id:'hersbrucker',name:'Hersbrucker',        cat:'hop', lane:'both', points:8,  cost:1, tags:['floral','spicy','noble'],        desc:'+2 for each malty card on your board.' },
@@ -207,7 +207,7 @@ const CARD_POOL = [
   // Lager & hybrid
   { id:'w3470',      name:'W-34/70',            cat:'yeast', lane:'cold', points:6,  cost:2, tags:['crisp'],              desc:'+2 per turn. On play: +2 per noble hop. +10 if every hot side card costs 2 or less.' },
   { id:'czechlager', name:'Czech Pils Lager',   cat:'yeast', lane:'cold', points:6,  cost:2, tags:['crisp','malty'],      desc:'+2 per turn. On play: +1 per hop. +8 if Saaz or a Pilsner malt is on your board.' },
-  { id:'kolsch',     name:'Kölsch',             cat:'yeast', lane:'cold', points:6,  cost:2, tags:['crisp'],              desc:'+2 per turn. On play: +1 per hop. +8 if you have no roast tokens.' },
+  { id:'kolsch',     name:'Kölsch',             cat:'yeast', lane:'cold', points:6,  cost:2, tags:['crisp'],              desc:'+2 per turn. On play: +1 per hop. +8 if you have no roast.' },
 
   // Belgian & wheat
   { id:'abbey',      name:'Abbey Ale',          cat:'yeast', lane:'cold', points:9,  cost:3, tags:['fruity','spicy','belgian'],    desc:'+2 per turn. On play: +3 per belgian card and +2 per sweet card on your hot side.' },
@@ -242,7 +242,7 @@ const CARD_POOL = [
   { id:'secondrunnings',name:'Second Runnings', cat:'process',    lane:'hot',  points:6,  cost:3, tags:[],          desc:'Brew the last malt you played this round again, for free. If you have not played one, +8 pts instead.' },
   { id:'spentbread',    name:'Spent Grain Bread',cat:'adjunct',lane:'both', points:6,  cost:1, tags:['bready'],         desc:'+1 pt for each card you have played this round.' },
   { id:'solera',        name:'Solera',          cat:'adjunct', lane:'cold', points:16, cost:3, tags:['oaky','smooth'],  desc:'+2 pts for each card you have played this round.' },
-  { id:'peatmalt',    name:'Peated Malt',    cat:'malt',    lane:'hot',  points:8,  cost:1, tags:['roasty','earthy'], desc:'Give the rival 2 roast tokens.' },
+  { id:'peatmalt',    name:'Peated Malt',    cat:'malt',    lane:'hot',  points:8,  cost:1, tags:['roasty','earthy'], desc:'Give the rival 2 roast.' },
   { id:'brownmalt',   name:'Brown Malt',     cat:'malt',    lane:'hot',  points:12, cost:2, tags:['toasty','malty'],  desc:'+3 pts for each other toasty card on your hot side.' },
   { id:'honeymalt',   name:'Honey Malt',     cat:'malt',    lane:'hot',  points:7,  cost:1, tags:['sweet'],           desc:'Balances bitterness: +4 pts for each bitter card on your board.' },
   { id:'ryemalt',     name:'Rye Malt',       cat:'malt',    lane:'hot',  points:14, cost:2, tags:['spicy','bready','sticky'],  desc:'+3 pts for each other bready card on your hot side.' },
@@ -255,7 +255,7 @@ const CARD_POOL = [
   { id:'oakfoeder',   name:'Oak Foeder',     cat:'adjunct', lane:'cold', points:20, cost:3, tags:['oaky','funky'],    desc:'Every other funky or sour card on your cold side gets +5.' },
   // Pastry stout, pastry sour and witbier support
   { id:'hazelnut',     name:'Hazelnut',          cat:'adjunct', lane:'both', points:10, cost:2, tags:['sweet','toasty','roasty'], desc:'+2 pts for each other roasty card and each other sweet card on your hot side.' },
-  { id:'bourbonbarrel',name:'Bourbon Barrel',    cat:'adjunct', lane:'cold', points:16, cost:3, tags:['oaky','sweet'],            desc:'Every other sweet card on your hot side gets +2 per roast token, including ones played later.' },
+  { id:'bourbonbarrel',name:'Bourbon Barrel',    cat:'adjunct', lane:'cold', points:16, cost:3, tags:['oaky','sweet'],            desc:'Every other sweet card on your hot side gets +2 per roast, including ones played later.' },
   { id:'fruitpuree',   name:'Fruit Purée',       cat:'adjunct', lane:'cold', points:12, cost:2, tags:['sweet','fruity'],          desc:'+2 pts for each other sweet or sour card on your board.' },
   { id:'graham',       name:'Graham Cracker',    cat:'adjunct', lane:'hot',  points:8,  cost:1, tags:['sweet','biscuity','toasty'], desc:'+2 pts for each other sweet card on your board.' },
   { id:'phillysour',   name:'Philly Sour',       cat:'yeast',   lane:'cold', points:6,  cost:2, tags:['sour','fruity'],   desc:'+2 per turn. On play: the rival gets 1 Acid per other sweet or fruity card (max 5). Later sweet or fruity plays add 1 more.' },

@@ -327,7 +327,7 @@ function renderMap() {
       ${isBoss
         ? `<text text-anchor="middle" y="${r + 14}" font-size="15" fill="#e74c3c" class="map-label">${(getRivalDef(node.rival) || {}).short || ''}</text>`
         : ''}
-      ${mapNodeBadges(node, r, canClick)}
+      ${mapNodeBadges(node, r, canClick, x, W)}
     </g>`;
   });
 
@@ -338,28 +338,48 @@ function renderMap() {
   const legend = `<div class="map-legend">${types.map(t =>
     `<span style="color:${NODE_COLORS[t]}">${NODE_ICONS[t]} ${NODE_NAMES[t]}</span>`).join('')}</div>`;
 
-  el.innerHTML = legend + svg;
+  el.innerHTML = legend + mapUpcomingHtml(actNodes.flat().filter(n => choices.has(n.id))) + svg;
 
   // Keep where you are (or your first choice) in view
   const focus = el.querySelector ? el.querySelector('[data-focus]') : null;
   if (focus && focus.scrollIntoView) focus.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
+// Spells out the rules and challenges on the stops you can pick next (works without hover on phones)
+function mapUpcomingHtml(nextNodes) {
+  const lines = [], seen = new Set();
+  nextNodes.forEach(n => {
+    const rule = n.rule && COMP_RULES[n.rule];
+    if (rule && !seen.has('r' + n.rule)) { seen.add('r' + n.rule); lines.push(`<span class="up-rule">${rule.icon} <b>${rule.name}</b>: ${rule.desc}</span>`); }
+    const goal = n.goal && typeof JUDGE_GOALS !== 'undefined' && JUDGE_GOALS[n.goal];
+    if (goal && !seen.has('g' + n.goal)) { seen.add('g' + n.goal); lines.push(`<span class="up-goal">🎯 <b>Judge's Challenge, ${goal.name}</b>: ${goal.desc} Bonus reward if you do.</span>`); }
+  });
+  return lines.length ? `<div class="map-upcoming"><div class="up-head">ON YOUR NEXT STOPS</div>${lines.join('')}</div>` : '';
+}
+
 // Little markers for a battle's Competition Rule and Judge's Challenge
-function mapNodeBadges(node, r, canClick) {
+function mapNodeBadges(node, r, canClick, x = 0, W = 0) {
   const marks = [];
   if (node.rule && COMP_RULES[node.rule]) marks.push({ icon: COMP_RULES[node.rule].icon, label: COMP_RULES[node.rule].short, color: '#81d4fa' });
   if (node.goal && typeof JUDGE_GOALS !== 'undefined' && JUDGE_GOALS[node.goal]) marks.push({ icon: '🎯', label: 'Challenge', color: '#ffd700' });
   if (!marks.length) return '';
-  let out = '';
+  const tip = [node.rule && COMP_RULES[node.rule] ? `${COMP_RULES[node.rule].name}: ${COMP_RULES[node.rule].desc}` : '',
+               node.goal && typeof JUDGE_GOALS !== 'undefined' && JUDGE_GOALS[node.goal] ? `Judge's Challenge, ${JUDGE_GOALS[node.goal].name}: ${JUDGE_GOALS[node.goal].desc}` : ''].filter(Boolean).join('\n');
+  let out = `<title>${tip.replace(/</g, '&lt;')}</title>`;
   marks.forEach((m, i) => {
     const bx = r - 1 - i * 15, by = -r + 1;
     out += `<circle cx="${bx}" cy="${by}" r="7.5" fill="#0d0d1a" stroke="${m.color}" stroke-width="1"/>
       <text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="9">${m.icon}</text>`;
   });
   // Under nodes you can pick next, spell the rule out so you can plan your route
-  if (canClick) {
-    out += `<text text-anchor="middle" y="${r + 13}" font-size="14" fill="${marks[0].color}" class="map-label">${marks.map(m => m.label).join(' + ')}</text>`;
+  // (phones skip this: nodes sit close together there, and the panel above the map explains them)
+  if (canClick && !(typeof phoneUI === 'function' && phoneUI())) {
+    // Both a rule and a challenge: keep the label short so it fits under the node
+    const label = marks.length > 1 ? `${marks[0].label} + 🎯` : marks[0].label;
+    // Near the map's edges, anchor the label inward so it isn't clipped
+    const anchor = W && x < 60 ? 'start' : W && x > W - 60 ? 'end' : 'middle';
+    const dx = anchor === 'start' ? -r : anchor === 'end' ? r : 0;
+    out += `<text text-anchor="${anchor}" x="${dx}" y="${r + 13}" font-size="14" fill="${marks[0].color}" class="map-label">${label}</text>`;
   }
   return out;
 }

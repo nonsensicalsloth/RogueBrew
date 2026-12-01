@@ -97,5 +97,5 @@ function bmActiveList(level = bmLevel()) {
 function bmBadgeHtml() {
   const lv = bmLevel();
   if (!lv) return '';
-  return `<span class="relic-icon bm-badge" title="Brewmaster ${lv}\n${bmActiveList(lv).join('\n')}">🎖 ${lv}</span>`;
+  return `<span class="relic-icon bm-badge" title="Brewmaster ${lv}\n${bmActiveList(lv).join('\n')}">🎖 BM ${lv}</span>`;
 }

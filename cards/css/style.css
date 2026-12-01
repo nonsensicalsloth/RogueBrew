@@ -668,10 +668,11 @@ body::after {
 .run-summary { width:100%; max-width:560px; margin-top:10px; }
 .sum-unlock { font-size:9px; color:var(--gold); text-align:center; border:2px solid var(--gold); padding:8px; margin-bottom:10px; animation: mapPulse 1.4s ease-in-out infinite; }
 .sum-reason { font-size:8px; color:var(--dim); text-align:center; margin-bottom:10px; line-height:1.8; }
-.sum-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:6px; margin-bottom:10px; }
+.sum-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:6px; margin-bottom:10px; }
 .sum-stat { background:var(--bg2); border:1px solid var(--border); padding:6px 8px; display:flex; justify-content:space-between; gap:8px; font-size:7px; }
 .sum-stat span { color:var(--dim); }
-.sum-stat b { color:var(--text); text-align:right; }
+.sum-stat b { color:var(--text); text-align:right; white-space:nowrap; min-width:0; }
+.sum-stat span { min-width:0; }
 .sum-line { font-size:7px; line-height:1.9; color:var(--text); margin:4px 0; }
 .sum-deck-title { font-size:8px; color:var(--gold); margin:12px 0 6px; }
 .sum-deck { max-height:220px; overflow-y:auto; }
@@ -1014,7 +1015,7 @@ body::after {
 .res-chip.bad { color: #ff7a7a; border-color: rgba(255,82,82,.6); }
 
 /* Rooms (rest stop, Barrel Room, Lab, Collab Brew, Taproom Night, Supplier Contract) share the event panel */
-#map-special-screen, #map-rest-screen { max-width: 640px; padding-top: 34px; }
+#map-special-screen, #map-rest-screen { max-width: 640px; padding-top: 34px; margin: 0 auto; }
 .room-panel #special-body, .room-panel #rest-card-list { margin-top: 4px; }
 .room-panel #special-body > div { justify-content: center; }
 .room-result:not(:empty) { font-family: var(--read-font); font-size: 20px; color: #69f0ae; text-align: center; margin-top: 14px; line-height: 1.2; }
@@ -1273,3 +1274,11 @@ body.set-no-tips .kw-term, body.set-no-tips [data-tip] { cursor: inherit; }
   .mod-list { grid-template-columns: 1fr; }
   .mod-bar { flex-wrap: wrap; }
 }
+
+/* Map: what's special about your next stops */
+.map-upcoming { display: flex; flex-direction: column; gap: 4px; padding: 8px 14px 10px; border-bottom: 1px solid #2c2c48;
+  font-family: var(--read-font); font-size: 17px; line-height: 1.15; color: #b8bcd0; }
+.map-upcoming .up-head { font-family: inherit; font-size: 14px; letter-spacing: 1px; color: var(--dim); }
+.map-upcoming b { font-weight: normal; }
+.map-upcoming .up-rule b { color: #81d4fa; }
+.map-upcoming .up-goal b { color: var(--gold); }

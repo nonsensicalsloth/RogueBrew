@@ -168,12 +168,20 @@
 .frame-burlap .cos-hand .card { box-shadow: 0 0 0 2px #b89a6a; }
 .frame-burlap .cos-hand .card::before { inset: 4px; }
 
-/* Chalkboard: wooden frame round a slate, chalk outline */
-.frame-chalk .field-card.p { background: radial-gradient(ellipse at 30% 30%, rgba(255,255,255,.04), transparent 60%) padding-box,
-  linear-gradient(#1c2c22, #1c2c22) padding-box, linear-gradient(180deg, #a07040, #6a4420) border-box; }
-.frame-chalk .field-card.p::before, .frame-chalk .cos-hand .card::before { inset: 3px; border-radius: 2px; border: 1.5px dashed rgba(240,240,225,.55); }
-.frame-chalk .cos-hand .card { box-shadow: 0 0 0 3px #8a5a30; }
-.frame-chalk .cos-hand .card::before { inset: 5px; }
+/* Chalkboard: dark green slate in a grained wooden frame, a hand-drawn chalk outline, chalk dust */
+.frame-chalk .field-card.p {
+  background: radial-gradient(ellipse 60% 40% at 25% 30%, rgba(255,255,255,.06), transparent 70%) padding-box,
+              radial-gradient(ellipse 50% 30% at 78% 75%, rgba(255,255,255,.04), transparent 70%) padding-box,
+              linear-gradient(160deg, #24392c, #1a2b21) padding-box,
+              repeating-linear-gradient(90deg, #9a6a3a 0 3px, #845830 3px 5px, #a87644 5px 9px, #7a4e28 9px 11px) border-box;
+  box-shadow: 0 0 0 2px #4a2e14, inset 0 0 10px rgba(0,0,0,.35); }
+.frame-chalk .field-card.p::before, .frame-chalk .cos-hand .card::before { inset: 4px; border: none; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M2.5 3.2 C20 2.2 40 3.6 60 2.6 S90 3.4 97.4 2.8 C98 20 96.8 45 97.6 70 S96.9 92 97.2 97.1 C75 97.9 50 96.6 30 97.5 S8 96.8 2.8 97.3 C2.1 75 3.4 50 2.4 30 S3 9 2.5 3.2' fill='none' stroke='rgba(244,244,232,0.62)' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat; }
+.frame-chalk .field-card.p::after, .frame-chalk .cos-hand .card::after { inset: 0; border-radius: inherit;
+  background: radial-gradient(ellipse 45% 18% at 70% 12%, rgba(255,255,255,.07), transparent 70%),
+              radial-gradient(ellipse 35% 14% at 22% 88%, rgba(255,255,255,.06), transparent 70%); animation: none; }
+.frame-chalk .cos-hand .card { box-shadow: 0 0 0 2px #a87644, 0 0 0 4px #6a4420, 0 0 0 5px #3a2410; }
+.frame-chalk .cos-hand .card::before { inset: 1px; opacity: .75; }
 
 /* Keep top decorations clear of the side label and score */
 .theme-frost  .lane.player-lane.cold-lane { padding-top: 14px; }

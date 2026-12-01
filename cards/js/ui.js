@@ -220,7 +220,7 @@ function abilityButtonHtml() {
     return ` <button class="btn btn-gold" onclick="useAbility()">${b.icon} CHOOSE A TARGET (CLICK TO CANCEL)</button>`;
   }
   const st = abilityStatus();
-  const label = `${b.icon} ${b.ability.name.toUpperCase()} (${b.ability.cost})`;
+  const label = `${b.icon} ${b.ability.name.toUpperCase()} · ${b.ability.cost ? b.ability.cost + ' BUDGET' : 'FREE'}`;
   return st.ok
     ? ` <button class="btn btn-gold" onclick="useAbility()" title="${b.ability.desc}">${label}</button>`
     : ` <button class="btn btn-primary" style="opacity:0.4;cursor:not-allowed;" title="${b.ability.desc}${st.reason ? ' (' + st.reason + ')' : ''}">${label}</button>`;
@@ -233,7 +233,8 @@ function renderActions() {
     : '';
 
   if (state.phase === 'mulligan') {
-    el.innerHTML = `<button class="btn btn-primary" onclick="confirmMulligan()">CONFIRM MULLIGAN (${state.mulSel.length})</button>`;
+    const n = state.mulSel.length;
+    el.innerHTML = `<button class="btn btn-primary" onclick="confirmMulligan()">${n ? `SEND BACK ${n} & DRAW ${n}` : 'KEEP THIS HAND'}</button>`;
   } else if (state.phase === 'play' && state.playerTurn && pendingChoiceActive()) {
     const opt = state.cardTargeting && CARD_TARGETS[state.cardTargeting.kind].optional;
     el.innerHTML = (opt ? `<button class="btn btn-primary" onclick="skipCardTarget()">${opt}</button>`
@@ -267,7 +268,10 @@ function renderRoundWins() {
   const ep = document.getElementById('enemy-pips');
   const pp = document.getElementById('player-pips');
   let eh = '', ph = '';
-  for (let i = 0; i < 3; i++) {
+  const rounds = state.maxRounds || 3;
+  ep.style.visibility = pp.style.visibility = rounds > 1 ? '' : 'hidden';
+  ep.title = pp.title = `Rounds won (best of ${rounds})`;
+  for (let i = 0; i < rounds; i++) {
     const w = state.roundWins[i] || '';
     eh += `<div class="win-pip ${w === 'enemy' ? 'enemy' : w === 'draw' ? 'draw' : ''}"></div>`;
     ph += `<div class="win-pip ${w === 'player' ? 'player' : w === 'draw' ? 'draw' : ''}"></div>`;

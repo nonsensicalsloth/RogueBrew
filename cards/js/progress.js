@@ -1,3 +1,4 @@
+function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
 // progress.js — your long-term record and the end-of-run summary
 //
 //   • Profile (stored in the browser): runs played, wins, wins per brewery,
@@ -116,7 +117,7 @@ function runSummaryHtml(won, reason, newBreweries) {
       ${stat('Bosses beaten', s.bossesBeaten)}
       ${stat('Best round score', s.bestScore)}
       ${stat('Gold earned', s.goldEarned)}
-      ${stat('Reputation left', `${mapState.rep}/${mapState.maxRep}`)}
+      ${stat('Reputation', `${mapState.rep}/${mapState.maxRep}`)}
       ${stat('Final deck', `${draftState.deck.length} cards`)}
     </div>
     ${s.endedBy ? `<div class="sum-line">Ended by <b>${s.endedBy.rival}</b>, ${s.endedBy.e} to ${s.endedBy.p}.</div>` : ''}
@@ -124,7 +125,7 @@ function runSummaryHtml(won, reason, newBreweries) {
     <div class="sum-line">🧰 Equipment: ${relics.length ? relics.map(r => `<span title="${r.desc}">${r.icon} ${r.name}</span>`).join(', ') : 'none'}</div>
     <div class="sum-deck-title">FINAL DECK · ${['malt','hop','yeast','adjunct','process'].filter(c => counts[c]).map(c => `${catIcon(c)} ${counts[c]}`).join('  ')}</div>
     <div class="removal-list sum-deck">${deckPickerHtml('summaryNoop', c => ({ html: `${c.points >= 0 ? '+' : ''}${c.points}`, disabled: false }))}</div>
-    <div class="sum-line" style="color:var(--dim);">Hover a card to see it. Lifetime: ${loadProfile().runs} runs, ${loadProfile().wins} wins.</div>`;
+    <div class="sum-line" style="color:var(--dim);">${typeof touchUI === 'function' && touchUI() ? 'Tap' : 'Hover'} a card to see it. Lifetime: ${plural(loadProfile().runs, 'run')}, ${plural(loadProfile().wins, 'win')}.</div>`;
 }
 
 function showRunSummary(won, reason) {

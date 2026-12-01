@@ -21,7 +21,7 @@ const COSMETICS = [
   { id: 'frost',     kind: 'frame', name: 'Frosted',     ach: 'patience',     blurb: 'Ice creeping in from the corners.' },
   { id: 'charred',   kind: 'frame', name: 'Charred',     ach: 'edge',         blurb: 'Scorched edge, glowing embers.' },
   { id: 'burlap',    kind: 'frame', name: 'Burlap',      ach: 'rice_rescue',  blurb: 'Woven sackcloth with a stitched seam.' },
-  { id: 'chalk',     kind: 'frame', name: 'Chalkboard',  ach: 'full_menu',    blurb: 'A slate in a wooden frame.' },
+  { id: 'chalk',     kind: 'frame', name: 'Chalkboard',  ach: 'full_menu',    blurb: 'Green slate, a grained wooden frame and a hand-drawn chalk line.' },
   // Brewer titles (the rest)
   { id: 'collector',  kind: 'title', name: 'Collector',        ach: 'full_cellar' },
   { id: 'acid',       kind: 'title', name: 'Acid Tongue',      ach: 'pucker' },
