@@ -369,19 +369,20 @@ function mapNodeBadges(node, r, canClick, x = 0, W = 0) {
                node.goal && typeof JUDGE_GOALS !== 'undefined' && JUDGE_GOALS[node.goal] ? `Judge's Challenge, ${JUDGE_GOALS[node.goal].name}: ${JUDGE_GOALS[node.goal].desc}` : ''].filter(Boolean).join('\n');
   let out = `<title>${tip.replace(/</g, '&lt;')}</title>`;
   marks.forEach((m, i) => {
-    const bx = r - 1 - i * 15, by = -r + 1;
-    out += `<circle cx="${bx}" cy="${by}" r="7.5" fill="#0d0d1a" stroke="${m.color}" stroke-width="1"/>
-      <text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="9">${m.icon}</text>`;
+    const bx = r - i * 19, by = -r + 1;
+    out += `<circle cx="${bx}" cy="${by}" r="9.5" fill="#0d0d1a" stroke="${m.color}" stroke-width="1.5"/>
+      <text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="11">${m.icon}</text>`;
   });
   // Under nodes you can pick next, spell the rule out so you can plan your route
   // (phones skip this: nodes sit close together there, and the panel above the map explains them)
   if (canClick && !(typeof phoneUI === 'function' && phoneUI())) {
-    // Both a rule and a challenge: keep the label short so it fits under the node
-    const label = marks.length > 1 ? `${marks[0].label} + 🎯` : marks[0].label;
     // Near the map's edges, anchor the label inward so it isn't clipped
     const anchor = W && x < 60 ? 'start' : W && x > W - 60 ? 'end' : 'middle';
     const dx = anchor === 'start' ? -r : anchor === 'end' ? r : 0;
-    out += `<text text-anchor="${anchor}" x="${dx}" y="${r + 13}" font-size="14" fill="${marks[0].color}" class="map-label">${label}</text>`;
+    // One line per mark (a rule and a challenge stack), each in its own colour
+    marks.forEach((m, i) => {
+      out += `<text text-anchor="${anchor}" x="${dx}" y="${r + 13 + i * 13}" font-size="${marks.length > 1 ? 12 : 14}" fill="${m.color}" class="map-label">${i ? '+ ' : ''}${m.label}</text>`;
+    });
   }
   return out;
 }
