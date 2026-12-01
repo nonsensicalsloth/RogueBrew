@@ -486,7 +486,7 @@ const CHOICE_EVENTS = [
         { label: 'Use athelas on him', note: '−1 athelas · quick, no risk', disabled: G.supplies.athelas < 1, disabledNote: 'No athelas',
           handler: () => {
             G.supplies.athelas--; changeMorale(8);
-            if (Math.random() < 0.6) { changeAttention(-25); const n = befriendRanger(); UI.log('The athelas works at once. He is a Ranger — ' + n + ' — and he owes you: "No one will follow you from here. I will be watching the road." The Enemy\'s attention falls sharply.', 'good'); }
+            if (Math.random() < 0.6) { changeAttention(-25); const n = befriendRanger(); guardRoad(n, 160); UI.log('The athelas works at once. He is a Ranger — ' + n + ' — and he owes you: "I\'ll walk the road ahead of you for a few days. Anything waiting there will deal with me first." The Enemy\'s attention falls sharply.', 'good'); }
             else UI.log('The athelas works at once. He thanks you and goes his way.', 'good');
           } },
         { label: 'Leave him some food', note: '−20 lbs food', disabled: G.supplies.food < 20, disabledNote: 'Not enough food',
@@ -686,7 +686,7 @@ const CHOICE_EVENTS = [
 function pickChoiceEvent(ctx) {
   const seen = G._choiceSeen = G._choiceSeen || {};
   const pool = CHOICE_EVENTS
-    .filter(e => (seen[e.id] || 0) < e.max)
+    .filter(e => (seen[e.id] || 0) < e.max && !(guardActive() && GUARDED_OFF.includes(e.id)))
     .map(e => ({ e, w: e.weight(ctx) }))
     .filter(x => x.w > 0);
   if (!pool.length) return null;

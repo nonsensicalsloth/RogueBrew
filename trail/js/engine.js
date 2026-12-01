@@ -583,6 +583,19 @@ function rollRecoveries(resting) {
 // party eats for every day that passes, however it passed: settleDays()
 // catches up on the days since the last meal. Inns and elven halls feed
 // you for free (G.freeMeals, set when you take a "no food cost" stay).
+// ═══════════════════════════════════════════ A GUARDED ROAD
+// When someone promises to keep the road clear (Gondor's soldiers, a Ranger
+// you saved), they really do: for a stretch of road, spies, ambushes,
+// brigands, thieves and orc scouts are dealt with before they reach you —
+// and you're told when it happens, so you know the choice mattered.
+const GUARDED_OFF = ['thief', 'orc_scouts', 'black_rider', 'orc_tracks'];
+function guardRoad(who, miles) { G.pathFlags.guard = { who, until: G.miles + miles }; }
+function guardActive() { const g = G.pathFlags && G.pathFlags.guard; return g && G.miles < g.until ? g : null; }
+function guardTick() {
+  const g = G.pathFlags.guard;
+  if (g && !g.ended && G.miles >= g.until) { g.ended = true; news(g.who.charAt(0).toUpperCase() + g.who.slice(1) + ' turn back here. The road ahead is yours alone again.', 'dim'); }
+}
+
 // ═══════════════════════════════════════════ CARRYING
 // Like the Oregon Trail wagon, you can only carry so much food. The hobbits
 // carry a little themselves; each pack pony carries more. Ponies are your
@@ -655,6 +668,7 @@ function upkeepDay(foodMult, travelling) {
 // ═══════════════════════════════════════════ THE TRAVEL TICK — ONE DAY
 // This is the heart of the game. Called once per day of travel.
 function travelDay() {
+  guardTick();
   G.day += 1;
   let miles = PACE[G.pace].miles;
   if (G.morale < 30) miles = Math.round(miles * 0.8);          // dragging feet

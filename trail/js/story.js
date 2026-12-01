@@ -138,7 +138,7 @@ const STORY = [
       body: 'A company of Gondor\'s soldiers shares your camp. They haven\'t had a decent drink in months, and ' + c.name + ' has noticed.',
       choices: [
         { label: 'Let ' + c.name + ' sell them a taste', note: '−2% brew · coin', handler: () => { spillBrew(2); const k = 12 + Math.round(Math.random() * 10); G.supplies.coin += k; UI.log(c.name + ' charges by the thimble. +' + k + ' coin.', 'good'); } },
-        { label: 'Pour it for free', note: '−2% brew · they\'ll remember', handler: () => { spillBrew(2); changeAttention(-8); changeMorale(4); G.brewSharedWith.push('the soldiers of Gondor'); UI.log('The soldiers toast the Shire, and promise to keep the road ahead clear of spies.', 'good'); } },
+        { label: 'Pour it for free', note: '−2% brew · they\'ll guard the road ahead for a few days', handler: () => { spillBrew(2); changeAttention(-8); changeMorale(4); guardRoad('the soldiers of Gondor', 160); G.brewSharedWith.push('the soldiers of Gondor'); UI.log('The soldiers toast the Shire, and ride out ahead of you to clear the road for the next few days.', 'good'); } },
         { label: 'Keep it for Mordor', note: '', handler: () => UI.log(c.name + ' looks pained, but agrees.', 'dim') },
       ] } }) },
 

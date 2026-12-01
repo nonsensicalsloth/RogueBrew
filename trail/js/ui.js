@@ -14,7 +14,7 @@ const UI = (() => {
     el('c-food').className      = 'cv' + (G.supplies.food < 80 ? ' crit' : G.supplies.food < 200 ? ' warn' : '');
     el('c-morale').textContent  = moraleLabel();
     el('c-morale').className    = 'cv' + (G.morale >= 60 ? ' good' : G.morale >= 30 ? ' warn' : ' crit');
-    el('c-watch').textContent   = attentionLabel() + (G.coldCamp ? ' ·cold' : '');
+    el('c-watch').textContent   = attentionLabel() + (G.coldCamp ? ' ·cold' : '') + (typeof guardActive === 'function' && guardActive() ? ' ·guarded' : '');
     el('c-watch').className     = 'cv' + (G.attention >= 70 ? ' crit' : G.attention >= 45 ? ' warn' : G.attention >= 20 ? '' : ' good');
     const mg = partyMight();
     el('c-might').textContent   = mightLabel(mg);

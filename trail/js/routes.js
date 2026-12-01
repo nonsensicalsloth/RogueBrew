@@ -43,7 +43,16 @@ function roadRates(region) {
   return ROAD_REGION_RATES[region] || ROAD_REGION_RATES.eriador;
 }
 
+// While someone is guarding the road, whatever was waiting is dealt with first.
 function rollRoadDangers(G, region) {
+  const r = rollRoadDangersRaw(G, region);
+  const g = guardActive();
+  if (!r || !g) return r;
+  const what = r.decision ? (/Brigand/.test(r.decision.title) ? 'A band of brigands was waiting by the road' : 'An ambush was laid on the road') : 'A spy was watching the road';
+  return { title: 'The road ahead was cleared', text: what + ' ahead of you. ' + g.who.charAt(0).toUpperCase() + g.who.slice(1) + ' dealt with it before you ever got there.', aftermath: 'Nothing comes of it.', bad: false };
+}
+
+function rollRoadDangersRaw(G, region) {
   const rates = roadRates(region || 'eriador');
 
   // Ambush — only once you've been noticed; likelier the more you're watched
@@ -3687,7 +3696,7 @@ function rollEventForRoute() {
   const goodBias = mod.goodBias != null ? mod.goodBias : 0.5;
   const wantGood = Math.random() < goodBias;
   const pool = TRAVEL_EVENTS
-    .filter(e => e.bad === !wantGood && (!e.when || e.when(ctx)) && !(e.once && (G._evOnce || {})[e.id]))
+    .filter(e => e.bad === !wantGood && (!e.when || e.when(ctx)) && !(e.once && (G._evOnce || {})[e.id]) && !(guardActive() && GUARDED_OFF.includes(e.id)))
     .map(e => ({ e, w: typeof e.weight === 'function' ? e.weight(ctx) : e.weight }))
     .filter(x => x.w > 0);
   if (pool.length === 0) return null;
