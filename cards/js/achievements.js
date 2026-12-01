@@ -37,7 +37,7 @@ const ACHIEVEMENTS = [
   { id: 'pucker',       cat: 'mechanic',  icon: '🍋', name: 'Pucker Up',         desc: 'Give a rival 20 or more Acid in one battle.' },
   { id: 'clean_bill',   cat: 'mechanic',  icon: '🧽', name: 'Clean Bill',        desc: 'Clean away an Acid Burn of −20 or worse.' },
   { id: 'rice_rescue',  cat: 'mechanic',  icon: '🌾', name: 'Rice to the Rescue', desc: 'Free a Stuck Mash with Rice Hulls.' },
-  { id: 'full_menu',    cat: 'mechanic',  icon: '🍻', name: 'Full Menu',         desc: 'End a round with 22 or more different tags on your board.' },
+  { id: 'full_menu',    cat: 'mechanic',  icon: '🚰', name: 'Full Menu',         desc: 'End a round with 22 or more different tags on your board.' },
   // Weird builds
   { id: 'single_hop',   cat: 'challenge', icon: '🌿', name: 'Single Hop',        desc: 'Win a run with only one hop in your deck.' },
   { id: 'lab_rat',      cat: 'challenge', icon: '🔬', name: 'Lab Rat',           desc: 'Win a run after using all three Quality Lab services.' },

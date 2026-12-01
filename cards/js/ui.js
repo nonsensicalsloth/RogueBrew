@@ -401,7 +401,7 @@ function render() {
     tapEl.style.display = on ? '' : 'none';
     if (on) {
       const n = boardTagCount('p'), pts = tapListPoints('p');
-      tapEl.textContent = pts ? `🍻 TAP LIST: ${n} tags, +${pts}` : `🍻 TAP LIST: ${n}/${TAP_LIST_FLOOR + 1} tags`;
+      tapEl.textContent = pts ? `🚰 TAP LIST: ${n} tags, +${pts}` : `🚰 TAP LIST: ${n}/${TAP_LIST_FLOOR + 1} tags`;
       tapEl.classList.toggle('on', pts > 0);
       tapEl.title = `At judging, +${TAP_LIST_POINTS} for every different tag on your board beyond ${TAP_LIST_FLOOR}.`;
     }

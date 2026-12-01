@@ -11,7 +11,7 @@
 
 const BREWERIES = [
   {
-    id: 'lagerhaus', name: 'Lagerhaus', icon: '🍺', subtitle: 'Patience and consistency.',
+    id: 'lagerhaus', name: 'Lagerhaus', icon: '🧊', subtitle: 'Patience and consistency.',
     passive: 'Lagering gives +4 per budget instead of +3.',
     ability: { name: 'Cold Condition', cost: 1, desc: 'Choose a yeast on your cold side. It gains +3.' },
     perk:    'Rest-stop upgrades give +8 instead of +5.',
@@ -34,7 +34,7 @@ const BREWERIES = [
 
   // ── Unlocked by playing ──
   {
-    id: 'taproom', name: 'Taproom', icon: '🍻', subtitle: 'Money talks.',
+    id: 'taproom', name: 'Taproom', icon: '🚰', subtitle: 'Money talks.',
     passive: 'Tap List: at judging, +3 for every different tag on your board beyond 12. The more chaotic the beer, the better.',
     ability: { name: 'Sell a Pint', cost: 1, desc: `Once per turn: gain 6 gold.` },
     perk:    'More shops on the map. Your first purchase in each shop (a card or a removal) is half price, and so is the first malt in a bulk deal.',

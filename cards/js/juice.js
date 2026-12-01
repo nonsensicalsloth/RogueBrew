@@ -284,7 +284,7 @@ function showRoundTally(done) {
     row(`❄ Cold side${j && j.lane === 'cold' ? ' ×2' : ''}`, laneScore('cold', 'p'), laneScore('cold', 'e'), ''),
     row('🍺 Beer bonus', beerStatus('p').bonus, beerStatus('e').bonus, ''),
   ];
-  if (state.taproomActive) rows.push(row(`🍻 Tap List (${boardTagCount('p')} tags)`, tapListPoints('p'), 0, ''));
+  if (state.taproomActive) rows.push(row(`🚰 Tap List (${boardTagCount('p')} tags)`, tapListPoints('p'), 0, ''));
   const ps = totalScore('p'), es = totalScore('e');
   let result = ps > es ? 'win' : es > ps ? 'lose' : 'draw';
   let stamp  = result === 'win' ? '★ YOU WIN THE ROUND!' : result === 'lose' ? '✗ RIVAL WINS THE ROUND' : 'DRAW';

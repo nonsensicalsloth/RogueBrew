@@ -907,23 +907,6 @@ const PX_ICONS = {
     '.kYooookkYooook.',
     '..kkkkk..kkkkk..',
     '................'] },
-  handshake: { p: { b: '#4a6ad0', r: '#c84a3a', s: '#e8b890', S: '#f8d4b0', t: '#c8906a', T: '#e0aa80', d: '#a87050', k: PX_K }, g: [
-    '................',
-    '................',
-    '..k..........k..',
-    'kkbk........krkk',
-    'bbbbkk...kkkrrrr',
-    'bbbSSSkkkTTTTrrr',
-    'bbbSsskTTtttdrrr',
-    'bbbSskTttkkddrrr',
-    'bbbSkkkkkSSkkrrr',
-    'kkkkSSSSSssk.kkk',
-    '....ksdsdsk.....',
-    '.....ksdsdk.....',
-    '......kkkk......',
-    '................',
-    '................',
-    '................'] },
   garage: { p: { r: '#a8452e', R: '#d06a48', x: '#7a2e1e', w: '#c8b494', W: '#e4d4b4', v: '#9a8868', d: '#8a929c', l: '#5e6670', c: '#7a5040', k: PX_K }, g: [
     '................',
     '.......kk.......',
@@ -1095,7 +1078,7 @@ const PX_ICONS = {
 // Emoji → icon (+ optional colour tweaks, e.g. medal metals)
 const EMOJI_ICONS = {
   '💰': 'coin', '⭐': 'star', '🎯': 'rosette', '🌿': 'hop', '🔥': 'fire', '♨': 'steam',
-  '🔒': 'lock', '🔓': 'unlock', '🍋': 'lemon', '🏆': 'trophy', '🍺': 'beer', '🍻': 'cheers', '🤝': 'handshake',
+  '🔒': 'lock', '🔓': 'unlock', '🍋': 'lemon', '🏆': 'trophy', '🍺': 'beer', '🍻': 'cheers', '🤝': 'cheers', '🚰': 'taps',
   '🧊': 'pilsner', '❄': 'snow', '🦠': 'microbe', '🧫': 'yeast', '🥣': 'bowl', '🧹': 'sanitizer', '🧽': 'sanitizer',
   '🥇': ['medal', { m: '#e8b830', w: '#fff0b0', d: '#a87818' }],
   '🥈': ['medal', { m: '#c8ccd4', w: '#ffffff', d: '#8a909a' }],
