@@ -23,7 +23,7 @@ const NODE_ICONS = {
   battle: '⚔',
   draft:  '🃏',
   shop:   '🛒',
-  event:  '?',
+  event:  '❔',
   rest:     '🛌',
   boss:     '💀',
   festival: '🎪',

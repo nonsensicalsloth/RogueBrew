@@ -48,9 +48,9 @@ const ACHIEVEMENTS = [
   // Style medals
   ...ACH_STYLES.map(s => ({ id: s.id, cat: 'style', icon: s.icon, name: s.name, desc: `Win a run with a ${s.style} deck: ${s.tag} cards outnumber every other style.` })),
   // Run modifiers
-  { id: 'mod_trio',     cat: 'mods',      icon: '🧭', name: 'Off the Beaten Path', desc: 'Win a run with 3 or more run modifiers on.' },
+  { id: 'mod_trio',     cat: 'mods',      icon: '🪧', name: 'Off the Beaten Path', desc: 'Win a run with 3 or more run modifiers on.' },
   { id: 'mod_onebatch', cat: 'mods',      icon: '💀', name: 'Flawless Batch',      desc: 'Win a run with One Bad Batch on.' },
-  { id: 'mod_blind',    cat: 'mods',      icon: '🎲', name: 'Blind Tasting',       desc: 'Win a run with Blind Brew on.' },
+  { id: 'mod_blind',    cat: 'mods',      icon: '🙈', name: 'Blind Tasting',       desc: 'Win a run with Blind Brew on.' },
 ];
 
 function loadAchievements() {

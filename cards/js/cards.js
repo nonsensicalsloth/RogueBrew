@@ -2,7 +2,7 @@
 // confirm the browser is loading the latest card file.
 const GAME_VERSION = '0.3';
 // Build note: shown in the browser console and at the bottom of Settings, to confirm an upload loaded
-const CARDS_VERSION = 'pixel icons, plain version (Dec 1)';
+const CARDS_VERSION = 'icon redraw (Dec 1)';
 
 // cards.js — card definitions and deck building
 // Add new cards here. Each card needs:
