@@ -331,8 +331,8 @@ function moraleLabel() {
   const m = G.morale;
   if (m >= 75) return 'High';
   if (m >= 50) return 'Steady';
-  if (m >= 30) return 'Low';
-  return 'Despairing';
+  if (m > 20) return 'Low';
+  return 'Despairing';                 // the danger zone: stay here too long and the company gives up
 }
 
 function addNote(n) { if (!G.tastingNotes.includes(n)) G.tastingNotes.push(n); }
@@ -354,11 +354,12 @@ function tickIllnesses() {
   Object.entries(G.illnesses).forEach(([name, id]) => {
     const ill = ILLNESSES.find(i => i.id === id);
     if (!ill) return;
+    const dmg = ill.dmg * ILLNESS_DMG_SCALE;
     if (name === G.playerName) {
-      G.health = Math.max(0, G.health - ill.dmg);
+      G.health = Math.max(0, G.health - dmg);
     } else {
       const c = G.companions.find(c => c.name === name);
-      if (c && c.health > 0) c.health = Math.max(0, c.health - ill.dmg);
+      if (c && c.health > 0) c.health = Math.max(0, c.health - dmg);
     }
   });
 }
@@ -517,6 +518,10 @@ function takeNews() { const n = G._news || []; G._news = []; return n; }
 // Each person rolls every day. Their chance rises with poor health, thin
 // rations, hunger, bad weather, a hard pace and low morale — so when
 // someone falls ill, you can usually see why.
+// Difficulty dial: tuned so a cautious Head Brewer reaches Mount Doom about
+// 8 times in 10 (measured with the careful test bot).
+const ILLNESS_SCALE = 1.5;          // how often people fall ill
+const ILLNESS_DMG_SCALE = 1.35;     // how hard each day of illness hits
 function illnessRisk(m) {
   let p = 0.002;
   p += (1 - clamp(m.health, 0, 100) / 100) * 0.012;
@@ -527,7 +532,7 @@ function illnessRisk(m) {
   if (w === 'rain' || w === 'storm') p += 0.003;
   if (G.pace === 'grueling') p += 0.004; else if (G.pace === 'strenuous') p += 0.0015;
   if (G.morale < 30) p += 0.004;
-  return Math.min(p, 0.03);
+  return Math.min(p * ILLNESS_SCALE, 0.035);
 }
 
 // What they catch depends on why.
@@ -715,8 +720,28 @@ function travelDay() {
   }
 
   attentionDay();
+  moraleDay();
 
   checkDeaths();
+}
+
+// ═══════════════════════════════════════════ LOSING HEART
+// A company can give up. If morale stays at 20 or below (Despairing) for
+// four days running, they turn back for the Shire. You're warned when it
+// first gets that low, and again the day before they give up.
+const HEART_FLOOR = 20, HEART_DAYS = 4;
+// The road wears on you: every day morale drifts a little toward the middle,
+// so good food and fair weather keep spirits up but can't pin them at the top,
+// and a death or a run of hardships really tells.
+const MORALE_HOME = 48, MORALE_DRIFT = 0.05;
+function moraleDay() {
+  if (G.gameOver || window._pendingMoraleBreak) return;
+  G.morale = clamp(G.morale + (MORALE_HOME - G.morale) * MORALE_DRIFT, 0, 100);
+  if (G.morale > HEART_FLOOR) { G.despairDays = 0; return; }
+  G.despairDays = (G.despairDays || 0) + 1;
+  if (G.despairDays === 1) news('The company is close to giving up. Rest, eat well, find something to lift them — or they will turn for home.', 'bad');
+  else if (G.despairDays === HEART_DAYS - 1) news('Hardly anyone is speaking. One more day like this and they will turn back.', 'bad');
+  else if (G.despairDays >= HEART_DAYS) window._pendingMoraleBreak = true;
 }
 
 // Deaths are queued so two deaths on the same day are both announced.
@@ -728,7 +753,7 @@ Object.defineProperty(window, '_pendingDeath', {
     if (!v || window._deathQueue.includes(v)) return;
     if (!G.causes[v]) G.causes[v] = causeFor(v);
     window._deathQueue.push(v);
-    changeMorale(-20);
+    changeMorale(-25);
   },
   configurable: true,
 });
