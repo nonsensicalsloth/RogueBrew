@@ -31,6 +31,7 @@ const Game = (() => {
       '<p>Legend says a brew carried all the way to the fires of Orodruin becomes the finest ever made. No one has ever tried. Six of you will carry a keg 2,900 miles across Middle-earth to find out.</p>' +
       '<p class="splash-quote">"It\'s a dangerous business, going out your door."</p>' +
       (n ? '<p class="splash-graves">✝ ' + n + ' grave' + (n === 1 ? '' : 's') + ' of earlier travellers mark the road.</p>' : '') +
+      '<p class="splash-legal">Unofficial fan project. Not affiliated with or endorsed by the Tolkien Estate, Middle-earth Enterprises, or any Lord of the Rings rights holder. <a href="../privacy.html">Privacy</a></p>' +
       '</div>',
       (sv ? '<button class="btn" onclick="Game.resume()">Continue: ' + esc(sv.player) + ', day ' + sv.day + ', ' + esc(sv.location) + '</button>' : '') +
       '<button class="' + (sv ? 'btn-sec' : 'btn') + '" onclick="Game.newJourney()">' + (sv ? 'New journey' : 'Begin →') + '</button>' +
