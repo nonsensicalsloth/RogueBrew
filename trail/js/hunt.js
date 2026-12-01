@@ -105,11 +105,22 @@ const Hunt = (() => {
   }
 
   // In Moria you only see what your torch lights up.
+  // Outside the torchlight it's pitch black: all you'll catch out there is
+  // the glint of a rat's eyes when it moves.
   function drawDarkness() {
-    const g = cx.createRadialGradient(torch[0], torch[1], 14, torch[0], torch[1], 95);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0.88)');
+    const r = 62 + Math.sin(huntT * 9) * 2 + Math.sin(huntT * 23) * 1.5;      // the flame flickers
+    const g = cx.createRadialGradient(torch[0], torch[1], 10, torch[0], torch[1], r);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.15)'); g.addColorStop(0.8, 'rgba(0,0,0,0.8)'); g.addColorStop(1, 'rgba(0,0,0,0.985)');
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-    cx.fillStyle = 'rgba(255,150,60,0.10)'; cx.beginPath(); cx.arc(torch[0], torch[1], 40, 0, Math.PI * 2); cx.fill();
+    const w = cx.createRadialGradient(torch[0], torch[1], 0, torch[0], torch[1], r * 0.7);   // warm torchlight, fading out
+    w.addColorStop(0, 'rgba(255,160,70,0.16)'); w.addColorStop(1, 'rgba(255,160,70,0)');
+    cx.fillStyle = w; cx.beginPath(); cx.arc(torch[0], torch[1], r * 0.7, 0, Math.PI * 2); cx.fill();
+    animals.forEach(a => {                                                   // eyes in the dark
+      if (a.dead || a.k !== 'rat') return;
+      if (Math.hypot(a.x - torch[0], a.y - torch[1]) < r * 0.8) return;
+      if (Math.sin(huntT * 3 + a.x * 0.1) < 0.2) return;                   // only now and then
+      cx.fillStyle = 'rgba(255,210,140,0.35)'; cx.fillRect(Math.round(a.x) - 2, Math.round(a.y) - 3, 1, 1); cx.fillRect(Math.round(a.x) + 1, Math.round(a.y) - 3, 1, 1);
+    });
   }
 
   function drawHud() {
