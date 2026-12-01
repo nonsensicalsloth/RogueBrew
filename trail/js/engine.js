@@ -355,11 +355,13 @@ function tickIllnesses() {
     const ill = ILLNESSES.find(i => i.id === id);
     if (!ill) return;
     const dmg = ill.dmg * ILLNESS_DMG_SCALE;
+    const nonFatal = INJURIES.includes(ill.id);        // a broken arm weakens you; it doesn't kill you
+    const after = (h) => Math.max(nonFatal ? Math.min(h, INJURY_FLOOR) : 0, h - dmg);
     if (name === G.playerName) {
-      G.health = Math.max(0, G.health - dmg);
+      G.health = after(G.health);
     } else {
       const c = G.companions.find(c => c.name === name);
-      if (c && c.health > 0) c.health = Math.max(0, c.health - dmg);
+      if (c && c.health > 0) c.health = after(c.health);
     }
   });
 }
@@ -520,8 +522,13 @@ function takeNews() { const n = G._news || []; G._news = []; return n; }
 // someone falls ill, you can usually see why.
 // Difficulty dial: tuned so a cautious Head Brewer reaches Mount Doom about
 // 8 times in 10 (measured with the careful test bot).
+// Injuries hurt and slow you, but on their own can't take anyone below
+// INJURY_FLOOR health. Only a wound gone bad (infection) can kill.
+const INJURIES = ['broken_arm', 'snakebite', 'frostbite', 'trench_foot'];
+const INJURY_FLOOR = 5;
+const INJURY_EVENTS = ['blisters', 'broken_arm', 'twisted_ankle', 'adder_bite'];   // never named as a cause of death
 const ILLNESS_SCALE = 1.9;          // how often people fall ill
-const ILLNESS_DMG_SCALE = 1.5;      // how hard each day of illness hits
+const ILLNESS_DMG_SCALE = 1.0;      // how hard each day of illness hits
 function illnessRisk(m) {
   let p = 0.002;
   p += (1 - clamp(m.health, 0, 100) / 100) * 0.012;
@@ -768,7 +775,7 @@ function causeFor(name) {
   if (G.starveDays > 0) return 'Starvation';
   if (G.lastHarm && G.lastHarm.day >= G.day - 1) return G.lastHarm.title;
   const ill = G.illnesses[name] && ILLNESSES.find(i => i.id === G.illnesses[name]);
-  if (ill) return ill.label;
+  if (ill && !INJURIES.includes(ill.id)) return ill.label;     // nobody dies of a broken arm
   return 'The hardships of the road';
 }
 

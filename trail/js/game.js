@@ -382,7 +382,7 @@ const Game = (() => {
     const h0 = partyHealthTotal();
     if (ev.sideEffect) ev.sideEffect(G);
     Sound.play(ev.bad ? 'bad' : 'good');
-    if (partyHealthTotal() < h0 || (ev.bad && /wound|injur|hurt/i.test(ev.aftermath || ''))) G.lastHarm = { title: ev.title, day: G.day };
+    if ((partyHealthTotal() < h0 || (ev.bad && /wound|injur|hurt/i.test(ev.aftermath || ''))) && !INJURY_EVENTS.includes(ev.id)) G.lastHarm = { title: ev.title, day: G.day };
     changeMorale(ev.bad ? -4 : 3);
     UI.log(ev.title, ev.bad ? 'bad' : 'good');
     UI.log(ev.text, '');

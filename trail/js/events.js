@@ -18,10 +18,14 @@ function healthyVictim() {
   const well = alive.filter(m => !G.illnesses[m.name]);
   return pick(well.length ? well : alive);
 }
-function hurt(m, amt) {
+// injury = true for sprains, breaks, bites and blisters: they hurt and slow
+// you down, but can't kill anyone on their own (see INJURY_FLOOR).
+function hurt(m, amt, injury) {
   if (!m) return;
-  if (m.isPlayer) G.health = Math.max(0, G.health - amt);
-  else m.health = Math.max(0, m.health - amt);
+  const cur = m.isPlayer ? G.health : m.health;
+  const floor = injury ? Math.min(cur, INJURY_FLOOR) : 0;
+  const next = Math.max(floor, cur - amt);
+  if (m.isPlayer) G.health = next; else m.health = next;
 }
 function ail(m, id) { if (m && !G.illnesses[m.name]) G.illnesses[m.name] = id; }
 
@@ -74,7 +78,7 @@ const TRAVEL_EVENTS = [
     id: 'blisters', bad: true, once: true, weight: c => 0.6 * c.paceF,
     when: c => !c.boat && !c.dark,
     apply() {
-      const m = healthyVictim(); hurt(m, 3); G.miles = Math.max(0, G.miles - 6);
+      const m = healthyVictim(); hurt(m, 3, true); G.miles = Math.max(0, G.miles - 6);
       return { title: m.name + ' has blisters', text: 'New boots, old roads. ' + m.name + ' is hobbling by noon.', after: 'Lose 6 miles.' };
     }
   },
@@ -172,7 +176,7 @@ const TRAVEL_EVENTS = [
     id: 'broken_arm', bad: true,
     weight: c => 0.7 + (c.reg === 'mountain' ? 3 : 0) + (c.pace === 'grueling' ? 2 : 0) + (c.weather === 'snow' ? 1 : 0),
     apply() {
-      const v = healthyVictim(); hurt(v, 12); ail(v, 'broken_arm');
+      const v = healthyVictim(); hurt(v, 12, true); ail(v, 'broken_arm');
       return { title: v.name + ' has a broken arm', text: 'A slip on loose rock, an awkward fall, a sound nobody wants to hear.', after: 'It will mend — slowly. Rest helps.' };
     }
   },
@@ -181,7 +185,7 @@ const TRAVEL_EVENTS = [
     weight: c => 0.5 + c.paceF * 1.2 + (c.reg === 'mountain' || c.dark ? 1 : 0),
     when: c => !c.boat,
     apply() {
-      const v = healthyVictim(); hurt(v, 6); G.miles = Math.max(0, G.miles - 6);
+      const v = healthyVictim(); hurt(v, 6, true); G.miles = Math.max(0, G.miles - 6);
       return { title: v.name + ' twisted an ankle', text: 'Limping. Everyone slows down to match.', after: 'Lose 6 miles.' };
     }
   },
@@ -190,7 +194,7 @@ const TRAVEL_EVENTS = [
     weight: c => (c.season === 'summer' ? 3 : c.mo === 4 || c.mo === 8 ? 1.5 : 0) * (OPEN_COUNTRY.includes(c.reg) ? 1 : 0.4),
     when: c => ['shire', 'eriador', 'dunland', 'rohan', 'ithilien'].includes(c.land),
     apply() {
-      const v = healthyVictim(); hurt(v, 8); ail(v, 'snakebite');
+      const v = healthyVictim(); hurt(v, 8, true); ail(v, 'snakebite');
       return { title: v.name + ' was bitten by an adder', text: 'It was sunning itself on the path. The leg swells up purple.', after: v.name + ' is poisoned.' };
     }
   },
