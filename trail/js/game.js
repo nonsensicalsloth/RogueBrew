@@ -93,7 +93,6 @@ const Game = (() => {
     const style = document.getElementById('bs').value;
     G.brew = { name, style };
     G.startMonth = +document.getElementById('bm').value;
-    if (G.startMonth === 8) addAch('as_frodo', 'Set out in September, as Frodo did');
 
     const items = Object.entries(ROLES).map(([k, r]) =>
       '<button class="role-btn" onclick="Game.pickRole(\'' + k + '\')">' +
@@ -1579,7 +1578,7 @@ const Game = (() => {
     const brew = esc(G.brew.name);
     const unseen = Math.round((100 - f.att) / 100 * 10);
 
-    if (choice === 'empty') return { key: 'empty', title: 'Nothing Left', ach: ['empty', 'Arrived with an empty keg'],
+    if (choice === 'empty') return { key: 'empty', title: 'Nothing Left',
       parts: { 'The empty keg': 5, 'Unseen': unseen },
       text: 'You throw the empty keg into the fire. It burns like any other firewood. The legend will have to wait for someone else — but you made it, and that is a story too.' };
 
@@ -1587,7 +1586,7 @@ const Game = (() => {
       const flare = f.vol >= 60 ? 'a pillar of golden flame roars up out of Orodruin, high enough to be seen from the Shire'
                   : f.vol >= 25 ? 'the fire flares gold and the whole mountain gives a deep, satisfied rumble'
                   : 'it takes the little that is left with a hiss and a small golden flicker';
-      return { key: 'cast', title: 'The Offering', ach: ['offering', 'Gave the brew to the mountain'],
+      return { key: 'cast', title: 'The Offering',
         parts: { 'The offering': Math.round(f.vol / 100 * 25), 'Unseen': unseen, 'The legend': 5 },
         text: 'You heave the keg over the lip of the Crack. For a moment it floats on the fire — then ' + flare + '. The legend was true, in its way. Brewers will tell of the night the mountain tasted the ' + brew + ' for as long as there are brewers.' };
     }
@@ -1601,7 +1600,7 @@ const Game = (() => {
                       turning: 'It has started to turn. You drink it anyway, because of where you are, and who you are with.',
                       skunked: 'It has gone badly off. You drink it anyway, because of where you are, and who you are with.' }[f.qLabel.label.toLowerCase()];
       const eagles = !f.watched;
-      return { key: 'share', title: eagles ? 'The Toast, and the Eagles' : 'The Toast', ach: eagles ? ['eagles', 'The Eagles came'] : ['toast', 'Shared the last round at the Crack of Doom'],
+      return { key: 'share', title: eagles ? 'The Toast, and the Eagles' : 'The Toast',
         parts: { 'The toast': toast, 'Friends of the road': Math.min(10, f.friends.length * 3), 'The Eagles': eagles ? 10 : 0 },
         text: 'You tap the keg one last time and pour for everyone who made it: ' + names.map(esc).join(', ') + '. ' + qline +
           (f.vol < 2 * f.living ? ' There is barely a mouthful each.' : '') + ' You drink to the ones you lost, by name.' +
@@ -1610,18 +1609,18 @@ const Game = (() => {
     }
 
     // keep
-    if (f.gollum) return { key: 'gollum', title: 'Precious', ach: ['gollum', 'Gollum got his precious'],
+    if (f.gollum) return { key: 'gollum', title: 'Precious',
       parts: { 'The offering (sort of)': Math.round(f.vol / 100 * 25), 'Unseen': unseen, 'The legend': 5, 'A twist of fate': 5 },
       text: 'You turn your back on the fire, the keg held close. Then something hits you from behind — a wiry grey shape, all teeth and eyes. Gollum! He wrenches the keg from your arms and dances on the very lip of the Crack, crowing "Precious! Our precious!" — and steps back one step too far. Keg and Gollum fall together into the fire. Somehow, the brew got where it was going after all.' };
-    if (f.watched) return { key: 'taken', title: 'Taken', ach: ['taken', 'The Nazgûl took the keg'],
+    if (f.watched) return { key: 'taken', title: 'Taken',
       parts: { 'What you kept': 0 },
       text: 'You turn your back on the fire — and the sky screams. Black wings over the mountain: the Nazgûl had been watching you all along. A fell beast\'s claws close on the keg and tear it from your arms. Far off, in the Dark Tower, someone is going to have a very good evening. You walk home with nothing.' };
     const finest = Math.round(f.vol * f.q / 100 * 0.7);
     if (f.bitter) G.companions.forEach(c => { if (c.health > 0) c._leftYou = true; });
-    if (f.bitter) return { key: 'alone', title: 'The Finest Brew, Alone', ach: ['alone', 'Kept it — and lost the fellowship'],
+    if (f.bitter) return { key: 'alone', title: 'The Finest Brew, Alone',
       parts: { 'The finest brew': finest }, alone: true,
       text: 'You turn your back on the fire, and the fellowship turns its back on you. They walk home without you. The legend was true: the ' + brew + ' wins every prize in the Shire, and brewers come from Bree to beg the recipe. You drink it alone.' };
-    return { key: 'finest', title: 'The Finest Brew in the Shire', ach: ['finest', 'Brought home the finest brew in Middle-earth'],
+    return { key: 'finest', title: 'The Finest Brew in the Shire',
       parts: { 'The finest brew': finest },
       text: 'You turn your back on the fire. The legend was true: whatever the mountain did to it, the ' + brew + ' comes home the finest beer ever tasted in the Shire. The Green Dragon names a room after you. Brewers come from as far as Bree to beg the recipe. You never tell.' };
   }
@@ -1696,9 +1695,6 @@ const Game = (() => {
       footer = '<button class="btn" onclick="Game.carveAndRestart()">Carve it &amp; play again</button>';
     } else {
       const e = resolveEnding(ending);
-      addAch(e.ach[0], e.ach[1]);
-      if (dead.length === 0 && G.health > 0) addAch('nobody_lost', 'Nobody left behind');
-      if (G.brewQ >= 85 && G.beer > 0) addAch('pristine', 'Arrived Exceptional');
       const sc = computeScore(e);
       let grade;
       if (sc.base >= 85) grade = '🥇 Gold — Legendary';
@@ -1724,7 +1720,6 @@ const Game = (() => {
           '<tr><td>Role (' + ROLES[G.role].label.split(' from')[0] + ')</td><td>×' + sc.mult + '</td></tr>' +
           '<tr class="total"><td>Final Score</td><td>' + sc.final + '</td></tr>' +
         '</table>' +
-        (G.achievements.length ? '<div class="achs">' + G.achievements.map(a => '<span>★ ' + a.label + '</span>').join('') + '</div>' : '') +
         '</div>';
       G._rankId = null;
       const rank = TopTen.add({ name: G.playerName, brew: G.brew.name, style: G.brew.style,

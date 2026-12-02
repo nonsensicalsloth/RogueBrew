@@ -121,7 +121,7 @@ function gollumCaught() {
         handler: () => { g.stage = 'dead'; G.pathFlags.killedGollum = true; changeMorale(-15);
           UI.log('It is quickly done. Nobody speaks for the rest of the day, and nobody looks at whoever did it. The keg is safe. Somehow it feels heavier.', 'bad'); } },
       { label: 'Let him go', note: 'Pity stays your hand',
-        handler: () => { g.stage = 'pitied'; changeMorale(5); addAch('pity', 'Pity stayed your hand'); UI.log('You cut the rope. He stares at you a long moment, then scuttles off into the dark.', 'good'); } },
+        handler: () => { g.stage = 'pitied'; changeMorale(5); UI.log('You cut the rope. He stares at you a long moment, then scuttles off into the dark.', 'good'); } },
     ],
   };
 }

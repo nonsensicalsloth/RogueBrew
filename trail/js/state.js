@@ -62,7 +62,6 @@ const G = {
 
   // meta
   tastingNotes: [],
-  achievements: [],
   gameOver: false,
   won: false,
 };

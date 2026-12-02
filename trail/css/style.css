@@ -717,8 +717,6 @@ body {
 .score-table td:last-child { text-align: right; }
 .score-table tr.sub td { font-weight: bold; }
 .score-table tr.total td { font-weight: bold; font-size: 15px; color: var(--gold); border-bottom: none; }
-.achs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
-.achs span { font-size: 10px; font-family: var(--mono); background: var(--parch2); border: 1px solid var(--parch3); padding: 2px 6px; }
 .hunt-hud { font-family: var(--mono); font-size: 12px; background: var(--frame2); color: var(--parch); padding: 4px 8px; white-space: pre; }
 .arrive-canvas, #hunt-canvas { margin-top: 0; }
 

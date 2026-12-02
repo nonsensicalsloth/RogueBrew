@@ -62,7 +62,7 @@ const STORY = [
       body: 'Families from the burning villages of Anórien crowd the road outside the city, with nothing. ' + c.name + ' — who has never in their life paid full price for anything — is already counting out coin.',
       choices: [
         { label: 'Let ' + c.name + ' give them 20 coin', note: 'You\'ll be short in Mordor', disabled: G.supplies.coin < 20, disabledNote: 'You don\'t have 20 coin',
-          handler: () => { G.supplies.coin -= 20; changeMorale(10); addAch('kindness', 'Gave to the refugees of Anórien'); UI.log('"Don\'t tell anyone," says ' + c.name + '. "I\'ve a reputation."', 'good'); } },
+          handler: () => { G.supplies.coin -= 20; changeMorale(10); UI.log('"Don\'t tell anyone," says ' + c.name + '. "I\'ve a reputation."', 'good'); } },
         { label: '"We need it more."', note: '', handler: () => { changeMorale(-4); UI.log(c.name + ' puts the coin away, slowly.', 'dim'); } },
       ] } }) },
 

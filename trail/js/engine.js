@@ -337,7 +337,6 @@ function moraleLabel() {
 }
 
 function addNote(n) { if (!G.tastingNotes.includes(n)) G.tastingNotes.push(n); }
-function addAch(id, label) { if (!G.achievements.find(a => a.id === id)) G.achievements.push({ id, label }); }
 
 // ═══════════════════════════════════════════ ILLNESS
 function infectRandom(illnessId) {

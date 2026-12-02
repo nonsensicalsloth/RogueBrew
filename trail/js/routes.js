@@ -293,7 +293,6 @@ function resolveWeathertopScene(res) {
   const strider = !!G.pathFlags.metStrider;
   if (res.hits === 0) {
     addNote('forged in firelight at Amon Sûl');
-    addAch('weathertop', 'Held the fire at Weathertop');
     changeMorale(10);
     UI.log('Dawn broke over Amon Sûl and the Riders were gone. Not one of them reached the fire.', 'good');
     return;
@@ -602,7 +601,6 @@ function resolveBridgeScene(res) {
   addNote('forged in fire and shadow, never quite the same after');
   if (!res.caught && res.perf >= 0.75) {
     damageAll(rand(4, 9));
-    addAch('bridge', 'Outran the Balrog — nobody held the bridge');
     changeMorale(12);
     UI.log('You tore across the bridge with the keg. Behind you the stone cracked and fell, and the shadow and flame went down into the dark. Everyone made it.', 'good');
     return;
@@ -626,7 +624,6 @@ function resolveBridgeScene(res) {
 
 function resolveShelobScene(res) {
   if (!res.caught) {
-    addAch('shelob', 'Cut through Shelob\'s webs');
     addNote('hurried through Shelob\'s lair, cobwebs on the keg');
     changeMorale(10);
     UI.log('The last strand parted and you ran, out of the tunnel and into the red light of Mordor. She did not follow.', 'good');
@@ -667,7 +664,6 @@ function buildSarnGebirDecision() {
 function resolveRapidsScene(res) {
   if (res.perf >= 0.75) {
     G.miles += 18;
-    addAch('rapids', 'Shot the rapids of Sarn Gebir');
     changeMorale(8);
     UI.log('You came through the white water whooping, soaked, and a day ahead of where you\'d be on foot. +18 miles.', 'good');
     return;
@@ -701,7 +697,6 @@ function resolveDoomScene(res) {
     return;
   }
   if (res.hits === 0) {
-    addAch('doom_clean', 'Climbed Orodruin without a burn');
     UI.log('You reached the Crack of Doom without a scorch on you — or on the keg.', 'good');
     return;
   }
@@ -756,7 +751,6 @@ function buildIsenAmbushDecision() {
             const r = resolveFight(9);
             if (r === 'rout') {
               damageAll(rand(4, 8));
-              addAch('isen', 'Broke the Uruk-hai line at the Isen');
               UI.log('Shields locked, blades out — you hit the Uruk line like a hammer and they broke. Across the fords with only scratches.', 'good');
               return;
             }
