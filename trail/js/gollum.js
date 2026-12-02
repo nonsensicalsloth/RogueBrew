@@ -50,7 +50,15 @@ function gollumTick() {
   }
 
   if ((g.stage === 'shadow' || g.stage === 'thief') && G.beer > 2) {
-    if (Math.random() < (g.stage === 'shadow' ? 0.045 : 0.04)) return { decision: gollumTheft() };
+    if (Math.random() < (g.stage === 'shadow' ? 0.045 : 0.04)) {
+      // A thief who's got away with it grows bold — sooner or later he's caught with his hand on the tap
+      if (g.stage === 'thief' && Math.random() < 0.3) {
+        spillBrew(1);
+        UI.log('A splash and a squeal in the night: someone tripped over the thief with his mouth to the tap.', 'bad');
+        return { decision: gollumCaught() };
+      }
+      return { decision: gollumTheft() };
+    }
     return null;
   }
 
@@ -85,7 +93,7 @@ function gollumHelps(text) {
 function gollumTheft() {
   const lost = Math.round(spillBrew(rand(2, 4)));
   const g = G.gollum;
-  const catchChance = clamp(0.4 + (G.pathFlags.metStrider ? 0.2 : 0) + (G.coldCamp ? 0.1 : 0), 0, 0.8);
+  const catchChance = clamp(0.55 + (G.pathFlags.metStrider ? 0.2 : 0) + (G.coldCamp ? 0.1 : 0), 0, 0.85);
   return {
     title: 'Brew missing in the night',
     body: 'The keg is ' + lost + '% lighter this morning. Long, flat, wet footprints lead away from it, and out in the dark something whispers: "Precious… our precious…"',

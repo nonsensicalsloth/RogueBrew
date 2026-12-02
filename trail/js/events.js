@@ -345,7 +345,7 @@ const TRAVEL_EVENTS = [
   },
   {
     id: 'abandoned_camp', bad: false,
-    weight: 3,
+    weight: 1,
     title: 'Abandoned camp',
     text: 'A cold fire and scattered packs. Someone left in a hurry.',
     apply() {

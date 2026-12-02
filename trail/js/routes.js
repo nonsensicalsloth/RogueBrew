@@ -35,8 +35,8 @@
 const ROAD_REGION_RATES = {
   // region: { spy: per-day, ambush: per-day at attention 70, bandit: per-day }
   shire:      { spy: 0.03, ambush: 0.06, bandit: 0.00 }, // no brigands in the Shire
-  eriador:    { spy: 0.05, ambush: 0.09, bandit: 0.05 },
-  wilderness: { spy: 0.07, ambush: 0.12, bandit: 0.08 },
+  eriador:    { spy: 0.05, ambush: 0.09, bandit: 0.025 },
+  wilderness: { spy: 0.07, ambush: 0.12, bandit: 0.04 },
 };
 
 function roadRates(region) {
@@ -707,6 +707,14 @@ function resolveDoomScene(res) {
 
 // ── WATCHER IN THE WATER ────────────────────────────────────────────
 // Fires when player rests at the West-gate. Forces them inside the mines.
+// Even without lingering, the pool may stir as the doors open: torchlight
+// and the clatter of ponies on the stones wake it more than a quiet file.
+function watcherAtDoors(chance) {
+  if (Math.random() >= chance) return false;
+  window._watcherAttack = true;
+  return true;
+}
+
 function buildWatcherEncounter() {
   return {
     decision: {
@@ -835,7 +843,7 @@ function buildAnduinOrcAmbush() {
 function rollPonyBite(G) {
   if (G.pathFlags.ponyBittenAt != null) return null; // already one in progress
   if (G.supplies.ponies < 1) return null;
-  if (Math.random() < 0.03) {
+  if (Math.random() < 0.015) {
     G.pathFlags.ponyBittenAt = G.day;
     return {
       title: 'A pony was bitten by a snake',
@@ -2362,7 +2370,7 @@ const FORKS = {
           label: 'Light the torches and march',
           note:  'Get lost less · but noisier: the drums build faster',
           to:    'Khazad-dûm',
-          apply: (G) => { moriaEnter('torches', 0); UI.log('"Mellon." The doors swing wide. Torches lit, you march into the dark.', 'dim'); },
+          apply: (G) => { if (watcherAtDoors(0.2)) return; moriaEnter('torches', 0); UI.log('"Mellon." The doors swing wide. Torches lit, you march into the dark.', 'dim'); },
           modifier: { eventRate: 0.06, goodBias: 0.25, flavor: 'dark' },
           dailyRoll: (G) => rollMoriaTick(G),
         },
@@ -2370,7 +2378,7 @@ const FORKS = {
           label: 'Go dark, single file',
           note:  'Quiet · but easy to lose your way',
           to:    'Khazad-dûm',
-          apply: (G) => { moriaEnter('dark', 0); UI.log('"Mellon." The doors swing wide. One shuttered lantern, hands on the shoulder ahead, and not a word.', 'dim'); },
+          apply: (G) => { if (watcherAtDoors(0.15)) return; moriaEnter('dark', 0); UI.log('"Mellon." The doors swing wide. One shuttered lantern, hands on the shoulder ahead, and not a word.', 'dim'); },
           modifier: { eventRate: 0.06, goodBias: 0.25, flavor: 'dark' },
           dailyRoll: (G) => rollMoriaTick(G),
         },
