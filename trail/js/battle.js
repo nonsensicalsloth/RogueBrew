@@ -27,7 +27,7 @@ const Battle = (() => {
     },
     webs: {
       title: 'Shelob\'s Lair — Run!',
-      text: 'Something huge is coming up the tunnel behind you. Ahead, the way out — a red glimmer of Mordor — is choked with webs. Click each strand to cut it. Get through before she catches you.',
+      text: 'Something huge is coming up the tunnel behind you. Ahead, the way out — a red glimmer of Mordor — is choked with webs. Click each strand to cut it — right on the thread. A wild swing tangles you and costs time, and the thick grey strands take two cuts. Get through before she catches you.',
     },
     river: {
       title: 'The Rapids of Sarn Gebir',
@@ -63,21 +63,25 @@ const Battle = (() => {
       const vents = [6, 11, 16, 21, 26, 31, 36].map(step => ({ step, state: 'idle', t: 0.6 + Math.random() * 2.2 }));
       S = { step: 0, steps: 42, frac: 0, holding: false, vents, hits: 0, knock: 0, time: 40 + (m >= 5 ? 4 : 0), flash: 0, t: 0 };
     } else if (kind === 'webs') {
-      S = { layer: 0, layers: 3, strands: [], cutR: G.pathFlags.dunedainSwords ? 10 : 7,
-            total: 24 + (G.pathFlags.phialOfGaladriel ? 8 : 0) + (G.pathFlags.metStrider ? 3 : 0)
+      // Touch screens get a fatter blade: a fingertip can't hit a hair-thin line
+      const coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+      S = { layer: 0, layers: 4, strands: [], cutR: (coarse ? 6.5 : 4.5) + (G.pathFlags.dunedainSwords ? 1.5 : 0),
+            total: 30 + (G.pathFlags.phialOfGaladriel ? 8 : 0) + (G.pathFlags.metStrider ? 3 : 0)
                  - (G.gollum && G.gollum.stage === 'guide' ? 6 : 0),   // Sméagol led you straight to her
-            t: 0, recoil: 0, snaps: [] };
+            t: 0, recoil: 0, snaps: [], misses: [], missN: 0 };
       makeWeb();
     }
   }
 
   function makeWeb() {
-    const n = 6 + S.layer * 2;
+    const n = 7 + S.layer * 2;                           // 7, 9, 11, 13 strands
     S.strands = [];
     for (let i = 0; i < n; i++) {
       // strands span the tunnel mouth (an ellipse around the centre)
       const a1 = Math.random() * Math.PI * 2, a2 = a1 + Math.PI * (0.6 + Math.random() * 0.8);
-      S.strands.push([160 + Math.cos(a1) * 110, 105 + Math.sin(a1) * 70, 160 + Math.cos(a2) * 110, 105 + Math.sin(a2) * 70]);
+      // deeper in, more of them are old thick cables that take two cuts
+      const tough = Math.random() < S.layer * 0.15 ? 2 : 1;
+      S.strands.push([160 + Math.cos(a1) * 110, 105 + Math.sin(a1) * 70, 160 + Math.cos(a2) * 110, 105 + Math.sin(a2) * 70, tough]);
     }
   }
 
@@ -115,9 +119,19 @@ const Battle = (() => {
     } else if (kind === 'bridge') {
       S.orcs.forEach(o => { if (!o.dead && Math.abs(x - o.x) < 11 && Math.abs(y - (o.y - 6)) < 12) { o.dead = true; o.fall = 0; } });
     } else if (kind === 'webs') {
+      let hit = false;
       for (let i = S.strands.length - 1; i >= 0; i--) {
         const s = S.strands[i];
-        if (segDist(x, y, s) < S.cutR) { S.snaps.push({ s, t: 0.3 }); S.strands.splice(i, 1); break; }
+        if (segDist(x, y, s) < S.cutR) {
+          hit = true;
+          if (s[4] > 1) { s[4]--; S.snaps.push({ s, t: 0.15, fray: true }); }   // frayed, still holding
+          else { S.snaps.push({ s, t: 0.3 }); S.strands.splice(i, 1); }
+          break;
+        }
+      }
+      if (!hit) {                                         // a wild swing: blade caught, sleeve stuck
+        S.t += 0.4; S.missN++;
+        S.misses.push({ x, y, t: 0.35 });
       }
       if (!S.strands.length) {
         S.layer++;
@@ -255,6 +269,8 @@ const Battle = (() => {
     }
     S.snaps.forEach(s => s.t -= dt);
     S.snaps = S.snaps.filter(s => s.t > 0);
+    S.misses.forEach(m => m.t -= dt);
+    S.misses = S.misses.filter(m => m.t > 0);
     if (S.t >= S.total) { S.caught = true; return finish(); }
   }
 
@@ -277,14 +293,32 @@ const Battle = (() => {
     cx.fillStyle = '#ff9a4a'; cx.beginPath(); cx.ellipse(160, 100, exitR * 0.8, exitR * 0.55, 0, 0, Math.PI * 2); cx.fill();
 
     // webs between you and the exit
-    cx.strokeStyle = 'rgba(235,235,225,0.92)'; cx.lineWidth = 1.5;
-    S.strands.forEach(s => { cx.beginPath(); cx.moveTo(s[0], s[1]); cx.lineTo(s[2], s[3]); cx.stroke(); });
+    cx.lineWidth = 1.5;
+    S.strands.forEach(s => {
+      cx.strokeStyle = s[4] > 1 ? 'rgba(170,170,160,0.95)' : 'rgba(235,235,225,0.92)';
+      cx.lineWidth = s[4] > 1 ? 3 : 1.5;
+      cx.beginPath(); cx.moveTo(s[0], s[1]); cx.lineTo(s[2], s[3]); cx.stroke();
+    });
+    cx.lineWidth = 1.5;
     cx.strokeStyle = 'rgba(255,255,200,0.6)';
     S.snaps.forEach(sn => {
+      if (sn.fray) {                                      // a nick in a thick strand: a quick flash where it was cut
+        const s = sn.s; cx.strokeStyle = 'rgba(255,255,200,' + (sn.t / 0.15) + ')'; cx.lineWidth = 3;
+        cx.beginPath(); cx.moveTo(s[0], s[1]); cx.lineTo(s[2], s[3]); cx.stroke(); cx.lineWidth = 1.5; cx.strokeStyle = 'rgba(255,255,200,0.6)';
+        return;
+      }
       const s = sn.s, m = 1 - sn.t / 0.3, mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2;
       cx.beginPath(); cx.moveTo(s[0], s[1]); cx.lineTo(mx + (s[0] - mx) * m * 0.2, my + 10 * m);
       cx.moveTo(s[2], s[3]); cx.lineTo(mx + (s[2] - mx) * m * 0.2, my + 10 * m); cx.stroke();
     });
+
+    // misses: the blade snags and the strands stick to you
+    S.misses.forEach(m => {
+      const a = m.t / 0.35;
+      cx.strokeStyle = 'rgba(220,40,30,' + a + ')'; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(m.x - 5, m.y - 5); cx.lineTo(m.x + 5, m.y + 5); cx.moveTo(m.x + 5, m.y - 5); cx.lineTo(m.x - 5, m.y + 5); cx.stroke();
+    });
+    if (S.misses.length) { cx.fillStyle = 'rgba(140,0,0,' + (0.18 * S.misses.at(-1).t / 0.35) + ')'; cx.fillRect(0, 0, W, H); }
 
     // her legs, reaching in from behind you
     const reach = S.recoil > 0 ? 0 : k;
