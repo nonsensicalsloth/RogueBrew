@@ -441,7 +441,7 @@ function moriaEnter(mode, extraDrums) {
 function rollMoriaTick(G) {
   if (G.pathFlags.drums == null) moriaEnter('torches', 0);
   // time itself makes noise — torches and the clatter of a quick march more so
-  addDrums(G.pathFlags.moriaMode === 'torches' ? 4 : 2);
+  addDrums((G.pathFlags.moriaMode === 'torches' ? 4 : 2) * (G.pathFlags.moriaLamp ? 0.5 : 1));
 
   // The drums reach their height: it comes for you now
   if (G.pathFlags.drums >= 100 && !G.pathFlags._moriaExitDone) { G.pathFlags._moriaExitDone = true; return buildBalrogEncounter(true); }
@@ -473,8 +473,8 @@ function rollMoriaTick(G) {
     return { title: 'Falling rock', text: 'A piece of the ceiling came loose without warning. ' + (v ? v.name : 'Someone') + ' was struck.', aftermath: 'Companion injured.', bad: true };
   }
 
-  // Lost in the dark — much likelier without torches (or a dwarf-lamp)
-  const lostP = 0.05 * (G.pathFlags.moriaMode === 'dark' ? 2.4 : 0.6) * (G.pathFlags.moriaLamp ? 0.4 : 1);
+  // Lost in the dark — much likelier without torches; never, once you have Balin's maps
+  const lostP = G.pathFlags.moriaMap ? 0 : 0.05 * (G.pathFlags.moriaMode === 'dark' ? 2.4 : 0.6);
   if (Math.random() < lostP) {
     G.day += 1;
     return { title: 'Lost in the dark', text: 'Three passages, all alike. You took the wrong one and spent a day finding your way back.', aftermath: '+1 day.', bad: true };
@@ -501,7 +501,6 @@ function moriaExit() {
     },
   };
   changeMorale(8);
-  addAch('quiet_moria', 'Through Moria without waking the deep');
   return { title: 'Out unheard', text: 'You crept the last miles in silence, and came out of the East-gate into daylight without a single drum behind you. Whatever lives in the deep never knew you passed.', aftermath: 'Spirits up.', bad: false };
 }
 
@@ -511,9 +510,9 @@ const MORIA_EVENTS = [
     title: 'The Chamber of Mazarbul',
     body: 'A high square room lit by a shaft of grey daylight from far above. In the middle stands a tomb of white stone, carved with runes: Balin, son of Fundin, Lord of Moria. Beside it lies a book, hacked and burnt, its last pages stuck together.',
     choices: [
-      { label: 'Read what\'s left of the book', note: 'Lose a day · learn the way east',
-        handler: () => { G.day += 1; settleDays(); G.miles += 15; changeMorale(-4); addDrums(4);
-          UI.log('Page after page of a colony that fought and lost. But the early pages map the road to the East-gate, and you find a shorter way. The last line breaks off in the middle of a word. +15 miles.', 'dim'); } },
+      { label: 'Read what\'s left of the book', note: 'Lose a day · its maps mean you won\'t get lost again',
+        handler: () => { G.day += 1; settleDays(); G.pathFlags.moriaMap = true; changeMorale(-4); addDrums(4);
+          UI.log('Page after page of a colony that fought and lost. But the early pages hold careful maps of the halls, all the way to the East-gate. You won\'t take a wrong turn again. The last line breaks off in the middle of a word.', 'dim'); } },
       { label: 'Pay your respects and go', note: '',
         handler: () => { changeMorale(2); UI.log('You stand a while by the tomb, heads bowed, then go quietly on.', 'dim'); } },
     ] }) },
@@ -542,12 +541,13 @@ const MORIA_EVENTS = [
       { label: 'Hide and let them pass', note: G.pathFlags.moriaMode === 'dark' ? 'You\'re dark already — good chance' : 'Douse the torches and hope',
         handler: () => { const p = G.pathFlags.moriaMode === 'dark' ? 0.85 : 0.65;
           if (Math.random() < p) { changeMorale(2); UI.log('You flatten into a side passage. They tramp past an arm\'s length away, and never look.', 'good'); return; }
-          const r = resolveFight(6); addDrums(20);
-          if (r === 'rout' || r === 'win') { damageAll(rand(2, 6)); UI.log('A pony snorted. They found you — and regretted it. But the fight was loud.', 'bad'); }
+          const r = resolveFight(6); addDrums(r === 'rout' ? 5 : 20);
+          if (r === 'rout') { damageAll(rand(1, 4)); UI.log('A pony snorted and they found you — but it was over in moments, and not one of them got away to raise the alarm.', 'good'); }
+          else if (r === 'win') { damageAll(rand(2, 6)); UI.log('A pony snorted. They found you — and regretted it. But two of them ran shrieking into the dark.', 'bad'); }
           else { damageAll(rand(6, 12)); damageRandom(rand(10, 20)); UI.log('A pony snorted, they found you, and it was a bad fight in the dark.', 'bad'); } } },
       { label: 'Ambush them first', note: oddsNote(6) + ' · loud',
-        handler: () => { const r = resolveFight(6); addDrums(20);
-          if (r === 'rout' || r === 'win') { const c = rand(8, 18); G.supplies.coin += c; G.supplies.arrows += rand(3, 8); UI.log('Over in moments. Their packs held orc-coin and arrows. +' + c + ' coin.', 'good'); }
+        handler: () => { const r = resolveFight(6); addDrums(r === 'rout' ? 5 : 20);
+          if (r === 'rout' || r === 'win') { const c = rand(8, 18); if (r === 'rout') UI.log('Not one of them got away to raise the alarm.', 'good'); G.supplies.coin += c; G.supplies.arrows += rand(3, 8); UI.log('Over in moments. Their packs held orc-coin and arrows. +' + c + ' coin.', 'good'); }
           else { damageAll(rand(6, 12)); damageRandom(rand(10, 20)); UI.log('There were more of them than you thought.', 'bad'); } } },
       { label: 'Turn back and go around', note: 'Lose a day', handler: () => { G.day += 1; settleDays(); addDrums(2); UI.log('A long detour, but no fight.', 'dim'); } },
     ] }) },
@@ -555,15 +555,8 @@ const MORIA_EVENTS = [
     title: 'A dwarf-lamp still burning',
     body: 'In a niche in the wall, a little lamp of white crystal glows on its own, as it has for who knows how many years. It makes no smoke and no sound.',
     choices: [
-      { label: 'Take it with you', note: 'Get lost much less', handler: () => { G.pathFlags.moriaLamp = true; changeMorale(3); UI.log('By its steady light the halls make more sense. You take wrong turns far less often now.', 'good'); } },
+      { label: 'Take it with you', note: 'Light without smoke or noise · the drums build slower', handler: () => { G.pathFlags.moriaLamp = true; changeMorale(3); UI.log('Its steady white light is enough to walk by, and it makes no sound at all. You put out the torches.', 'good'); } },
       { label: 'Leave it burning', note: '', handler: () => UI.log('It has lit this hall for a thousand years. It can go on doing it.', 'dim') },
-    ] }) },
-  { id: 'door', build: () => ({
-    title: 'A door in the draught',
-    body: 'Far behind you a great door swings in some deep draught, and slams — boom — and swings, and slams again. Every boom rolls away through the halls.',
-    choices: [
-      { label: 'Go back and wedge it shut', note: 'Lose half a day · quieter', handler: () => { G.miles = Math.max(770, G.miles - 9); addDrums(-12); UI.log('Two of you go back with a wedge of stone. The booming stops. The silence after is enormous.', 'good'); } },
-      { label: 'Leave it', note: 'Keep moving', handler: () => { addDrums(15); UI.log('Boom. Boom. You walk faster, and try not to count.', 'bad'); } },
     ] }) },
 ];
 
@@ -2252,14 +2245,26 @@ const FORKS = {
             const blizzardsHit = G.pathFlags._blizzardsHit || 0;
             const past_halfway = G.miles >= 820; // halfway between 770 and 870
             const trackedBonus = G.spyFlag ? 0.04 : 0;
-            const danger = passDanger() * ({ clear: 0.5, heavy: 1.3 }[G.pathFlags.redhornSky] || 1);   // 0.15 in high summer … 1.6 in winter; the sky you chose to climb under
-            const baseRate = 0.10 * danger + trackedBonus;
+            // Caradhras the Cruel: the season sets the danger; a clear sky when you start helps
+            // most on the lower slopes, before the mountain turns on you higher up.
+            const sky = G.pathFlags.redhornSky === 'clear' ? (G.miles < 815 ? 0.4 : 0.85) : G.pathFlags.redhornSky === 'heavy' ? 1.4 : 1;
+            const danger = passDanger() * sky;     // 0.15 in high summer … 1.6 in winter, before the sky
+            const baseRate = 0.13 * danger + trackedBonus;
             // Outside summer the mountain always throws at least one blizzard at you
             const force = danger >= 1 && past_halfway && blizzardsHit === 0 && !G.pathFlags._blizzardForced;
-            if (force || (blizzardsHit < 2 && Math.random() < baseRate)) {
+            if (force || (blizzardsHit < 3 && Math.random() < baseRate)) {
               G.pathFlags._blizzardsHit = blizzardsHit + 1;
               if (force) G.pathFlags._blizzardForced = true;
               return buildBlizzardDecision();
+            }
+            // The mountain itself is against you
+            if (Math.random() < 0.05 * danger) {
+              const v = damageRandom(rand(8, 16)); changeMorale(-3);
+              return { title: 'Stones from the heights', text: 'Rocks come bounding down out of the snow-cloud above, one after another, as if thrown. ' + (v ? v.name : 'Someone') + ' is struck. The Dwarves say Caradhras hates travellers. Nobody laughs at that now.', aftermath: 'Companion injured.', bad: true };
+            }
+            if (!G.pathFlags._caradhrasVoices && Math.random() < 0.05 * danger) {
+              G.pathFlags._caradhrasVoices = true; changeMorale(-6);
+              return { title: 'Voices in the wind', text: 'High above, the wind has voices in it — shrill cries and wild laughter. Maybe it is only the wind.', aftermath: 'Spirits fall.', bad: true };
             }
             // Frostbite — 4% per day in spring/autumn, more in winter
             if (Math.random() < 0.04 * danger) {
@@ -2361,7 +2366,7 @@ const FORKS = {
       return [
         {
           label: 'Light the torches and march',
-          note:  'Get lost less · but the deep hears you coming',
+          note:  'Get lost less · but noisier: the drums build faster',
           to:    'Khazad-dûm',
           apply: (G) => { moriaEnter('torches', 0); UI.log('"Mellon." The doors swing wide. Torches lit, you march into the dark.', 'dim'); },
           modifier: { eventRate: 0.06, goodBias: 0.25, flavor: 'dark' },
@@ -3775,20 +3780,23 @@ function forkFor(landmarkName) {
 // decision. Each extra choice reuses the stop's own road (its destination and
 // daily hazards) and adds a trade-off of its own.
 const variant = (base, extra) => Object.assign({}, base, extra);
+// How likely a clear sky over the Redhorn Gate is, by season
+function redhornClearChance() { return { summer: 0.6, spring: 0.35, autumn: 0.3, winter: 0.12 }[seasonOf(currentMonth())]; }
 const FORK_CHOICES = {
   'Redhorn Gate': {
     body: (G, b) => {
-      if (!G.pathFlags.redhornSky) G.pathFlags.redhornSky = Math.random() < 0.35 ? 'clear' : 'heavy';
-      return b + '\n\n' + (G.pathFlags.redhornSky === 'clear'
+      if (!G.pathFlags.redhornSky) G.pathFlags.redhornSky = Math.random() < redhornClearChance() ? 'clear' : 'heavy';
+      return b + ' Above it all stands Caradhras, the one the Dwarves call the Cruel: they say the mountain hates travellers, and drives them off or kills them.\n\n' + (G.pathFlags.redhornSky === 'clear'
         ? 'The sky over the peaks is clear and hard and blue. A good day to climb, if there ever is one.'
         : 'Heavy cloud sits on the peaks, and the wind smells of snow. Climbing under that sky would be asking for trouble.');
     },
     routes: (G, r) => {
       const go = r[0], sky = G.pathFlags.redhornSky;
       return [
-        variant(go, { note: sky === 'clear' ? 'Clear sky · fewer blizzards' : 'Heavy sky · more blizzards', label: 'Climb now' }),
-        { label: 'Wait a day for the weather', note: 'Lose a day · the sky may change', _chainTo: 'Redhorn Gate',
-          apply: (G) => { G.day += 1; settleDays(); G.pathFlags.redhornSky = Math.random() < 0.45 ? 'clear' : 'heavy'; UI.log('A cold day waiting at the foot of the pass.', 'dim'); } },
+        variant(go, { note: sky === 'clear' ? 'Clear sky · fewer blizzards, at least to start' : 'Heavy sky · more blizzards', label: 'Climb now' }),
+        { label: 'Wait a day for clearer skies', note: 'Lose a day · ' + ({ summer: 'clear days are common now', spring: 'clear days are rare', autumn: 'clear days are rare', winter: 'clear days are very rare' }[seasonOf(currentMonth())]), _chainTo: 'Redhorn Gate',
+          apply: (G) => { G.day += 1; settleDays(); G.pathFlags.redhornSky = Math.random() < redhornClearChance() ? 'clear' : 'heavy';
+            UI.log(G.pathFlags.redhornSky === 'clear' ? 'At dawn the cloud lifts off the peaks.' : 'Another cold day at the foot of the pass. The cloud does not lift.', 'dim'); } },
       ];
     },
   },

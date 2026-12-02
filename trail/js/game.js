@@ -333,7 +333,7 @@ const Game = (() => {
     mountain: ['The path narrows to a ledge. Lead the ponies carefully.', 'Thin air. Every step is work.', 'Wind howls through the rocks above.'],
     river:    ['The sound of running water, somewhere ahead.', 'Reeds and wet stones. Boots soaked again.'],
     marsh:    ['Mud to the knees. The ponies hate it.', 'Will-o\'-the-wisps flicker out on the water. Don\'t look at them.', 'Midges. Endless midges.'],
-    dark:     ['Darkness and dripping water. Footsteps echo for a long time.', 'Somewhere far below, a drum. Then silence.', 'Halls so vast the torchlight cannot find the roof.'],
+    dark:     ['Darkness and dripping water. Footsteps echo for a long time.', 'A pebble skitters away into a shaft. Everyone freezes.', 'Halls so vast the torchlight cannot find the roof.'],
     mordor:   ['Ash on the wind. Everyone coughs.', 'Nothing grows here. Nothing at all.', 'The mountain grumbles. The ground answers.', 'You feel watched, always.'],
   };
   function flavorLine() { return pick(FLAVOR[Scene.currentKey()] || FLAVOR.shire); }

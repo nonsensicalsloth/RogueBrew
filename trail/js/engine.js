@@ -272,12 +272,13 @@ function oddsNote(enemy) {
 function resolveFight(enemy) {
   const p = fightOdds(enemy);
   if (G.supplies.arrows > 0) G.supplies.arrows = Math.max(0, G.supplies.arrows - rand(2, 5));
-  changeAttention(6);                    // fighting is loud
   const r = Math.random();
-  if (r < p * 0.45) return 'rout';
-  if (r < p)        return 'win';
-  if (r < p + (1 - p) * 0.65) return 'costly';
-  return 'grim';
+  // Fighting is loud — unless nobody gets away to tell of it
+  const out = r < p * 0.45 ? 'rout' : r < p ? 'win' : r < p + (1 - p) * 0.65 ? 'costly' : 'grim';
+  const noise = { rout: 0, win: 4, costly: 8, grim: 10 }[out];
+  changeAttention(noise);
+  if (out === 'rout') news('Not one of them got away to tell of it. The Enemy is none the wiser.', 'good');
+  return out;
 }
 
 // Damage multiplier for passive encounters (wolves, orc scouts...).

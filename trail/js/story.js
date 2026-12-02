@@ -263,9 +263,10 @@ const REMEMBERED = {
 };
 
 function epilogueHtml(won) {
+  const gone = G.pathFlags && G.pathFlags.killedGollum ? ['<li class="lost">Nobody ever spoke of the creature they caught by the keg one night, or of what was done to it.</li>'] : [];
   const took = (G.fallenLeaders || []).length && G.health > 0
     ? ['<li>' + Graves.esc(G.playerName) + (won ? ' carried the keg the rest of the way, and never once said it was heavy.' : ' led the company home.') + '</li>'] : [];
-  const lines = took.concat(G.companions.map(c => {
+  const lines = gone.concat(took).concat(G.companions.map(c => {
     const alive = c.health > 0;
     if (alive && c._leftYou) return '<li>' + Graves.esc(c.name) + ' walked home without you.</li>';
     const f = alive ? (won ? EPILOGUE[c.rk] : null) : REMEMBERED[c.rk];

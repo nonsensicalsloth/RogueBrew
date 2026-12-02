@@ -11,6 +11,7 @@
 //   guide     — caught and made to guide: shortcuts… and a betrayal at Shelob's lair
 //   tied      — caught and left tied to a tree; may come back, bitter
 //   pitied    — caught and let go; he leaves you alone
+//   dead      — caught and killed; he's gone, and the company knows what it did
 
 function gollumPresent() {
   return ['shadow', 'thief', 'appeased', 'guide', 'tied', 'pitied'].includes(G.gollum && G.gollum.stage);
@@ -116,6 +117,9 @@ function gollumCaught() {
         handler: () => { g.stage = 'guide'; g.since = G.day; UI.log('"Sméagol will help. Sméagol swears, on the… on the keg." He leads the way, looking back too often.', 'dim'); } },
       { label: 'Tie him to a tree and leave him', note: 'Safe — for now',
         handler: () => { g.stage = 'tied'; g.mile = G.miles; UI.log('You leave him tied and cursing. "Thieveses! We hates them!"', 'dim'); } },
+      { label: 'Kill him', note: 'He\'ll never trouble you again · the company won\'t forget it',
+        handler: () => { g.stage = 'dead'; G.pathFlags.killedGollum = true; changeMorale(-15);
+          UI.log('It is quickly done. Nobody speaks for the rest of the day, and nobody looks at whoever did it. The keg is safe. Somehow it feels heavier.', 'bad'); } },
       { label: 'Let him go', note: 'Pity stays your hand',
         handler: () => { g.stage = 'pitied'; changeMorale(5); addAch('pity', 'Pity stayed your hand'); UI.log('You cut the rope. He stares at you a long moment, then scuttles off into the dark.', 'good'); } },
     ],
