@@ -809,7 +809,14 @@ const Game = (() => {
         UI.updateConditions();
         G.currentRoute = null;
         const enc = buildWatcherEncounter();
-        return showRouteDecision(enc.decision, () => showFork('Khazad-dûm'));
+        return showRouteDecision(enc.decision, () => {
+          // Driven through the doors: start the road through the mines, with the deep already listening
+          const enter = forkFor('West-gate of Moria').routes(G)[0];
+          G.targetLandmarkName = 'Khazad-dûm';
+          setRoute('West-gate of Moria', Object.assign({}, enter, { apply: () => { moriaEnter('torches', 30); } }));
+          UI.log('The doors crash shut behind you. Far below, a drum answers.', 'bad');
+          promptContinue();
+        });
       }
 
       // Fords of Isen Uruk-hai ambush
@@ -1253,6 +1260,7 @@ const Game = (() => {
     settleDays();
     healAll(10);
     changeMorale(G.morale < 30 ? 6 : 3);          // a low company needs the day of rest most
+    if (typeof inMoria === 'function' && inMoria()) addDrums(12);   // a camp in the deep is a noisy thing
     Object.keys(G.illnesses).forEach(n => {
       if (G.illnesses[n] === 'exhaustion') delete G.illnesses[n];
     });

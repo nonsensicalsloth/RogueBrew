@@ -197,7 +197,7 @@ const Hunt = (() => {
     const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
     G.supplies.arrows--;
     shot++;
-    if (terrain === 'dark') { torch = [x, y]; changeAttention(1); }   // noise carries in the deep
+    if (terrain === 'dark') { torch = [x, y]; changeAttention(1); if (typeof addDrums === 'function') addDrums(1); }   // noise carries in the deep
     Sound.play('shoot');
     arrows.push({ sx: W / 2, sy: H - 14, tx: x, ty: y, p: 0, hit: false });
   }

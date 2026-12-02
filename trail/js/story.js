@@ -151,7 +151,7 @@ const STORY = [
         { label: 'Drag ' + c.name + ' off to bed', note: '', handler: () => { changeMorale(-2); UI.log('"I was just getting to the good part!"', 'dim'); } },
       ] } }) },
   { rk: 'taproom_hand', id: 'tap5', phase: 'mid', at: () => landOf() === 'moria',
-    beat: (c) => { changeAttention(12);
+    beat: (c) => { changeAttention(12); if (typeof addDrums === 'function') addDrums(20);
       return { title: 'A stone down a well', text: c.name + ' drops a stone into a deep shaft, just to hear it land. It falls for a long time. Then, far below, something begins to knock — tap, tom, tap — and doesn\'t stop.', aftermath: 'The Enemy\'s attention rises.', bad: true }; } },
   { rk: 'taproom_hand', id: 'tap6', phase: 'late', at: () => G.location === 'Edoras' || G.location === 'Minas Tirith' || (G.miles >= 1700 && G.miles < 2100),
     beat: (c) => { const f = 25 + Math.round(Math.random() * 15); G.supplies.food += f; changeMorale(5);

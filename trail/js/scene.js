@@ -6,7 +6,7 @@
 // Scene.paint() is pure drawing, so it is also used for the larger
 // landmark-arrival pictures.
 
-const MORIA_EAST_GATE = 905;   // mile where the Moria legs come out into daylight
+const MORIA_EAST_GATE = 870;   // mile where the Moria legs come out into daylight
 
 const Scene = (() => {
   const PAL = {

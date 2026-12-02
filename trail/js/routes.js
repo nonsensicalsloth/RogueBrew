@@ -404,79 +404,178 @@ function buildBlizzardDecision() {
   };
 }
 
-// ── MORIA tick — daily roll inside the mines ────────────────────────
-// Falling rocks (low chance, like snake bites in OT Deluxe).
-// Lost in the dark (delays).
-// Orc attacks (rare). Each attack increases Balrog wake chance.
-// Balrog (low chance, increased by orc attacks AND rests).
+// ── MORIA: THE DRUMS IN THE DEEP ─────────────────────────────────────
+// Every noise you make in Moria is heard. The drums build day by day — faster
+// with torches, fights, rests, treasure-grabbing, dropped stones and arrows —
+// and decide what waits for you at the East-gate: a quiet company slips out
+// unheard, a loud one is chased by orcs, a very loud one meets the Balrog at
+// the Bridge. If the drums reach their height mid-journey, it comes for you
+// there and then.
+const DRUM_BANDS = [[0, 'Silent'], [30, 'Faint'], [50, 'Loud'], [85, 'Deafening']];
+function drumsLabel() { const d = G.pathFlags.drums || 0; let l = 'Silent'; DRUM_BANDS.forEach(([t, n]) => { if (d >= t) l = n; }); return l; }
+function inMoria() { return typeof Scene !== 'undefined' && Scene.currentKey() === 'dark'; }
+function addDrums(n, quiet) {
+  if (G.pathFlags.drums == null || G.pathFlags._moriaExitDone) return;
+  const before = drumsLabel();
+  G.pathFlags.drums = clamp(G.pathFlags.drums + n, 0, 100);
+  const after = drumsLabel();
+  if (after !== before && !quiet) {
+    const line = { Silent: 'The drums have fallen silent. Only dripping water now.',
+                   Faint: 'Far below, a drum: doom… doom. Then silence.',
+                   Loud: 'Drums in the deep — doom, doom, doom — closer now, and answered from other halls.',
+                   Deafening: 'The drums are everywhere. Something has woken that should have stayed asleep.' }[after];
+    news(line, Q_DRUMS[after]);
+  }
+}
+const Q_DRUMS = { Silent: 'good', Faint: 'dim', Loud: 'bad', Deafening: 'bad' };
+
+function moriaEnter(mode, extraDrums) {
+  G.pathFlags._moriaOrcAttacks = 0;
+  G.pathFlags._moriaRests = 0;
+  G.pathFlags._moriaSeen = {};
+  G.pathFlags._moriaExitDone = false;
+  G.pathFlags.moriaMode = mode;
+  G.pathFlags.drums = extraDrums || 0;
+}
+
 function rollMoriaTick(G) {
-  // Balrog chance — escalated by orcs killed and rests taken
-  const orcs = G.pathFlags._moriaOrcAttacks || 0;
-  const rests = G.pathFlags._moriaRests || 0;
-  const balrogChance = 0.005 + orcs * 0.02 + rests * 0.03;
-  if (Math.random() < balrogChance) {
-    return buildBalrogEncounter();
+  if (G.pathFlags.drums == null) moriaEnter('torches', 0);
+  // time itself makes noise — torches and the clatter of a quick march more so
+  addDrums(G.pathFlags.moriaMode === 'torches' ? 4 : 2);
+
+  // The drums reach their height: it comes for you now
+  if (G.pathFlags.drums >= 100 && !G.pathFlags._moriaExitDone) { G.pathFlags._moriaExitDone = true; return buildBalrogEncounter(true); }
+
+  // Near the East-gate: what waits for you depends on how loud you've been
+  if (G.miles >= 845 && !G.pathFlags._moriaExitDone) { G.pathFlags._moriaExitDone = true; return moriaExit(); }
+
+  // Moria's own moments, each at most once
+  if (Math.random() < 0.3) {
+    const seen = G.pathFlags._moriaSeen || (G.pathFlags._moriaSeen = {});
+    const left = MORIA_EVENTS.filter(e => !seen[e.id] && (!e.when || e.when()));
+    if (left.length) { const e = pick(left); seen[e.id] = true; return { decision: e.build() }; }
   }
 
-  // Orc attacks — base 4%, +2% per rest
-  const orcChance = 0.04 + rests * 0.02;
+  // Orc scouts — likelier the louder you've been
+  const orcChance = 0.03 + (G.pathFlags.drums || 0) / 1500;
   if (Math.random() < orcChance) {
-    G.pathFlags._moriaOrcAttacks = orcs + 1;
+    G.pathFlags._moriaOrcAttacks = (G.pathFlags._moriaOrcAttacks || 0) + 1;
     const k = mightScale();
     const v = damageRandom(Math.round(rand(10, 20) * k));
     damageAll(Math.round(rand(3, 8) * k));
-    return {
-      title: 'Orcs in the dark',
-      text:  'Goblin scouts. Drove them off with torches and steel. ' + (v ? v.name : 'Someone') + ' was wounded.',
-      aftermath: 'All injured. The deep is awake now.',
-      bad:   true,
-    };
+    addDrums(18);
+    return { title: 'Orcs in the dark', text: 'Goblin scouts. You drove them off with torches and steel. ' + (v ? v.name : 'Someone') + ' was wounded.', aftermath: 'The drums answer the fighting.', bad: true };
   }
 
-  // Falling rocks — 4% (snake-bite analog)
-  if (Math.random() < 0.04) {
+  // Falling rock
+  if (Math.random() < 0.035) {
     const v = damageRandom(rand(8, 16));
-    return {
-      title: 'Falling rock',
-      text:  'A piece of the ceiling came loose without warning. ' + (v ? v.name : 'Someone') + ' was struck.',
-      aftermath: 'Companion injured.',
-      bad:   true,
-    };
+    return { title: 'Falling rock', text: 'A piece of the ceiling came loose without warning. ' + (v ? v.name : 'Someone') + ' was struck.', aftermath: 'Companion injured.', bad: true };
   }
 
-  // Lost in the dark — 5% (just a delay)
-  if (Math.random() < 0.05) {
+  // Lost in the dark — much likelier without torches (or a dwarf-lamp)
+  const lostP = 0.05 * (G.pathFlags.moriaMode === 'dark' ? 2.4 : 0.6) * (G.pathFlags.moriaLamp ? 0.4 : 1);
+  if (Math.random() < lostP) {
     G.day += 1;
-    return {
-      title: 'Lost in the dark',
-      text:  'Took a wrong tunnel. Backtracked through galleries that all looked the same.',
-      aftermath: '+1 day.',
-      bad:   true,
-    };
+    return { title: 'Lost in the dark', text: 'Three passages, all alike. You took the wrong one and spent a day finding your way back.', aftermath: '+1 day.', bad: true };
   }
-
-  // Old dwarf hoard — 2% (rare positive)
-  if (Math.random() < 0.02) {
-    const c = rand(20, 50);
-    G.supplies.coin += c;
-    return {
-      title: 'A forgotten cache',
-      text:  'A small dwarf-cache, untouched since Khazad-dûm fell. Old coin, still good.',
-      aftermath: '+' + c + ' coin.',
-      bad:   false,
-    };
-  }
-
   return null;
 }
 
+// What waits at the East-gate
+function moriaExit() {
+  const d = G.pathFlags.drums || 0;
+  if (d >= 50) return buildBalrogEncounter(false);
+  if (d >= 30) return {
+    decision: {
+      title: 'Orcs at your heels',
+      body: 'Daylight ahead — the East-gate! — and behind you the halls fill with goblin-shrieks and the slap of feet. They heard you coming a long way off.\n\nThe drums are ' + drumsLabel().toLowerCase() + '.',
+      choices: [
+        { label: 'Run for the gate', note: 'Drop what slows you down',
+          handler: () => { const lost = Math.min(G.supplies.food, rand(30, 60)); G.supplies.food -= lost; damageAll(rand(3, 7)); UI.log('You ran, and threw down a sack of food to slow them. Out into the light, where they will not follow. −' + lost + ' lbs food.', 'bad'); } },
+        { label: 'Turn and fight in the gateway', note: oddsNote(7),
+          handler: () => { const r = resolveFight(7);
+            if (r === 'rout' || r === 'win') { damageAll(rand(2, 6)); changeMorale(6); UI.log('You held the narrow gate and they broke. Not one of them followed you into the sun.', 'good'); }
+            else { damageAll(rand(8, 14)); const v = damageRandom(rand(12, 22)); if (v && Math.random() < 0.35 && !G.illnesses[v.name]) G.illnesses[v.name] = 'infection'; UI.log('A hard fight in the gateway. ' + (v ? v.name : 'Someone') + ' took a cut that looks bad.', 'bad'); } } },
+      ],
+    },
+  };
+  changeMorale(8);
+  addAch('quiet_moria', 'Through Moria without waking the deep');
+  return { title: 'Out unheard', text: 'You crept the last miles in silence, and came out of the East-gate into daylight without a single drum behind you. Whatever lives in the deep never knew you passed.', aftermath: 'Spirits up.', bad: false };
+}
+
+// Moria's own moments: each is a choice, and most of them are about noise.
+const MORIA_EVENTS = [
+  { id: 'mazarbul', build: () => ({
+    title: 'The Chamber of Mazarbul',
+    body: 'A high square room lit by a shaft of grey daylight from far above. In the middle stands a tomb of white stone, carved with runes: Balin, son of Fundin, Lord of Moria. Beside it lies a book, hacked and burnt, its last pages stuck together.',
+    choices: [
+      { label: 'Read what\'s left of the book', note: 'Lose a day · learn the way east',
+        handler: () => { G.day += 1; settleDays(); G.miles += 15; changeMorale(-4); addDrums(4);
+          UI.log('Page after page of a colony that fought and lost. But the early pages map the road to the East-gate, and you find a shorter way. The last line breaks off in the middle of a word. +15 miles.', 'dim'); } },
+      { label: 'Pay your respects and go', note: '',
+        handler: () => { changeMorale(2); UI.log('You stand a while by the tomb, heads bowed, then go quietly on.', 'dim'); } },
+    ] }) },
+  { id: 'treasury', build: () => ({
+    title: 'A dwarf treasury',
+    body: 'Behind a broken door: chests split open, and the floor littered with coins, cups and links of fine mail that gleam in the torchlight. Most of it was carried off long ago. Not all.',
+    choices: [
+      { label: 'Fill your pockets', note: 'Coin · but it all clinks', handler: () => { const c = rand(45, 80); G.supplies.coin += c; addDrums(25); UI.log('+' + c + ' coin. Every step now jingles, and the halls carry it a long way.', 'bad'); } },
+      { label: 'Take one good piece', note: 'A little coin, quietly', handler: () => { const c = rand(12, 22); G.supplies.coin += c; addDrums(3); UI.log('A single heavy coin of old Moria, wrapped in a sock. +' + c + ' coin.', 'good'); } },
+      { label: 'Leave it for the dwarves', note: '', handler: () => { changeMorale(2); UI.log('Some things are not yours to take. You close the door behind you.', 'dim'); } },
+    ] }) },
+  { id: 'chasm', build: () => ({
+    title: 'A crack across the hall',
+    body: 'The floor ends at a black crack, two strides wide. No bottom to it that your torch can find. Somewhere off to the left, a long way round, there might be a bridge.',
+    choices: [
+      { label: 'Jump it', note: 'Quick · risky with a keg',
+        handler: () => { addDrums(3);
+          if (Math.random() < 0.3) { const v = healthyVictim(); hurt(v, 10, true); const lost = spillBrew(4); UI.log((v ? v.name : 'Someone') + ' landed short and was hauled up by the collar. The keg struck the edge. −' + Math.round(lost) + '% brew.', 'bad'); }
+          else UI.log('One by one, ponies last, coaxed and blindfolded. Everyone across.', 'good'); } },
+      { label: 'Find the long way round', note: 'Lose a day', handler: () => { G.day += 1; settleDays(); addDrums(2); UI.log('A day of winding galleries, but you find the bridge.', 'dim'); } },
+    ] }) },
+  { id: 'patrol', build: () => ({
+    title: 'Torches ahead',
+    body: 'Red light bobbing far down the hall, and the tramp of iron-shod feet. An orc patrol, coming your way.',
+    choices: [
+      { label: 'Hide and let them pass', note: G.pathFlags.moriaMode === 'dark' ? 'You\'re dark already — good chance' : 'Douse the torches and hope',
+        handler: () => { const p = G.pathFlags.moriaMode === 'dark' ? 0.85 : 0.65;
+          if (Math.random() < p) { changeMorale(2); UI.log('You flatten into a side passage. They tramp past an arm\'s length away, and never look.', 'good'); return; }
+          const r = resolveFight(6); addDrums(20);
+          if (r === 'rout' || r === 'win') { damageAll(rand(2, 6)); UI.log('A pony snorted. They found you — and regretted it. But the fight was loud.', 'bad'); }
+          else { damageAll(rand(6, 12)); damageRandom(rand(10, 20)); UI.log('A pony snorted, they found you, and it was a bad fight in the dark.', 'bad'); } } },
+      { label: 'Ambush them first', note: oddsNote(6) + ' · loud',
+        handler: () => { const r = resolveFight(6); addDrums(20);
+          if (r === 'rout' || r === 'win') { const c = rand(8, 18); G.supplies.coin += c; G.supplies.arrows += rand(3, 8); UI.log('Over in moments. Their packs held orc-coin and arrows. +' + c + ' coin.', 'good'); }
+          else { damageAll(rand(6, 12)); damageRandom(rand(10, 20)); UI.log('There were more of them than you thought.', 'bad'); } } },
+      { label: 'Turn back and go around', note: 'Lose a day', handler: () => { G.day += 1; settleDays(); addDrums(2); UI.log('A long detour, but no fight.', 'dim'); } },
+    ] }) },
+  { id: 'lamp', build: () => ({
+    title: 'A dwarf-lamp still burning',
+    body: 'In a niche in the wall, a little lamp of white crystal glows on its own, as it has for who knows how many years. It makes no smoke and no sound.',
+    choices: [
+      { label: 'Take it with you', note: 'Get lost much less', handler: () => { G.pathFlags.moriaLamp = true; changeMorale(3); UI.log('By its steady light the halls make more sense. You take wrong turns far less often now.', 'good'); } },
+      { label: 'Leave it burning', note: '', handler: () => UI.log('It has lit this hall for a thousand years. It can go on doing it.', 'dim') },
+    ] }) },
+  { id: 'door', build: () => ({
+    title: 'A door in the draught',
+    body: 'Far behind you a great door swings in some deep draught, and slams — boom — and swings, and slams again. Every boom rolls away through the halls.',
+    choices: [
+      { label: 'Go back and wedge it shut', note: 'Lose half a day · quieter', handler: () => { G.miles = Math.max(770, G.miles - 9); addDrums(-12); UI.log('Two of you go back with a wedge of stone. The booming stops. The silence after is enormous.', 'good'); } },
+      { label: 'Leave it', note: 'Keep moving', handler: () => { addDrums(15); UI.log('Boom. Boom. You walk faster, and try not to count.', 'bad'); } },
+    ] }) },
+];
+
 // ── BALROG ─────────────────────────────────────────────────────────
 // The worst possible Moria outcome. A companion dies almost certainly.
-function buildBalrogEncounter() {
+function buildBalrogEncounter(early) {
+  G.pathFlags._moriaExitDone = true;
   return {
     decision: {
       title: 'Drums in the deep',
-      body:  'Something vast comes up out of the darkness. Wreathed in shadow and fire. You have woken the Balrog.',
+      body:  (early ? 'The drums stop. In the silence, something vast comes up out of the deep, wreathed in shadow and fire. You made too much noise in Moria.\n\nAhead, one last hall — and the narrow bridge to the East-gate.'
+                    : 'The East-gate is in sight across one last hall, and a bridge as narrow as a rope. Behind you the drums stop. Something vast comes up out of the deep, wreathed in shadow and fire. All that noise did not go unheard.'),
       choices: [
         {
           label: 'Run for the bridge!',
@@ -636,12 +735,9 @@ function buildWatcherEncounter() {
             const v = damageRandom(rand(10, 20));
             UI.log('Bolted through the doors as the Watcher dragged a pony under. −' + lost + ' lbs food. ' + (v ? v.name : 'Someone') + ' badly wounded.', 'bad');
             if (G.supplies.ponies > 0) G.supplies.ponies--;
-            G.pathFlags._moriaOrcAttacks = 0;
-            G.pathFlags._moriaRests = 0;
-            // Force the player into the mines
+            // Into the mines — and every orc in Moria heard that
             G.location = 'West-gate of Moria';
-            G.targetLandmarkName = 'Khazad-dûm';
-            G.miles = 770; // start of Moria leg
+            G.miles = 770;
           },
         },
       ],
@@ -2156,7 +2252,7 @@ const FORKS = {
             const blizzardsHit = G.pathFlags._blizzardsHit || 0;
             const past_halfway = G.miles >= 820; // halfway between 770 and 870
             const trackedBonus = G.spyFlag ? 0.04 : 0;
-            const danger = passDanger();          // 0.15 in high summer … 1.6 in winter
+            const danger = passDanger() * ({ clear: 0.5, heavy: 1.3 }[G.pathFlags.redhornSky] || 1);   // 0.15 in high summer … 1.6 in winter; the sky you chose to climb under
             const baseRate = 0.10 * danger + trackedBonus;
             // Outside summer the mountain always throws at least one blizzard at you
             const force = danger >= 1 && past_halfway && blizzardsHit === 0 && !G.pathFlags._blizzardForced;
@@ -2264,18 +2360,20 @@ const FORKS = {
       const watcherChance = Math.min(0.7, 0.15 + restCount * 0.20);
       return [
         {
-          label: 'Speak the password and enter',
-          note:  'Begin the journey through Khazad-dûm — no turning back',
+          label: 'Light the torches and march',
+          note:  'Get lost less · but the deep hears you coming',
           to:    'Khazad-dûm',
-          apply: (G) => {
-            G.pathFlags._moriaOrcAttacks = 0;
-            G.pathFlags._moriaRests = 0;
-            UI.log('"Mellon." The doors swung wide. Into the dark.', 'dim');
-          },
-          modifier: { eventRate: 0.16, goodBias: 0.25, flavor: 'dark' },
-          dailyRoll: (G) => {
-            return rollMoriaTick(G);
-          },
+          apply: (G) => { moriaEnter('torches', 0); UI.log('"Mellon." The doors swing wide. Torches lit, you march into the dark.', 'dim'); },
+          modifier: { eventRate: 0.06, goodBias: 0.25, flavor: 'dark' },
+          dailyRoll: (G) => rollMoriaTick(G),
+        },
+        {
+          label: 'Go dark, single file',
+          note:  'Quiet · but easy to lose your way',
+          to:    'Khazad-dûm',
+          apply: (G) => { moriaEnter('dark', 0); UI.log('"Mellon." The doors swing wide. One shuttered lantern, hands on the shoulder ahead, and not a word.', 'dim'); },
+          modifier: { eventRate: 0.06, goodBias: 0.25, flavor: 'dark' },
+          dailyRoll: (G) => rollMoriaTick(G),
         },
         {
           label: 'Rest at the gate',
@@ -3662,8 +3760,127 @@ function routeTick() {
 
 // Returns the fork object for the current location, or null
 function forkFor(landmarkName) {
-  return FORKS[landmarkName] || null;
+  const f = FORKS[landmarkName];
+  if (!f || !FORK_CHOICES[landmarkName]) return f || null;
+  // Same fork, with the extra choices for this stop worked in
+  const extra = FORK_CHOICES[landmarkName];
+  return Object.assign({}, f, {
+    body: extra.body ? (G) => extra.body(G, forkBody(f)) : f.body,
+    routes: (G) => extra.routes(G, forkRoutes(f)),
+  });
 }
+
+// ── EVERY STOP A REAL CHOICE ─────────────────────────────────────────
+// Stops that used to have a single 'carry on' button now offer a real
+// decision. Each extra choice reuses the stop's own road (its destination and
+// daily hazards) and adds a trade-off of its own.
+const variant = (base, extra) => Object.assign({}, base, extra);
+const FORK_CHOICES = {
+  'Redhorn Gate': {
+    body: (G, b) => {
+      if (!G.pathFlags.redhornSky) G.pathFlags.redhornSky = Math.random() < 0.35 ? 'clear' : 'heavy';
+      return b + '\n\n' + (G.pathFlags.redhornSky === 'clear'
+        ? 'The sky over the peaks is clear and hard and blue. A good day to climb, if there ever is one.'
+        : 'Heavy cloud sits on the peaks, and the wind smells of snow. Climbing under that sky would be asking for trouble.');
+    },
+    routes: (G, r) => {
+      const go = r[0], sky = G.pathFlags.redhornSky;
+      return [
+        variant(go, { note: sky === 'clear' ? 'Clear sky · fewer blizzards' : 'Heavy sky · more blizzards', label: 'Climb now' }),
+        { label: 'Wait a day for the weather', note: 'Lose a day · the sky may change', _chainTo: 'Redhorn Gate',
+          apply: (G) => { G.day += 1; settleDays(); G.pathFlags.redhornSky = Math.random() < 0.45 ? 'clear' : 'heavy'; UI.log('A cold day waiting at the foot of the pass.', 'dim'); } },
+      ];
+    },
+  },
+  'Caradhras Pass': {
+    routes: (G, r) => {
+      const down = r[0];
+      return [
+        variant(down, { label: 'Take the long switchbacks', note: 'Slow and safe' }),
+        variant(down, { label: 'Slide down the snowfield', note: 'Save a day or two · risky with a keg',
+          apply: (G) => { G.miles += 30;
+            if (Math.random() < 0.35) { const v = healthyVictim(); hurt(v, 10, true); const lost = Math.random() < 0.6 ? spillBrew(4) : 0;
+              UI.log('A wild ride down. ' + (v ? v.name : 'Someone') + ' hit a buried rock' + (lost ? ', and the keg bounced hard. −' + Math.round(lost) + '% brew.' : '.') + ' +30 miles.', 'bad'); }
+            else UI.log('Whooping all the way down on your cloaks, ponies sliding behind. +30 miles.', 'good'); } }),
+      ];
+    },
+  },
+  'Argonath': {
+    routes: (G, r) => {
+      const walk = r[0];
+      return [
+        variant(walk, { label: 'Leave the boats and go at once', note: 'Open grassland · then the Entwash' }),
+        variant(walk, { label: 'Rest a night at Parth Galen', note: 'Heal on the green lawns · orcs roam the hills here',
+          apply: (G) => { G.day += 1; settleDays(); healAll(12); changeMorale(4);
+            if (Math.random() < 0.3) { const res = resolveFight(7);
+              if (res === 'rout' || res === 'win') UI.log('A rest on the lawn by the falls — until orcs came down off Amon Hen at dusk. You drove them off.', 'bad');
+              else { damageAll(rand(6, 12)); const v = damageRandom(rand(10, 20)); if (v && Math.random() < 0.3 && !G.illnesses[v.name]) G.illnesses[v.name] = 'infection'; UI.log('Orcs came down off Amon Hen at dusk. ' + (v ? v.name : 'Someone') + ' was hurt in the fighting.', 'bad'); } }
+            else UI.log('A night on the green lawn by the roar of Rauros. Everyone wakes rested.', 'good'); } }),
+      ];
+    },
+  },
+  'Fangorn': {
+    routes: (G, r) => {
+      const go = r[0];
+      return [
+        variant(go, { label: 'Press on without stopping', note: 'Don\'t sleep under these trees' }),
+        variant(go, { label: 'Make camp under the trees', note: 'Something old may come to see you',
+          apply: (G) => { G.pathFlags._fangornEntMet = true;
+            if (Math.random() < 0.6) { G.companions.forEach(c => { if (c.health > 0) c.health = c.maxHealth; }); G.health = G.maxHealth; G.pathFlags.entDraught = true; addNote('green and earthy, an old taste'); changeMorale(6);
+              UI.log('In the night, one of the trees turns out not to be a tree. He listens to your road for a long time, and gives you all a draught from a stone bowl. Everyone wakes whole.', 'good'); }
+            else { G.day += 1; changeMorale(-6); UI.log('In the night the trees close in. In the morning there is no path at all, and it takes a day to find a way out.', 'bad'); } } }),
+      ];
+    },
+  },
+  'Dead Marshes': {
+    routes: (G, r) => {
+      const go = r[0];
+      const out = [
+        variant(go, { label: 'Keep to the tussocks', note: 'Slow, careful, wet' }),
+        variant(go, { label: 'Follow the lights', note: 'A quicker line · don\'t look into the pools',
+          apply: (G) => { G.miles += 25;
+            if (Math.random() < 0.4) { const v = healthyVictim(); hurt(v, 12); if (v && !G.illnesses[v.name]) G.illnesses[v.name] = 'fever'; const lost = Math.min(G.supplies.food, rand(15, 30)); G.supplies.food -= lost; changeMorale(-6);
+              UI.log((v ? v.name : 'Someone') + ' followed a light too far and went into a pool, face to face with something under the water. Dragged out, shaking. −' + lost + ' lbs food. +25 miles.', 'bad'); }
+            else UI.log('You walk where the lights are thickest, eyes on your feet. Faster — and nobody looks down. +25 miles.', 'dim'); } }),
+      ];
+      if (typeof gollumPresent === 'function' && gollumPresent())
+        out.push(variant(go, { label: 'Let Gollum lead', note: 'He knows the way · if you trust him',
+          apply: (G) => { G.miles += 35; changeMorale(-2); UI.log('Gollum leads, muttering, along paths nobody else could see. Quick and dry — and he looks back at the keg rather too often. +35 miles.', 'dim'); } }));
+      return out;
+    },
+  },
+  'Minas Morgul': {
+    routes: (G, r) => {
+      const go = r[0];
+      return [
+        variant(go, { label: 'Creep past the city by night', note: 'The usual way · slow, risky' }),
+        variant(go, { label: 'Climb the goat-path above the valley', note: 'A day longer · out of sight of the tower',
+          apply: (G) => { G.day += 1; settleDays(); changeAttention(-8); UI.log('A long scramble along the valley side, well above the glowing road. The tower never sees you.', 'good'); } }),
+        variant(go, { label: 'Take the road past the bridge, fast', note: 'Quick · in full view of the tower',
+          apply: (G) => { G.miles += 25; changeAttention(25);
+            if (Math.random() < 0.4) { damageAll(rand(5, 10)); changeMorale(-8); UI.log('As you pass the bridge a cry comes from the tower, high and cold, and everyone falls flat with their hands over their ears. +25 miles.', 'bad'); }
+            else UI.log('You hurry along the road with your hoods up and do not look at the tower. +25 miles.', 'dim'); } }),
+      ];
+    },
+  },
+  'Nargil Pass': {
+    routes: (G, r) => {
+      const go = r[0];
+      return [
+        variant(go, { label: 'Follow the old orc road', note: 'Quicker · patrols use it',
+          apply: (G) => { G.miles += 15;
+            if (Math.random() < 0.3) { const res = resolveFight(6);
+              if (res === 'rout' || res === 'win') UI.log('A patrol on the road. A short, ugly fight — and they won\'t be reporting you. +15 miles.', 'bad');
+              else { damageAll(rand(6, 12)); damageRandom(rand(10, 18)); UI.log('A patrol on the road, and a bad fight. +15 miles.', 'bad'); } }
+            else UI.log('The orc road is empty. You make good time. +15 miles.', 'dim'); } }),
+        variant(go, { label: 'Take the goat track over the shoulder', note: 'A day longer · cold · unseen',
+          apply: (G) => { G.day += 1; settleDays(); changeAttention(-5);
+            if (Math.random() < 0.4) { const alive = livingMembers().filter(p => !G.illnesses[p.name]); if (alive.length) { const t = pick(alive); G.illnesses[t.name] = 'frostbite'; UI.log('A bitter night on the high track. ' + t.name + ' has Frostbite.', 'bad'); } }
+            else UI.log('A long, cold climb, but not a soul sees you.', 'dim'); } }),
+      ];
+    },
+  },
+};
 
 // Resolve fork.routes to an array (handle function form)
 function forkRoutes(fork) {
