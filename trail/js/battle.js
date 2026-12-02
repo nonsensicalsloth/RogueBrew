@@ -325,7 +325,7 @@ const Battle = (() => {
     const flow = 70 + S.p * 40;                          // the river speeds up
     S.spawn -= dt;
     if (S.spawn <= 0 && S.p < 0.95) {
-      S.spawn = 0.55 + Math.random() * 0.6;
+      S.spawn = (0.4 + Math.random() * 0.4) * (1 - S.p * 0.35);   // more rocks, closer together further down
       // Never wall the river off: keep new rocks clear of the ones just above
       let x = 0;
       for (let tries = 0; tries < 8; tries++) {
@@ -336,8 +336,10 @@ const Battle = (() => {
     }
     S.mspawn -= dt;
     if (S.mspawn <= 0 && S.p < 0.92) {
-      S.mspawn = 1.6 + Math.random() * 1.4;
+      S.mspawn = 0.9 + Math.random() * 0.8;                       // orc arrows, often
       S.marks.push({ x: clamp(S.x + (Math.random() - 0.5) * 60, 45, W - 45), t: 1.3 });
+      if (S.p > 0.5 && Math.random() < 0.45)                       // further down, they loose two at once
+        S.marks.push({ x: clamp(S.x + (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 30), 45, W - 45), t: 1.3 });
     }
     S.rocks.forEach(r => {
       r.y += flow * dt;
