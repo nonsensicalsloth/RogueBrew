@@ -3751,6 +3751,7 @@ function setRoute(fromName, route) {
 function routeTick() {
   if (!G.currentRoute) return null;
   G.routeDaysElapsed++;
+  if (G.currentRoute.to === 'Fords of Isen' && G.miles >= DUNLAND_FARM_MILE && !G.pathFlags.dunlandFarm) return dunlandFarmstead();
   if (G.currentRoute.dailyRoll) {
     return G.currentRoute.dailyRoll(G);
   }
@@ -3776,7 +3777,69 @@ function forkFor(landmarkName) {
 const variant = (base, extra) => Object.assign({}, base, extra);
 // How likely a clear sky over the Redhorn Gate is, by season
 function redhornClearChance() { return { summer: 0.6, spring: 0.35, autumn: 0.3, winter: 0.12 }[seasonOf(currentMonth())]; }
+// ── FOOD BEFORE THE LONG STRETCHES ──────────────────────────────────
+// Leaving a town, each road shows roughly how far it is to the next place to
+// buy food, and the menu says how long your food will last — so starving on
+// the Gap or in Mordor is a choice you can see coming. A 'back' option lets
+// you go and buy more.
+const DUNLAND_FARM_MILE = 1150;
+const NEXT_FOOD = {
+  'Weathertop': ['Rivendell', 690], 'Redhorn Gate': ['Lothlórien', 1100], 'West-gate of Moria': ['Lothlórien', 1100],
+  'Glanduin': ['a Dunland farmstead', DUNLAND_FARM_MILE], 'Argonath': ['Edoras', 1700], 'Fangorn': ['Edoras', 1700],
+  'Minas Tirith': ['Minas Tirith', 1990],
+};
+function foodDaysCarried() {
+  const per = Math.max(1, partySize() * RATIONS[G.rations].lbs * (PACE[G.pace] || PACE.steady).foodMult);
+  return Math.floor(G.supplies.food / per);
+}
+function daysOfWalking(miles) { return Math.max(1, Math.round(miles / (16 * (PACE[G.pace] || PACE.steady).miles / 18))); }
+function foodNote(route) {
+  const nf = NEXT_FOOD[route.to];
+  if (nf) return '≈' + daysOfWalking(nf[1] - G.miles) + ' days to food at ' + nf[0];
+  if (G.miles >= 1990 && route.to) return 'No more towns · ≈' + daysOfWalking(TOTAL_MILES - G.miles) + ' days to Mount Doom';
+  return '';
+}
+function foodWarnings(town) {
+  return {
+    body: (G, b) => {
+      const have = foodDaysCarried();
+      return b + '\n\nYou\'re carrying about ' + have + ' days of food at ' + RATIONS[G.rations].label.toLowerCase() + ' rations (' + G.supplies.food + ' lbs).';
+    },
+    routes: (G, r) => {
+      const have = foodDaysCarried();
+      const out = r.map(x => { const n = foodNote(x); if (!n) return x;
+        const need = NEXT_FOOD[x.to] ? daysOfWalking(NEXT_FOOD[x.to][1] - G.miles) : daysOfWalking(TOTAL_MILES - G.miles);
+        return variant(x, { note: (x.note ? x.note + ' · ' : '') + n + (have < need ? ' · ⚠ not enough food' : '') }); });
+      if (town) out.push({ label: 'Back into ' + town, note: 'Buy more before you go', _chainTo: town });
+      return out;
+    },
+  };
+}
+
+// Halfway down the Gap, the one place to buy food between Rivendell and Edoras.
+function dunlandFarmstead() {
+  G.pathFlags.dunlandFarm = true;
+  const per50 = 8, room = foodRoom();
+  const most = Math.min(Math.floor(room / 50), Math.floor(G.supplies.coin / per50)) * 50;
+  const buy = (lbs) => { const cost = lbs / 50 * per50; G.supplies.food += lbs; G.supplies.coin -= cost; changeAttention(4);
+    UI.log('You pay ' + cost + ' coin for ' + lbs + ' lbs of oats, cheese and smoked mutton. The farmer watches you all the way to the road. Saruman pays well for news of travellers.', 'dim'); };
+  return { decision: {
+    title: 'A Dunland farmstead',
+    body: 'A low stone farmhouse in a fold of the hills, smoke from the chimney and sheep on the slope. The Dunlendings have no love for travellers from the north, but they\'ll sell — at a price.\n\nFood here costs ' + per50 + ' coin per 50 lbs. You have room for ' + room + ' lbs more, and ' + G.supplies.coin + ' coin.',
+    choices: [
+      { label: 'Buy 100 lbs', note: (2 * per50) + ' coin', disabled: room < 100 || G.supplies.coin < 2 * per50, disabledNote: room < 100 ? 'No room' : 'Not enough coin', handler: () => buy(100) },
+      { label: 'Buy all you can carry', note: most + ' lbs · ' + (most / 50 * per50) + ' coin', disabled: most < 50, disabledNote: room < 50 ? 'No room' : 'Not enough coin', handler: () => buy(most) },
+      { label: 'Trade a jug of brew for food', note: '60 lbs · −' + JUG + '% brew', disabled: G.beer < JUG || room < 60, disabledNote: G.beer < JUG ? 'Not enough brew' : 'No room',
+        handler: () => { G.beer = Math.max(0, G.beer - JUG); G.supplies.food += 60; UI.log('The farmer tastes it, grunts, and fills a sack. +60 lbs food.', 'good'); } },
+      { label: 'Keep walking', note: '', handler: () => UI.log('You leave the farm behind.', 'dim') },
+    ] } };
+}
+
 const FORK_CHOICES = {
+  'Bree East': foodWarnings('Bree'),
+  'Rivendell South': foodWarnings('Rivendell'),
+  'Lothlórien South': foodWarnings('Lothlórien'),
+  'Minas Tirith South': foodWarnings('Minas Tirith'),
   'Redhorn Gate': {
     body: (G, b) => {
       if (!G.pathFlags.redhornSky) G.pathFlags.redhornSky = Math.random() < redhornClearChance() ? 'clear' : 'heavy';

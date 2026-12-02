@@ -188,6 +188,7 @@ const Game = (() => {
   // the mourning, so interrupted flows (e.g. fleeing to Rivendell) resume.
   function deathGate(then) {
     flushPostDeathFlags();
+    if (window._pendingMoraleBreak && G.miles >= TOTAL_MILES) window._pendingMoraleBreak = false;
     if (window._pendingMoraleBreak && !window._pendingPlayerDeath && !(window._deathQueue || []).length) {
       window._pendingMoraleBreak = false;
       G._lostHeart = true; G.gameOver = true;
@@ -1245,7 +1246,7 @@ const Game = (() => {
     stopTravel();
     const back = () => { UI.hideDecision(); _decisionActive = false; };
     _currentChoices = [
-      { label: 'Rest 1 day',  note: 'Heal +10 · eat food' + (G.morale <= 30 ? ' · lift spirits' : '') + ((G.brewShaken || 0) >= 2 ? ' · let the keg settle' : '') + (G.weather && G.weather.type === 'heat' ? ' · keep the keg in the shade' : ''), _handler: () => { back(); restDay(); proceed(promptContinue); } },
+      { label: 'Rest 1 day',  note: 'Heal +10 · eat food' + (atTown() ? ' · a roof and a hot meal lift spirits' : G.morale <= 30 ? ' · lift spirits' : '') + ((G.brewShaken || 0) >= 2 ? ' · let the keg settle' : '') + (G.weather && G.weather.type === 'heat' ? ' · keep the keg in the shade' : ''), _handler: () => { back(); restDay(); proceed(promptContinue); } },
       { label: 'Rest 3 days', note: 'Heal +30 · eat more food', _handler: () => { back(); restDay(); restDay(); restDay(); proceed(promptContinue); } },
       { label: 'Cancel', _handler: () => { back(); promptContinue(); } },
     ];
@@ -1258,7 +1259,7 @@ const Game = (() => {
     G.day += 1;
     settleDays();
     healAll(10);
-    changeMorale(G.morale < 30 ? 6 : 3);          // a low company needs the day of rest most
+    changeMorale(atTown() ? 8 : G.morale < 30 ? 6 : 3);   // a bed, a hot meal and a roof lift spirits most; a low company needs the rest
     if (typeof inMoria === 'function' && inMoria()) addDrums(12);   // a camp in the deep is a noisy thing
     Object.keys(G.illnesses).forEach(n => {
       if (G.illnesses[n] === 'exhaustion') delete G.illnesses[n];

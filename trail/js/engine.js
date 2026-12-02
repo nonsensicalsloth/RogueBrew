@@ -741,12 +741,13 @@ const HEART_FLOOR = 20, HEART_DAYS = 10;
 // so good food and fair weather keep spirits up but can't pin them at the top,
 // and a death or a run of hardships really tells.
 // The fewer of you there are, the lower spirits settle: a full company of six
-// drifts toward 48, a company of three toward about 29. Despair is how a
+// drifts toward 51, a company of three toward about 32. Despair is how a
 // journey that's going badly finally ends.
 const MORALE_DRIFT = 0.05;
-function moraleHome() { return 10 + 38 * partySize() / (1 + G.companions.length); }
+function moraleHome() { return 13 + 38 * partySize() / (1 + G.companions.length); }
 function moraleDay() {
   if (G.gameOver || window._pendingMoraleBreak) return;
+  if (G.miles >= TOTAL_MILES) { G.despairDays = 0; return; }     // they made it — nobody gives up at the Mountain
   G.morale = clamp(G.morale + (moraleHome() - G.morale) * MORALE_DRIFT, 0, 100);
   if (G.morale > HEART_FLOOR) { G.despairDays = 0; return; }
   G.despairDays = (G.despairDays || 0) + 1;
