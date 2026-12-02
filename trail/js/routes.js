@@ -3780,8 +3780,7 @@ function redhornClearChance() { return { summer: 0.6, spring: 0.35, autumn: 0.3,
 // ── FOOD BEFORE THE LONG STRETCHES ──────────────────────────────────
 // Leaving a town, each road shows roughly how far it is to the next place to
 // buy food, and the menu says how long your food will last — so starving on
-// the Gap or in Mordor is a choice you can see coming. A 'back' option lets
-// you go and buy more.
+// the Gap or in Mordor is something you can see coming. Doing the sum is up to you.
 const DUNLAND_FARM_MILE = 1150;
 const NEXT_FOOD = {
   'Weathertop': ['Rivendell', 690], 'Redhorn Gate': ['Lothlórien', 1100], 'West-gate of Moria': ['Lothlórien', 1100],
@@ -3799,20 +3798,13 @@ function foodNote(route) {
   if (G.miles >= 1990 && route.to) return 'No more towns · ≈' + daysOfWalking(TOTAL_MILES - G.miles) + ' days to Mount Doom';
   return '';
 }
-function foodWarnings(town) {
+function foodWarnings() {
   return {
     body: (G, b) => {
       const have = foodDaysCarried();
       return b + '\n\nYou\'re carrying about ' + have + ' days of food at ' + RATIONS[G.rations].label.toLowerCase() + ' rations (' + G.supplies.food + ' lbs).';
     },
-    routes: (G, r) => {
-      const have = foodDaysCarried();
-      const out = r.map(x => { const n = foodNote(x); if (!n) return x;
-        const need = NEXT_FOOD[x.to] ? daysOfWalking(NEXT_FOOD[x.to][1] - G.miles) : daysOfWalking(TOTAL_MILES - G.miles);
-        return variant(x, { note: (x.note ? x.note + ' · ' : '') + n + (have < need ? ' · ⚠ not enough food' : '') }); });
-      if (town) out.push({ label: 'Back into ' + town, note: 'Buy more before you go', _chainTo: town });
-      return out;
-    },
+    routes: (G, r) => r.map(x => { const n = foodNote(x); return n ? variant(x, { note: (x.note ? x.note + ' · ' : '') + n }) : x; }),
   };
 }
 
@@ -3836,10 +3828,10 @@ function dunlandFarmstead() {
 }
 
 const FORK_CHOICES = {
-  'Bree East': foodWarnings('Bree'),
-  'Rivendell South': foodWarnings('Rivendell'),
-  'Lothlórien South': foodWarnings('Lothlórien'),
-  'Minas Tirith South': foodWarnings('Minas Tirith'),
+  'Bree East': foodWarnings(),
+  'Rivendell South': foodWarnings(),
+  'Lothlórien South': foodWarnings(),
+  'Minas Tirith South': foodWarnings(),
   'Redhorn Gate': {
     body: (G, b) => {
       if (!G.pathFlags.redhornSky) G.pathFlags.redhornSky = Math.random() < redhornClearChance() ? 'clear' : 'heavy';
