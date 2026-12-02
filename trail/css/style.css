@@ -228,12 +228,14 @@ body {
   min-width: 16px;
 }
 .dec-btn:hover:not([disabled]) .dec-num { color: var(--parch2); }
-.dec-lbl { flex: 1; font-weight: bold; }
+.dec-lbl { flex: 1 1 45%; min-width: 9em; font-weight: bold; }   /* the choice keeps its room; long notes wrap instead */
 .dec-note {
+  flex: 1 1 50%;
   font-family: var(--mono);
   font-size: 9px;
   color: var(--dim);
   margin-left: 8px;
+  text-align: right;
 }
 .dec-btn:hover:not([disabled]) .dec-note { color: var(--parch3); }
 
