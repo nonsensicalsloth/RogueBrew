@@ -159,4 +159,4 @@ function renderStats() {
 }
 
 // Start the clock the first time this version runs
-if (typeof localStorage !== 'undefined') { try { if (!localStorage.getItem(STATS_KEY)) saveStats(blankStats()); } catch (e) {} }
+try { if (!localStorage.getItem(STATS_KEY)) saveStats(blankStats()); } catch (e) {}

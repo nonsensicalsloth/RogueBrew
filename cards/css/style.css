@@ -1,6 +1,8 @@
 /* style.css — layout, board, scoreboard, UI chrome */
 
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+/* Fonts ship with the game (both SIL Open Font License, see fonts/), so nothing loads from other sites */
+@font-face { font-family: 'Press Start 2P'; src: url('../fonts/press-start-2p.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'VT323'; src: url('../fonts/vt323.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -1289,3 +1291,7 @@ body.set-no-tips .kw-term, body.set-no-tips [data-tip] { cursor: inherit; }
 /* Pixel icons (stand-ins for emoji) */
 .px-icon { display: inline-block; vertical-align: -0.14em; overflow: visible; }
 .px-text { white-space: inherit; border: none !important; padding: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; font: inherit; color: inherit; display: inline; }
+
+/* Shown on the title screen when the browser refuses local storage */
+.storage-warn { max-width: 420px; margin: 10px auto 0; padding: 6px 10px; border: 1px dashed var(--orange); color: var(--orange);
+  font-family: var(--read-font); font-size: 16px; line-height: 1.1; text-align: center; }

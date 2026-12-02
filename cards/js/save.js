@@ -138,3 +138,9 @@ function continueRun() {
   }
   showMapScreen();
 }
+
+// Some browsers refuse storage to embedded games (on itch.io this happens when third-party cookies are blocked).
+// The game still plays, but nothing is kept, so say so up front instead of losing a run silently.
+function storageWorks() {
+  try { const k = '__wortcraft_test'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (e) { return false; }
+}

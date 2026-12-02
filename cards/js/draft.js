@@ -222,6 +222,8 @@ function showTitleScreen() {
   if (typeof applyCosmetics === 'function') applyCosmetics();
   const ver = document.getElementById('version-label');
   if (ver) ver.textContent = 'v' + GAME_VERSION;
+  const warn = document.getElementById('storage-warn');
+  if (warn) warn.style.display = storageWorks() ? 'none' : '';
   const btn  = document.getElementById('continue-run-btn');
   const info = document.getElementById('continue-run-info');
   const has  = hasSavedRun();
