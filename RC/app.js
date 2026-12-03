@@ -45389,7 +45389,8 @@ void main() {
       }
     });
     scene2.add(root);
-    return { root, metals, basics, scales };
+    const frontCeil = root.getObjectByName("BAKE_f_fceil");
+    return { root, metals, basics, scales, frontCeil };
   }
   function captureEnv(renderer, scene2, pos) {
     const rt = new WebGLCubeRenderTarget(512, { type: HalfFloatType });
@@ -45540,6 +45541,8 @@ void main() {
       metalness: 0.5,
       envMap
     });
+    M2.carpet = new MeshStandardMaterial({ color: 7235164, roughness: 1 });
+    M2.carpet.name = "carpet";
     M2.diamond = new MeshStandardMaterial({ color: 2369322, roughness: 0.45, metalness: 0.6, envMap, envMapIntensity: 0.5 });
   }
   var blobMat;
@@ -45866,22 +45869,22 @@ void main() {
     scene.add(floor);
     walkables.push(floor);
     colBox(W3 / 2, -0.5, D2 / 2 + 6, W3 / 2 + 6, 0.5, D2 / 2 + 12);
-    const apron = new Mesh(new PlaneGeometry(W3 + 12, 14), M2.asphalt);
+    const apron = new Mesh(new PlaneGeometry(W3 + 54, 14), M2.asphalt);
     apron.rotation.x = -Math.PI / 2;
-    apron.position.set(W3 / 2, -5e-3, D2 + 7);
+    apron.position.set((W3 - 42) / 2, -5e-3, D2 + 7);
     apron.receiveShadow = true;
     scene.add(apron);
     walkables.push(apron);
     for (let i2 = 0; i2 < 9; i2++) box(0.1, 4e-3, 5.5, M2.white, 3 + i2 * 2.75 + 8, 2e-3, D2 + 9, { col: false, shadow: false });
-    colBox(W3 / 2, 1, D2 + 14, W3 / 2 + 6, 1, 0.2);
-    colBox(-6, 1, D2 + 7, 0.2, 1, 7);
+    colBox((W3 - 42) / 2, 1, D2 + 14, W3 / 2 + 27, 1, 0.2);
+    colBox(-48, 1, D2 + 7, 0.2, 1, 7);
     colBox(W3 + 6, 1, D2 + 7, 0.2, 1, 7);
-    const sky = new Mesh(new PlaneGeometry(W3 + 30, 18), M2.sky);
-    sky.position.set(W3 / 2, 8, D2 + 14.2);
+    const sky = new Mesh(new PlaneGeometry(W3 + 80, 18), M2.sky);
+    sky.position.set((W3 - 42) / 2, 8, D2 + 14.2);
     sky.rotation.y = Math.PI;
     scene.add(sky);
-    for (let i2 = 0; i2 < 12; i2++) box(0.06, 1.8, 0.06, M2.darkGrey, -6 + i2 * 4.7, 0.9, D2 + 14, { col: false, shadow: false });
-    box(W3 + 12, 0.04, 0.04, M2.darkGrey, W3 / 2, 1.75, D2 + 14, { col: false, shadow: false });
+    for (let i2 = 0; i2 < 21; i2++) box(0.06, 1.8, 0.06, M2.darkGrey, -48 + i2 * 4.7, 0.9, D2 + 14, { col: false, shadow: false });
+    box(W3 + 54, 0.04, 0.04, M2.darkGrey, (W3 - 42) / 2, 1.75, D2 + 14, { col: false, shadow: false });
     const T2 = 0.25;
     const doors = [[13.22, 16.88], [23.5, 27.16]];
     function wallX(z2, openIdx) {
@@ -45917,11 +45920,21 @@ void main() {
     }
     wallX(0, -1);
     wallX(D2, 0);
-    for (const x2 of [0, W3]) {
-      const m2 = box(T2, H2, D2, M2.wall, x2 + (x2 ? T2 / 2 : -T2 / 2), H2 / 2, D2 / 2);
+    {
+      const m2 = box(T2, H2, D2, M2.wall, W3 + T2 / 2, H2 / 2, D2 / 2);
       m2.material = M2.wall.clone();
       m2.material.map = M2.wall.map.clone();
       m2.material.map.repeat.set(D2 / 4, H2 / 4);
+    }
+    for (const [z0, z1, y0] of [[0, 13.5, 0], [17.3, D2, 0], [13.5, 17.3, 4.4]]) {
+      const m2 = box(T2, H2 - y0, z1 - z0, M2.wall, -T2 / 2, (H2 + y0) / 2, (z0 + z1) / 2);
+      m2.material = M2.wall.clone();
+      m2.material.map = M2.wall.map.clone();
+      m2.material.map.repeat.set((z1 - z0) / 4, (H2 - y0) / 4);
+    }
+    for (const z2 of [13.2, 17.6]) {
+      cyl(0.1, 1.1, M2.yellow, -0.45, 0.55, z2);
+      colCyl(-0.45, 0.55, z2, 0.1, 0.55);
     }
     const roofStart = scene.children.length;
     const ceil = new Mesh(new PlaneGeometry(W3, D2), M2.ceiling);
@@ -46431,17 +46444,74 @@ void main() {
       const w2 = W3 - wx;
       box(w2, 0.15, D2 - 0.3, M2.mezzDeck, (wx + W3) / 2, MZ - 0.075, D2 / 2, { walk: true });
       box(0.12, 0.32, D2 - 0.3, M2.black, wx - 0.04, MZ - 0.16, D2 / 2, { col: false });
-      slatRailing(wx - 0.02, 0.2, wx - 0.02, 15.5, MZ);
+      const CZ = 4.6;
+      slatRailing(wx - 0.02, CZ + 0.1, wx - 0.02, 15.5, MZ);
       slatRailing(wx - 0.02, 16.9, wx - 0.02, 19.05, MZ);
       slatRailing(wx - 0.02, 20.3, wx - 0.02, D2 - 0.2, MZ);
-      const ox = 36.5, oh = 2.9;
-      box(0.15, 0.7, D2 - 0.3, M2.panel, ox, MZ + 0.35, D2 / 2);
-      box(0.15, 0.4, D2 - 0.3, M2.panel, ox, MZ + oh - 0.2, D2 / 2, { col: false });
-      box(0.06, oh - 1.1, D2 - 0.3, M2.windowDark, ox, MZ + 0.7 + (oh - 1.1) / 2, D2 / 2, { col: true, shadow: false });
-      for (let z2 = 0.2; z2 <= D2 - 0.1; z2 += 1.5) box(0.09, oh - 1.1, 0.06, M2.black, ox - 0.02, MZ + 0.7 + (oh - 1.1) / 2, z2, { col: false, shadow: false });
-      box(0.09, 0.05, D2 - 0.3, M2.black, ox - 0.02, MZ + 0.72, D2 / 2, { col: false, shadow: false });
-      box(0.09, 0.05, D2 - 0.3, M2.black, ox - 0.02, MZ + oh - 0.42, D2 / 2, { col: false, shadow: false });
-      box(W3 - ox, 0.12, D2 - 0.3, M2.panel, (ox + W3) / 2, MZ + oh + 0.06, D2 / 2, { col: false });
+      const ox = 36.5, oh = 2.9, oL = D2 - 0.15 - CZ, oC = (CZ + D2 - 0.15) / 2;
+      box(0.15, 0.7, oL, M2.panel, ox, MZ + 0.35, oC);
+      box(0.15, 0.4, oL, M2.panel, ox, MZ + oh - 0.2, oC, { col: false });
+      box(0.06, oh - 1.1, oL, M2.windowDark, ox, MZ + 0.7 + (oh - 1.1) / 2, oC, { col: true, shadow: false });
+      for (let z2 = CZ + 0.1; z2 <= D2 - 0.1; z2 += 1.5) box(0.09, oh - 1.1, 0.06, M2.black, ox - 0.02, MZ + 0.7 + (oh - 1.1) / 2, z2, { col: false, shadow: false });
+      box(0.09, 0.05, oL, M2.black, ox - 0.02, MZ + 0.72, oC, { col: false, shadow: false });
+      box(0.09, 0.05, oL, M2.black, ox - 0.02, MZ + oh - 0.42, oC, { col: false, shadow: false });
+      box(W3 - ox, 0.12, oL, M2.panel, (ox + W3) / 2, MZ + oh + 0.06, oC, { col: false });
+      {
+        const cz0 = 0.15, cw = CZ - cz0, ccz = (cz0 + CZ) / 2, gx = wx + 0.06;
+        const dz0 = wx + 0.25, dz1 = dz0 + 0.95, sl1 = dz1 + 0.45;
+        box(dz0 - wx, oh, 0.14, M2.white, (wx + dz0) / 2, MZ + oh / 2, CZ);
+        box(sl1 - dz0, oh - 2.2, 0.14, M2.white, (dz0 + sl1) / 2, MZ + 2.2 + (oh - 2.2) / 2, CZ, { col: false });
+        box(0.95, 2.15, 0.05, M2.greyDoor, (dz0 + dz1) / 2, MZ + 1.075, CZ - 0.02);
+        box(0.08, 0.04, 0.04, M2.steel, dz1 - 0.12, MZ + 1.05, CZ + 0.05, { col: false, shadow: false });
+        box(sl1 - dz1 - 0.08, 2.1, 0.03, M2.glass, (dz1 + sl1) / 2, MZ + 1.1, CZ, { shadow: false });
+        for (const x2 of [dz0, dz1, sl1]) box(0.06, 2.2, 0.16, M2.black, x2, MZ + 1.1, CZ, { col: false, shadow: false });
+        box(W3 - sl1, oh, 0.14, M2.white, (sl1 + W3) / 2, MZ + oh / 2, CZ);
+        {
+          const m2 = new Mesh(new PlaneGeometry(0.22, 0.28), new MeshStandardMaterial({ color: 16184046, roughness: 0.6 }));
+          m2.position.set((dz0 + dz1) / 2, MZ + 1.55, CZ + 0.03);
+          scene.add(m2);
+        }
+        box(0.12, 0.35, cw, M2.white, gx, MZ + 0.175, ccz);
+        box(0.05, oh - 0.35, cw, M2.glass, gx, MZ + 0.35 + (oh - 0.35) / 2, ccz, { shadow: false });
+        for (let z2 = cz0 + 0.05; z2 <= CZ + 0.01; z2 += cw / 3) box(0.08, oh - 0.35, 0.07, M2.black, gx, MZ + 0.35 + (oh - 0.35) / 2, Math.min(z2, CZ - 0.05), { col: false, shadow: false });
+        for (const y2 of [MZ + 0.36, MZ + oh - 0.03]) box(0.08, 0.06, cw, M2.black, gx, y2, ccz, { col: false, shadow: false });
+        const beige = new MeshStandardMaterial({ color: 14865855, roughness: 0.9, name: "beige" });
+        box(0.03, oh, cw, beige, W3 - 0.02, MZ + oh / 2, ccz, { col: false, shadow: false });
+        box(W3 - wx, oh, 0.03, beige, (wx + W3) / 2, MZ + oh / 2, cz0 + 0.02, { col: false, shadow: false });
+        box(W3 - sl1, oh, 0.03, beige, (sl1 + W3) / 2, MZ + oh / 2, CZ - 0.085, { col: false, shadow: false });
+        for (const z2 of [1.4, 3.3]) {
+          const l2 = new Mesh(new BoxGeometry(0.6, 0.02, 1.2), M2.light);
+          l2.position.set(37.8, MZ + oh - 5e-3, z2);
+          l2.userData.lw = 45;
+          scene.add(l2);
+        }
+        box(W3 - wx, 0.08, cw, M2.white, (wx + W3) / 2, MZ + oh + 0.04, ccz, { col: false });
+        box(W3 - wx - 0.3, 0.01, cw - 0.2, M2.carpet, (wx + W3) / 2 + 0.05, MZ + 6e-3, ccz, { col: false, shadow: false });
+        const tx = 37.6, tz = 2.3;
+        box(1, 0.05, 2.4, M2.black, tx, MZ + 0.75, tz, { col: false });
+        for (const [dx, dz] of [[-0.42, -1.1], [0.42, -1.1], [0.42, 1.1], [-0.42, 1.1]]) box(0.08, 0.72, 0.08, M2.wood, tx + dx, MZ + 0.36, tz + dz, { col: false });
+        colBox(tx, MZ + 0.4, tz, 0.5, 0.4, 1.2);
+        for (const [cx, cz, r2] of [[36.75, 1.6, 0], [36.75, 2.9, 0], [38.45, 1.6, Math.PI], [38.45, 2.9, Math.PI], [tx, 3.85, -Math.PI / 2]]) {
+          const g2 = new Group();
+          g2.position.set(cx, MZ, cz);
+          g2.rotation.y = r2;
+          scene.add(g2);
+          box(0.46, 0.07, 0.46, M2.black, 0, 0.48, 0, { col: false, parent: g2 });
+          box(0.06, 0.5, 0.44, M2.black, -0.22, 0.8, 0, { col: false, parent: g2 });
+          box(0.05, 0.42, 0.05, M2.darkGrey, 0, 0.23, 0, { col: false, parent: g2, shadow: false });
+          box(0.5, 0.04, 0.08, M2.darkGrey, 0, 0.04, 0, { col: false, parent: g2, shadow: false });
+          box(0.08, 0.04, 0.5, M2.darkGrey, 0, 0.04, 0, { col: false, parent: g2, shadow: false });
+        }
+        box(0.7, 1.15, 0.65, M2.white, 39.7, MZ + 0.575, 3.6);
+        box(0.72, 0.25, 0.67, M2.black, 39.7, MZ + 0.45, 3.6, { col: false });
+        box(0.5, 0.12, 0.4, M2.darkGrey, 39.7, MZ + 1.21, 3.6, { col: false });
+        box(0.5, 0.7, 0.4, M2.black, 39.8, MZ + 0.35, 1);
+        {
+          const m2 = new Mesh(new PlaneGeometry(0.6, 0.45), new MeshStandardMaterial({ color: 16052200, roughness: 0.7 }));
+          m2.position.set(39.2, MZ + 1.7, 0.23);
+          scene.add(m2);
+        }
+      }
       const sx = 34.2, sw = 1.1, yL = MZ / 2;
       flight(sx, sw, 26.8, 24.15, 0, yL, "black");
       box(sw + 0.1, 0.1, 1.25, M2.black, sx, yL - 0.05, 23.53, { walk: true });
@@ -46873,7 +46943,669 @@ void main() {
       const [x2, z2] = P2(px2, py2);
       forklift(x2, z2, rot2);
     }
-    return { roof, spawn: { x: 15.6, y: 0.25, z: 14.4, yaw: 0 } };
+    const frontRoof = buildFront(W3, D2);
+    return { roof, frontRoof, spawn: { x: 15.6, y: 0.25, z: 14.4, yaw: 0 } };
+  }
+  var FRONT = { x0: -42.4, pc: 5.2, rf: 5.6 };
+  function buildFront(W3, D2) {
+    const X0 = FRONT.x0, PC = FRONT.pc, RF = FRONT.rf;
+    const TH2 = 3.6, EH = 4.5, CH = 3.8;
+    const ceilObjs = [];
+    const named = (k2, m2, tile) => {
+      m2.name = k2;
+      if (tile) m2.userData.tile = tile;
+      return m2;
+    };
+    const rnd = /* @__PURE__ */ (() => {
+      let s2 = 7;
+      return () => {
+        s2 = s2 * 16807 % 2147483647;
+        return s2 / 2147483647;
+      };
+    })();
+    const F2 = {
+      floorProd: named("floorProd", new MeshStandardMaterial({ map: photo("floor.jpg", [1, 1]), color: 13813677, roughness: 0.55, envMap, envMapIntensity: 0.3 }), [3, 3]),
+      floorTap: named("floorTap", new MeshStandardMaterial({ map: canvasTex(512, 512, (g2, w2) => {
+        g2.fillStyle = "#9a9a96";
+        g2.fillRect(0, 0, w2, w2);
+        for (let i2 = 0; i2 < 8; i2++) {
+          let y2 = 0;
+          const off = i2 * 197 % 512;
+          for (let j2 = 0; j2 < 3; j2++) {
+            const c2 = 140 + Math.floor(rnd() * 40);
+            g2.fillStyle = `rgb(${c2},${c2},${c2 - 4})`;
+            g2.fillRect(i2 * 64, (off + j2 * 171) % 512, 62, 170);
+          }
+          g2.fillStyle = "rgba(60,60,60,0.5)";
+          g2.fillRect(i2 * 64 + 62, 0, 2, w2);
+          g2.fillRect(i2 * 64, off, 64, 2);
+          for (let k2 = 0; k2 < 14; k2++) {
+            g2.strokeStyle = "rgba(90,90,88,0.25)";
+            g2.beginPath();
+            const x2 = i2 * 64 + 4 + rnd() * 56;
+            g2.moveTo(x2, 0);
+            g2.bezierCurveTo(x2 + 6, 150, x2 - 6, 350, x2 + 2, 512);
+            g2.stroke();
+          }
+        }
+      }, true), roughness: 0.6 }), [2.4, 2.4]),
+      floorEvent: named("floorEvent", new MeshStandardMaterial({ color: 4863531, roughness: 0.3, envMap, envMapIntensity: 0.5 })),
+      fceilProd: named("fceilProd", new MeshStandardMaterial({ map: canvasTex(256, 256, (g2, w2) => {
+        g2.fillStyle = "#7b7f83";
+        g2.fillRect(0, 0, w2, w2);
+        for (let i2 = 0; i2 < 16; i2++) {
+          g2.fillStyle = i2 % 2 ? "#6f7377" : "#878b8f";
+          g2.fillRect(0, i2 * 16, w2, 8);
+        }
+        g2.fillStyle = "#3c3f42";
+        g2.fillRect(0, 0, 12, w2);
+        g2.fillRect(128, 0, 12, w2);
+      }, true), roughness: 0.8 }), [3, 3]),
+      fceilBlack: named("fceilBlack", new MeshStandardMaterial({ color: 1513498, roughness: 0.9 })),
+      tanWall: named("tanWall", new MeshStandardMaterial({ map: canvasTex(512, 256, (g2, w2, h2) => {
+        g2.fillStyle = "#cfae84";
+        g2.fillRect(0, 0, w2, h2);
+        for (let i2 = 0; i2 < 26; i2++) {
+          g2.fillStyle = `rgba(238,226,204,${0.5 + rnd() * 0.4})`;
+          g2.fillRect(rnd() * w2, rnd() * h2, 10 + rnd() * 70, 4 + rnd() * 22);
+        }
+        for (let x2 = 0; x2 < w2; x2 += 128) {
+          g2.fillStyle = "rgba(240,232,214,0.7)";
+          g2.fillRect(x2, 0, 6, h2);
+        }
+        g2.fillStyle = "#8a6a48";
+        g2.fillRect(0, 0, w2, 10);
+      }, true), roughness: 0.9 }), [4, 2.4]),
+      yellowWall: named("yellowWall", new MeshStandardMaterial({ map: canvasTex(256, 256, (g2, w2) => {
+        g2.fillStyle = "#ece0b0";
+        g2.fillRect(0, 0, w2, w2);
+        for (let r2 = 0; r2 < 14; r2++) {
+          const y2 = r2 * 18.3;
+          g2.fillStyle = "#e0d197";
+          for (let c2 = -1; c2 < 6; c2++) g2.fillRect(c2 * 52 + r2 % 2 * 26 + 3, y2 + 3, 47, 13);
+        }
+        for (let i2 = 0; i2 < 6; i2++) {
+          g2.fillStyle = "rgba(255,255,255,0.35)";
+          g2.fillRect(rnd() * w2, rnd() * w2, 30, 50);
+        }
+      }, true), roughness: 0.85 }), [1.2, 1.2]),
+      cmuWhite: named("cmuWhite", new MeshStandardMaterial({ map: canvasTex(256, 256, (g2, w2) => {
+        g2.fillStyle = "#ecedeb";
+        g2.fillRect(0, 0, w2, w2);
+        g2.fillStyle = "#cfd1cf";
+        for (let r2 = 0; r2 < 4; r2++) {
+          g2.fillRect(0, r2 * 64, w2, 4);
+          for (let c2 = 0; c2 < 3; c2++) g2.fillRect(c2 * 85 + r2 % 2 * 42, r2 * 64, 4, 64);
+        }
+      }, true), roughness: 0.85 }), [1.2, 0.8]),
+      coolerPanel: named("coolerPanel", new MeshStandardMaterial({ map: canvasTex(256, 64, (g2, w2, h2) => {
+        g2.fillStyle = "#f1f2f0";
+        g2.fillRect(0, 0, w2, h2);
+        g2.fillStyle = "#cfd3d3";
+        for (let x2 = 0; x2 < w2; x2 += 64) g2.fillRect(x2, 0, 3, h2);
+      }, true), roughness: 0.3, envMap, envMapIntensity: 0.35 }), [4.6, 4]),
+      matteBlack: named("matteBlack", new MeshStandardMaterial({ color: 1710877, roughness: 0.8 })),
+      whitePaint: named("whitePaint", new MeshStandardMaterial({ color: 15790058, roughness: 0.9 })),
+      mural: named("mural", new MeshStandardMaterial({ map: canvasTex(1024, 256, (g2, w2, h2) => {
+        const cols = ["#e8453c", "#f2a93b", "#f7d046", "#3c8dcb", "#2f3b52", "#59b89a", "#ef7f6a", "#9a5bb5", "#e9e4da", "#c9c3b6", "#f05a7e", "#1f2a35"];
+        g2.fillStyle = "#efe9df";
+        g2.fillRect(0, 0, w2, h2);
+        const s2 = 42, rows = Math.ceil(h2 / (s2 * 0.866)) + 1;
+        for (let r2 = 0; r2 < rows; r2++) for (let c2 = -1; c2 < w2 / s2 * 2 + 2; c2++) {
+          const x2 = c2 * s2 / 2, y2 = r2 * s2 * 0.866, up = (c2 + r2) % 2 === 0;
+          g2.fillStyle = cols[Math.floor(rnd() * cols.length)];
+          g2.globalAlpha = 0.55 + rnd() * 0.45;
+          g2.beginPath();
+          if (up) {
+            g2.moveTo(x2, y2 + s2 * 0.866);
+            g2.lineTo(x2 + s2 / 2, y2);
+            g2.lineTo(x2 + s2, y2 + s2 * 0.866);
+          } else {
+            g2.moveTo(x2, y2);
+            g2.lineTo(x2 + s2, y2);
+            g2.lineTo(x2 + s2 / 2, y2 + s2 * 0.866);
+          }
+          g2.fill();
+        }
+        g2.globalAlpha = 1;
+        g2.fillStyle = "#f4f1ea";
+        g2.fillRect(0, h2 * 0.42, w2, h2 * 0.16);
+        g2.fillStyle = "#2a2d31";
+        g2.beginPath();
+        g2.moveTo(512, 30);
+        g2.lineTo(560, 128);
+        g2.lineTo(512, 226);
+        g2.lineTo(464, 128);
+        g2.fill();
+        g2.fillStyle = "#f4f1ea";
+        g2.fillRect(509, 60, 6, 136);
+      }, true), roughness: 0.7 }), [6, 1.5]),
+      swirl: named("swirl", new MeshStandardMaterial({ map: canvasTex(512, 512, (g2, w2) => {
+        g2.fillStyle = "#f3f3f0";
+        g2.fillRect(0, 0, w2, w2);
+        g2.strokeStyle = "#151618";
+        g2.lineWidth = 9;
+        for (let i2 = 0; i2 < 9; i2++) {
+          const cx = rnd() * w2, cy = rnd() * w2, n3 = 4 + Math.floor(rnd() * 4);
+          for (let k2 = 1; k2 <= n3; k2++) {
+            g2.beginPath();
+            g2.arc(cx, cy, k2 * 22, rnd() * 6, rnd() * 6 + 4.5);
+            g2.stroke();
+          }
+        }
+      }, true), roughness: 0.6 }), [2, 2]),
+      brownDoor: named("brownDoor", new MeshStandardMaterial({ color: 5978664, roughness: 0.6 })),
+      felt: named("felt", new MeshStandardMaterial({ color: 1407564, roughness: 0.95 })),
+      poolWood: named("poolWood", new MeshStandardMaterial({ color: 10246698, roughness: 0.45 })),
+      teal: named("teal", new MeshStandardMaterial({ color: 3519688, roughness: 0.8 })),
+      wicker: named("wicker", new MeshStandardMaterial({ color: 2829101, roughness: 0.85 })),
+      tableWood: named("tableWood", new MeshStandardMaterial({ map: canvasTex(256, 64, (g2, w2, h2) => {
+        g2.fillStyle = "#b8682c";
+        g2.fillRect(0, 0, w2, h2);
+        for (let i2 = 0; i2 < 30; i2++) {
+          g2.strokeStyle = `rgba(110,50,15,${0.2 + rnd() * 0.3})`;
+          g2.lineWidth = 1 + rnd() * 2;
+          const y2 = rnd() * h2;
+          g2.beginPath();
+          g2.moveTo(0, y2);
+          g2.bezierCurveTo(80, y2 + 6, 170, y2 - 6, 256, y2 + 2);
+          g2.stroke();
+        }
+        g2.fillStyle = "rgba(70,30,10,0.6)";
+        g2.fillRect(0, 21, w2, 2);
+        g2.fillRect(0, 42, w2, 2);
+      }, true), roughness: 0.45 })),
+      quartz: named("quartz", new MeshStandardMaterial({ color: 13619404, roughness: 0.35 })),
+      galv: named("galv", new MeshStandardMaterial({ color: 12106943, roughness: 0.4, metalness: 0.6, envMap, envMapIntensity: 0.5 })),
+      rackBlue: named("rackBlue", new MeshStandardMaterial({ color: 3107470, roughness: 0.5 })),
+      cans: named("cans", new MeshStandardMaterial({ map: canvasTex(128, 128, (g2, w2) => {
+        g2.fillStyle = "#cfd4d2";
+        g2.fillRect(0, 0, w2, w2);
+        for (let r2 = 0; r2 < 8; r2++) {
+          g2.fillStyle = "#7a9a5a";
+          g2.fillRect(0, r2 * 16, w2, 9);
+          g2.fillStyle = "#b2742e";
+          g2.fillRect(0, r2 * 16 + 13, w2, 3);
+          for (let c2 = 0; c2 < 16; c2++) {
+            g2.fillStyle = "rgba(255,255,255,0.35)";
+            g2.fillRect(c2 * 8, r2 * 16, 2, 9);
+          }
+        }
+      }, true), roughness: 0.3, metalness: 0.3, envMap }), [1.1, 1]),
+      redCanvas: named("redCanvas", new MeshStandardMaterial({ map: canvasTex(128, 128, (g2, w2) => {
+        g2.fillStyle = "#c62a2a";
+        g2.fillRect(0, 0, w2, w2);
+        g2.fillStyle = "#f4f1ec";
+        g2.beginPath();
+        g2.ellipse(64, 72, 34, 38, 0, 0, 7);
+        g2.fill();
+        g2.beginPath();
+        g2.moveTo(34, 50);
+        g2.lineTo(40, 18);
+        g2.lineTo(58, 40);
+        g2.fill();
+        g2.beginPath();
+        g2.moveTo(94, 50);
+        g2.lineTo(88, 18);
+        g2.lineTo(70, 40);
+        g2.fill();
+        g2.fillStyle = "#3d7a46";
+        g2.fillRect(48, 62, 9, 6);
+        g2.fillRect(72, 62, 9, 6);
+      }), roughness: 0.6 })),
+      poster: named("poster", new MeshStandardMaterial({ map: canvasTex(128, 160, (g2, w2, h2) => {
+        g2.fillStyle = "#f2c230";
+        g2.fillRect(0, 0, w2, h2);
+        g2.fillStyle = "#e7a21c";
+        g2.beginPath();
+        g2.moveTo(40, 40);
+        g2.lineTo(90, 40);
+        g2.lineTo(84, 120);
+        g2.lineTo(46, 120);
+        g2.fill();
+        g2.fillStyle = "#fff";
+        g2.fillRect(40, 34, 50, 10);
+        g2.fillStyle = "#c3262b";
+        g2.fillRect(10, 132, 108, 16);
+        g2.fillStyle = "#20252b";
+        g2.font = "bold 16px Arial";
+        g2.textAlign = "center";
+        g2.fillText("NEW GLORY", 64, 22);
+      }), roughness: 0.6 }))
+    };
+    const rep = (m2, w2, h2) => {
+      if (!m2.map || !m2.userData.tile) return m2;
+      const c2 = m2.clone();
+      c2.name = m2.name;
+      c2.map = m2.map.clone();
+      c2.map.wrapS = c2.map.wrapT = RepeatWrapping;
+      c2.map.repeat.set(Math.max(0.05, w2 / m2.userData.tile[0]), Math.max(0.05, h2 / m2.userData.tile[1]));
+      c2.map.needsUpdate = true;
+      return c2;
+    };
+    const run = (alongX, fixed, a0, a1, h2, mat, { t: t2 = 0.15, open = [], col = true, y0 = 0 } = {}) => {
+      const segs = [];
+      let a2 = a0;
+      for (const [oa, ob, oh] of open) {
+        segs.push([a2, oa, 0, h2]);
+        if (oh < h2) segs.push([oa, ob, oh, h2]);
+        a2 = ob;
+      }
+      segs.push([a2, a1, 0, h2]);
+      for (const [sa, sb, ya, yb] of segs) {
+        if (sb - sa < 0.01 || yb - ya < 0.01) continue;
+        const L2 = sb - sa, Hh = yb - ya, m2 = rep(mat, L2, Hh);
+        if (alongX) box(L2, Hh, t2, m2, (sa + sb) / 2, y0 + (ya + yb) / 2, fixed, { col, shadow: false });
+        else box(t2, Hh, L2, m2, fixed, y0 + (ya + yb) / 2, (sa + sb) / 2, { col, shadow: false });
+      }
+    };
+    const wz = (z2, x0, x1, h2, mat, o2) => run(true, z2, x0, x1, h2, mat, o2);
+    const wx = (x2, z0, z1, h2, mat, o2) => run(false, x2, z0, z1, h2, mat, o2);
+    const plane = (mat, x0, z0, x1, z1, y2, up = true) => {
+      const m2 = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), rep(mat, x1 - x0, z1 - z0));
+      m2.rotation.x = up ? -Math.PI / 2 : Math.PI / 2;
+      m2.position.set((x0 + x1) / 2, y2, (z0 + z1) / 2);
+      m2.receiveShadow = true;
+      scene.add(m2);
+      return m2;
+    };
+    const lamp = (w2, d2, x2, y2, z2, watts) => {
+      const m2 = new Mesh(new BoxGeometry(w2, 0.03, d2), M2.light);
+      m2.position.set(x2, y2, z2);
+      m2.userData.lw = watts;
+      scene.add(m2);
+      return m2;
+    };
+    const tube = (x2, y2, z2, alongX, watts = 90) => {
+      box(alongX ? 2.4 : 0.18, 0.06, alongX ? 0.18 : 2.4, M2.white, x2, y2 + 0.04, z2, { col: false, shadow: false });
+      lamp(alongX ? 2.3 : 0.1, alongX ? 0.1 : 2.3, x2, y2, z2, watts);
+    };
+    const decal = (mat, w2, h2, x2, y2, z2, rotY) => {
+      const m2 = new Mesh(new PlaneGeometry(w2, h2), mat);
+      m2.position.set(x2, y2, z2);
+      m2.rotation.y = rotY;
+      scene.add(m2);
+      return m2;
+    };
+    const fl = [];
+    fl.push(plane(F2.floorProd, X0 - 0.3, 0, 0, 10.4, 0), plane(F2.floorProd, -36.2, 10.4, 0, 17.35, 0), plane(F2.floorProd, -25.5, 17.35, 0, D2, 0), plane(F2.floorProd, X0 - 0.3, 26.8, -36.2, D2, 0));
+    fl.push(plane(F2.floorTap, X0 - 0.3, 10.4, -36.2, 26.8, 0), plane(F2.floorEvent, -36.2, 17.35, -25.5, D2, 0));
+    for (const f2 of fl) walkables.push(f2);
+    colBox((X0 - 8) / 2 - 3, -0.5, D2 / 2 + 6, (-X0 + 8) / 2 + 3, 0.5, D2 / 2 + 12);
+    wz(-0.125, X0 - 0.25, 0, RF, F2.cmuWhite, { t: 0.25 });
+    wx(X0 - 0.125, 0, D2, RF, F2.cmuWhite, { t: 0.25 });
+    wz(D2 + 0.125, X0 - 0.25, 0, RF, F2.cmuWhite, { t: 0.25 });
+    {
+      const r2 = box(-X0 + 0.25, RF - PC, D2 + 0.25, rep(F2.fceilProd, -X0, D2), X0 / 2 - 0.125, (PC + RF) / 2, D2 / 2, { shadow: false });
+      ceilObjs.push(r2);
+    }
+    {
+      const d2 = box(2.8, 3.3, 0.06, M2.rollup.clone(), -30.1, 1.65, D2 + 0.27, { col: false, shadow: false });
+      d2.material.map = M2.rollup.map.clone();
+      d2.material.map.repeat.set(1.4, 1);
+    }
+    for (const x2 of [-27, -21.3, -10.3, -2.2]) box(1, 2.2, 0.05, M2.greyDoor, x2, 1.1, D2 + 0.27, { col: false, shadow: false });
+    box(2.6, 2.4, 0.05, M2.windowDark, -40.6, 1.2, D2 + 0.27, { col: false, shadow: false });
+    for (let x2 = -14; x2 > -41; x2 -= 3) box(0.1, 4e-3, 5.5, M2.white, x2, 2e-3, D2 + 9, { col: false, shadow: false });
+    box(29.1, CH, 6.3, rep(F2.coolerPanel, 29.1, CH), -27.85, CH / 2, 3.15);
+    for (const x2 of [-38, -33, -26, -19, -15.5]) {
+      box(1.6, 0.6, 0.7, F2.galv, x2, CH + 0.3, 2, { col: false });
+      box(0.4, 0.3, 0.3, M2.darkGrey, x2 + 0.9, CH + 0.15, 2, { col: false });
+    }
+    for (const x2 of [-34.5, -20.2]) {
+      box(1.2, 2.4, 0.08, F2.galv, x2, 1.2, 6.34);
+      box(0.05, 0.05, 0.25, M2.steel, x2 + 0.45, 1.1, 6.42, { col: false, shadow: false });
+    }
+    box(3, 0.5, 0.06, M2.white, -25, 1.8, 6.34, { col: false, shadow: false });
+    box(11.8, PC, 4.1, rep(F2.coolerPanel, 11.8, PC), -36.5, PC / 2, 8.35);
+    box(5.6, PC, 6.87, rep(F2.coolerPanel, 5.6, PC), -33.4, PC / 2, 13.835);
+    wx(-30.55, 6.3, 17.27, PC, F2.tanWall, { t: 0.08 });
+    for (const z2 of [8.9, 13.6]) {
+      box(0.08, 2.3, 1.25, F2.galv, -30.47, 1.15, z2);
+      for (const dz of [-0.45, 0.45]) box(0.04, 0.12, 0.06, M2.steel, -30.41, 1.2, z2 + dz, { col: false, shadow: false });
+    }
+    box(0.04, 0.9, 1.4, M2.white, -30.49, 1.5, 11.2, { col: false, shadow: false });
+    box(11.2, PC, 15.98, rep(F2.yellowWall, 15.98, PC), -16.8, PC / 2, 22.59);
+    box(2.9, PC, 2.3, rep(F2.yellowWall, 2.9, PC), -9.75, PC / 2, 15.75);
+    for (const z2 of [16.6, 20.6, 24.8, 28.4]) box(0.06, 2.2, 0.95, F2.brownDoor, -22.43, 1.1, z2, { col: false, shadow: false });
+    for (const x2 of [-15.8, -12.2]) box(0.95, 2.2, 0.06, F2.brownDoor, x2, 1.1, 14.57, { col: false, shadow: false });
+    box(0.95, 2.2, 0.06, F2.brownDoor, -9.6, 1.1, 14.57, { col: false, shadow: false });
+    for (const [z2, w2, h2] of [[18.2, 0.6, 0.9], [19, 0.45, 0.7], [22.4, 0.5, 0.8]]) box(0.14, h2, w2, F2.galv, -22.47, 1.5, z2);
+    for (let i2 = 0; i2 < 6; i2++) box(0.05, PC - 0.2, 0.05, F2.galv, -22.43, PC / 2, 17.6 + i2 * 0.18, { col: false, shadow: false });
+    let chair, table, stool;
+    {
+      const ex0 = -36.2, ex1 = -25.5, ez0 = 17.35;
+      wz(ez0 - 0.06, ex0, ex1, PC, F2.tanWall, { t: 0.08, open: [[-29.4, -27.4, 2.4]] });
+      wz(ez0 + 0.04, ex0, ex1, EH, F2.cmuWhite, { t: 0.1, open: [[-29.4, -27.4, 2.4]] });
+      wx(ex1 + 0.06, ez0, D2, PC, F2.yellowWall, { t: 0.08 });
+      wx(ex1 - 0.04, ez0, D2, EH, F2.cmuWhite, { t: 0.1 });
+      for (const [x2, s2] of [[-29.35, 1], [-27.45, -1]]) {
+        box(0.05, 2.25, 0.95, F2.brownDoor, x2 + s2 * 0.03, 1.15, ez0 + 0.55);
+        box(0.06, 0.6, 0.94, M2.black, x2 + s2 * 0.03, 0.35, ez0 + 0.55, { col: false, shadow: false });
+      }
+      box(2.1, 0.12, 0.14, F2.brownDoor, -28.4, 2.46, ez0, { col: false, shadow: false });
+      {
+        const c2 = box(ex1 - ex0, 0.1, D2 - ez0, F2.fceilBlack, (ex0 + ex1) / 2, EH + 0.05, (ez0 + D2) / 2, { shadow: false });
+        ceilObjs.push(c2);
+      }
+      for (const z2 of [20, 24, 28]) for (const x2 of [-33.6, -30.6, -27.6]) tube(x2, EH - 0.12, z2, true, 85);
+      for (let k2 = 0; k2 < 4; k2++) {
+        const z2 = 18.6 + k2 * 3.6;
+        for (let i2 = 0; i2 <= 14; i2++) {
+          const t2 = i2 / 14, x2 = ex0 + 0.3 + t2 * (ex1 - ex0 - 0.6), y2 = EH - 0.25 - Math.sin(t2 * Math.PI) * 0.45;
+          const b2 = new Mesh(new SphereGeometry(0.045, 8, 6), M2.light);
+          b2.position.set(x2, y2, z2);
+          scene.add(b2);
+        }
+        const pts = [];
+        for (let i2 = 0; i2 <= 14; i2++) {
+          const t2 = i2 / 14;
+          pts.push(new Vector3(ex0 + 0.3 + t2 * (ex1 - ex0 - 0.6), EH - 0.2 - Math.sin(t2 * Math.PI) * 0.45, z2));
+        }
+        const wire = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 28, 8e-3, 4), M2.black);
+        scene.add(wire);
+      }
+      const pool = (x2, z2) => {
+        box(2.5, 0.12, 1.45, F2.poolWood, x2, 0.76, z2, { col: false });
+        box(2.2, 0.02, 1.15, F2.felt, x2, 0.83, z2, { col: false, shadow: false });
+        for (const s2 of [-1, 1]) {
+          box(2.5, 0.06, 0.1, M2.black, x2, 0.84, z2 + s2 * 0.66, { col: false, shadow: false });
+          box(0.1, 0.06, 1.45, M2.black, x2 + s2 * 1.2, 0.84, z2, { col: false, shadow: false });
+        }
+        box(2.1, 0.55, 1.05, F2.poolWood, x2, 0.42, z2, { col: false });
+        box(0.5, 0.15, 0.5, M2.black, x2 - 0.7, 0.07, z2, { col: false });
+        box(0.5, 0.15, 0.5, M2.black, x2 + 0.7, 0.07, z2, { col: false });
+        colBox(x2, 0.43, z2, 1.25, 0.43, 0.73);
+        for (const dx of [-0.6, 0.6]) {
+          const p2 = new Mesh(new SphereGeometry(0.24, 14, 10), M2.light);
+          p2.position.set(x2 + dx, 2.5, z2);
+          p2.userData.lw = 25;
+          scene.add(p2);
+          cyl(6e-3, EH - 2.74, M2.black, x2 + dx, (EH + 2.74) / 2, z2, { seg: 4, shadow: false });
+        }
+      };
+      pool(-32.6, 21.6);
+      pool(-28.6, 27.2);
+      chair = (x2, z2, rot2) => {
+        const g2 = new Group();
+        g2.position.set(x2, 0, z2);
+        g2.rotation.y = rot2;
+        scene.add(g2);
+        box(0.42, 0.04, 0.42, F2.tableWood, 0, 0.46, 0, { col: false, parent: g2 });
+        for (const [dx, dz] of [[-0.19, -0.19], [0.19, -0.19], [0.19, 0.19], [-0.19, 0.19]]) box(0.03, 0.46, 0.03, M2.black, dx, 0.23, dz, { col: false, parent: g2, shadow: false });
+        for (const dx of [-0.19, 0.19]) box(0.03, 0.5, 0.03, M2.black, dx, 0.73, -0.19, { col: false, parent: g2, shadow: false });
+        for (const y2 of [0.62, 0.76, 0.9]) box(0.4, 0.05, 0.02, M2.black, 0, y2, -0.19, { col: false, parent: g2, shadow: false });
+        colBox(x2, 0.47, z2, 0.21, 0.03, 0.21);
+        colLeg(x2, z2, 0.46, 0.15);
+      };
+      table = (x2, z2, w2, d2, along, chairs = true, mat = F2.tableWood) => {
+        const tw = along ? w2 : d2, td = along ? d2 : w2;
+        box(tw, 0.06, td, mat, x2, 0.75, z2, { col: false });
+        for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          box(0.05, 0.72, 0.05, M2.black, x2 + sx * (tw / 2 - 0.1), 0.36, z2 + sz * (td / 2 - 0.1), { col: false, shadow: false });
+          colLeg(x2 + sx * (tw / 2 - 0.1), z2 + sz * (td / 2 - 0.1), 0.72, 0.04);
+        }
+        colBox(x2, 0.75, z2, tw / 2, 0.03, td / 2);
+        if (!chairs) return;
+        const n3 = Math.max(1, Math.round(w2 / 0.65));
+        for (let i2 = 0; i2 < n3; i2++) {
+          const o2 = -w2 / 2 + (i2 + 0.5) * w2 / n3;
+          if (along) {
+            chair(x2 + o2, z2 - td / 2 - 0.28, 0);
+            chair(x2 + o2, z2 + td / 2 + 0.28, Math.PI);
+          } else {
+            chair(x2 - tw / 2 - 0.28, z2 + o2, -Math.PI / 2);
+            chair(x2 + tw / 2 + 0.28, z2 + o2, Math.PI / 2);
+          }
+        }
+      };
+      table(-33.8, 25.4, 1.9, 0.9, false);
+      table(-30.4, 24.2, 1.3, 0.8, true);
+      table(-26.9, 21.8, 1.9, 0.9, false);
+      table(-31.6, 29.3, 1.3, 0.8, true);
+      for (const [x2, z2, w2, d2] of [[-33.8, 25.4, 2.4, 3], [-26.9, 21.8, 2.4, 3]]) box(w2, 0.012, d2, M2.rubberMat, x2, 6e-3, z2, { col: false, shadow: false });
+      box(3.2, 0.05, 0.45, F2.tableWood, -33.4, 1.05, ez0 + 0.4, { col: false });
+      colBox(-33.4, 0.53, ez0 + 0.4, 1.6, 0.53, 0.22);
+      for (const dx of [-1.5, 1.5]) box(0.05, 1.03, 0.4, M2.black, -33.4 + dx, 0.52, ez0 + 0.4, { col: false });
+      stool = (x2, z2) => {
+        cyl(0.17, 0.04, M2.black, x2, 0.75, z2, { seg: 12 });
+        for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [0.12, 0.12], [-0.12, 0.12]]) box(0.025, 0.74, 0.025, M2.black, x2 + dx, 0.37, z2 + dz, { col: false, shadow: false });
+        colBox(x2, 0.75, z2, 0.17, 0.02, 0.17);
+        colLeg(x2, z2, 0.74, 0.13);
+      };
+      for (let i2 = 0; i2 < 4; i2++) stool(-34.6 + i2 * 0.8, ez0 + 0.95);
+      box(0.8, 0.42, 3.4, F2.wicker, ex0 + 0.5, 0.21, 28.6);
+      box(0.25, 0.8, 3.4, F2.wicker, ex0 + 0.22, 0.4, 28.6, { col: false });
+      box(0.6, 0.12, 3.3, F2.teal, ex0 + 0.55, 0.48, 28.6, { col: false });
+      box(2.4, 0.42, 0.8, F2.wicker, ex0 + 1.5, 0.21, D2 - 0.5);
+      box(2.4, 0.12, 0.6, F2.teal, ex0 + 1.5, 0.48, D2 - 0.55, { col: false });
+      box(1, 0.4, 0.6, M2.black, ex0 + 1.8, 0.2, 28.7);
+      for (const z2 of [23.2, 24]) {
+        const b2 = new Mesh(new CylinderGeometry(0.3, 0.3, 0.9, 16), M2.wood);
+        b2.position.set(ex0 + 0.45, 0.45, z2);
+        b2.castShadow = true;
+        scene.add(b2);
+        colCyl(ex0 + 0.45, 0.45, z2, 0.3, 0.45);
+        for (const y2 of [0.15, 0.75]) cyl(0.305, 0.04, M2.black, ex0 + 0.45, y2, z2, { shadow: false });
+      }
+      for (const s2 of [-0.22, 0.22]) box(0.04, EH - 0.1, 0.04, M2.white, ex0 + 0.12, (EH - 0.1) / 2, 26.9 + s2, { col: false, shadow: false });
+      for (let y2 = 0.3; y2 < EH - 0.2; y2 += 0.3) box(0.03, 0.03, 0.44, M2.white, ex0 + 0.12, y2, 26.9, { col: false, shadow: false });
+      decal(F2.redCanvas, 1, 1, ex0 + 0.11, 2.6, 22.6, Math.PI / 2);
+      decal(F2.poster, 0.5, 0.65, ex0 + 0.11, 1.9, 24.6, Math.PI / 2);
+      decal(new MeshStandardMaterial({ map: labelTex("NEW GLORY", { bg: null, fg: "#cfd3d6", w: 1024, h: 256, font: 'bold 170px "Arial Black", Arial' }), transparent: true, roughness: 0.4, name: "glory" }), 3, 0.75, -34, 2.9, D2 - 0.07, Math.PI);
+      {
+        const d2 = box(2.8, 3.3, 0.06, M2.rollup.clone(), -30.1, 1.65, D2 - 0.06, { col: false, shadow: false });
+        d2.material.map = M2.rollup.map.clone();
+        d2.material.map.repeat.set(1.4, 1);
+      }
+      box(3.1, 0.45, 0.45, M2.greyDoor, -30.1, 3.55, D2 - 0.3, { col: false });
+      box(0.05, 2.15, 0.95, M2.black, ex1 - 0.1, 1.08, 29.2, { col: false, shadow: false });
+      box(0.12, 0.85, 0.6, M2.black, ex1 - 0.12, 1.5, 19.3, { col: false });
+      cyl(0.26, 0.75, M2.darkGrey, ex1 - 0.45, 0.38, 18.2);
+      colCyl(ex1 - 0.45, 0.38, 18.2, 0.26, 0.38);
+    }
+    {
+      const tx0 = X0, tx1 = -36.2, tz0 = 10.4, tz1 = 26.8;
+      const op = [[19.6, 21.8, 2.35], [25.3, 26.5, 2.25]];
+      wx(tx1 - 0.06, 17.27, tz1, TH2, F2.whitePaint, { t: 0.06, open: [[19.6, 21.8, 9], [25.3, 26.5, 2.25]] });
+      wx(tx1 - 0.06, 19.6, 21.8, 1, F2.whitePaint, { t: 0.06 });
+      wx(tx1 + 0.03, 17.27, D2, EH, F2.cmuWhite, { t: 0.12, open: [[19.6, 21.8, 9], [25.3, 26.5, 2.25]] });
+      wx(tx1 + 0.03, 19.6, 21.8, 1, F2.cmuWhite, { t: 0.12 });
+      box(0.06, TH2 - 2.35, 2.2, F2.whitePaint, tx1 - 0.06, (TH2 + 2.35) / 2, 20.7, { shadow: false });
+      box(0.12, EH - 2.35, 2.2, F2.cmuWhite, tx1 + 0.03, (EH + 2.35) / 2, 20.7, { shadow: false });
+      box(0.04, 1.35, 2.2, M2.glass, tx1, 1.675, 20.7, { shadow: false });
+      for (const z2 of [19.6, 21.8]) box(0.26, 1.45, 0.08, M2.black, tx1, 1.675, z2, { col: false, shadow: false });
+      for (const y2 of [1, 2.35]) box(0.26, 0.08, 2.28, M2.black, tx1, y2, 20.7, { col: false, shadow: false });
+      box(0.95, 2.2, 0.04, M2.black, tx1 + 0.6, 1.1, 26.55);
+      box(0.05, 1, tz1 - 14, F2.matteBlack, tx0 + 0.03, 0.5, (14 + tz1) / 2, { col: false, shadow: false });
+      box(0.28, 0.05, tz1 - 14.3, M2.redPlastic, tx0 + 0.14, 1.05, (14.3 + tz1) / 2, { col: false });
+      box(0.03, 1.5, tz1 - 14, rep(F2.mural, tz1 - 14, 1.5), tx0 + 0.02, 1.85, (14 + tz1) / 2, { col: false, shadow: false });
+      box(0.05, 1, 25.3 - 10.4, F2.matteBlack, tx1 - 0.11, 0.5, (10.4 + 25.3) / 2, { col: false, shadow: false });
+      {
+        const c2 = box(tx1 - tx0 + 0.2, 0.1, tz1 - tz0, F2.fceilBlack, (tx0 + tx1) / 2, TH2 + 0.05, (tz0 + tz1) / 2, { shadow: false });
+        ceilObjs.push(c2);
+      }
+      for (let z2 = 11.6; z2 < tz1; z2 += 2.2) for (const x2 of [-41, -39.2, -37.4]) {
+        lamp(0.2, 0.2, x2, TH2 - 0.01, z2, 24);
+      }
+      for (const z2 of [16.5, 22]) {
+        cyl(0.06, 0.3, M2.black, -39.3, TH2 - 0.15, z2, { shadow: false });
+        for (let i2 = 0; i2 < 3; i2++) {
+          const b2 = box(0.7, 0.015, 0.1, M2.black, -39.3, TH2 - 0.32, z2, { col: false, shadow: false });
+          b2.rotation.y = i2 * Math.PI / 1.5;
+          b2.position.x += Math.cos(i2 * Math.PI / 1.5) * 0.35;
+          b2.position.z -= Math.sin(i2 * Math.PI / 1.5) * 0.35;
+        }
+      }
+      box(tx1 - tx0, 0.9, 0.6, F2.matteBlack, (tx0 + tx1) / 2, 0.45, tz0 + 0.3);
+      box(4, 0.03, 0.62, F2.quartz, -40.4, 0.915, tz0 + 0.31, { col: false });
+      box(3.4, 0.5, 0.06, M2.steel, -40.4, 1.35, tz0 + 0.06, { col: false });
+      const hcols = [M2.redPlastic, M2.orange, M2.yellow, M2.greenPlastic, M2.blue, M2.white, M2.black];
+      for (let i2 = 0; i2 < 16; i2++) {
+        const x2 = -41.95 + i2 * 0.205;
+        box(0.025, 0.025, 0.12, M2.steel, x2, 1.35, tz0 + 0.15, { col: false, shadow: false });
+        box(0.035, 0.18, 0.035, hcols[i2 % hcols.length], x2, 1.5, tz0 + 0.2, { col: false, shadow: false });
+      }
+      box(tx1 - tx0, TH2 - 1.6, 0.03, rep(F2.swirl, tx1 - tx0, TH2 - 1.6), (tx0 + tx1) / 2, 1.6 + (TH2 - 1.6) / 2, tz0 + 0.02, { col: false, shadow: false });
+      for (const x2 of [-41.2, -39.4]) box(1.25, 0.72, 0.06, M2.windowDark, x2, 2.55, tz0 + 0.07, { col: false, shadow: false });
+      box(2.8, 1, 0.5, F2.matteBlack, -41, 0.5, 13.45);
+      box(3, 0.05, 0.68, F2.quartz, -40.9, 1.03, 13.45, { col: false });
+      box(0.5, 1, 2, F2.matteBlack, -39.4, 0.5, 12.6);
+      box(0.68, 0.05, 2.25, F2.quartz, -39.4, 1.03, 12.5, { col: false });
+      box(0.45, 0.25, 0.35, M2.black, -40.6, 1.18, 13.4, { col: false });
+      {
+        const f2 = box(0.55, 0.85, 0.5, M2.black, -39.4, 1.48, 11.9, { col: false });
+        box(0.45, 0.7, 0.01, M2.windowDark, -39.4, 1.48, 12.16, { col: false, shadow: false });
+      }
+      for (const dz of [-0.75, 0.75]) box(0.04, 1.8, 0.04, M2.steelDull, -36.8, 0.9, 12.3 + dz, { col: false, shadow: false });
+      box(0.04, 0.04, 1.5, M2.steelDull, -36.8, 1.65, 12.3, { col: false, shadow: false });
+      const shirt = [2764602, 4026250, 8141615, 3881787, 14121551, 5598010];
+      for (let i2 = 0; i2 < 12; i2++) box(0.5, 0.7, 0.05, new MeshStandardMaterial({ color: shirt[i2 % 6], roughness: 0.9, name: "shirt" }), -36.8, 1.27, 11.7 + i2 * 0.11, { col: false, shadow: false });
+      colBox(-36.8, 0.9, 12.3, 0.3, 0.9, 0.78);
+      box(tx1 - tx0, TH2, D2 - tz1, F2.whitePaint, (tx0 + tx1) / 2, TH2 / 2, (tz1 + D2) / 2);
+      for (const x2 of [-38.3, -37.2]) box(0.9, 2.15, 0.05, F2.matteBlack, x2, 1.08, tz1 - 0.02, { col: false, shadow: false });
+      box(1.6, 2, 0.6, M2.black, -41.3, 1, tz1 - 0.3);
+      box(1.4, 1.7, 0.02, M2.windowDark, -41.3, 1.05, tz1 - 0.61, { col: false, shadow: false });
+      lamp(1.3, 0.02, -41.3, 1.95, tz1 - 0.63, 8).rotation.x = Math.PI / 2;
+      box(0.3, 0.12, 0.04, M2.redPlastic, -38.3, 2.4, tz1 - 0.04, { col: false, shadow: false });
+      for (const z2 of [15.6, 18.3, 21, 23.7]) table(-39.3, z2, 1.2, 0.75, false);
+      for (let z2 = 14.6; z2 < tz1 - 0.6; z2 += 0.75) stool(tx0 + 0.55, z2);
+      decal(F2.poster, 0.6, 0.8, tx1 - 0.1, 2.2, 23.3, -Math.PI / 2);
+    }
+    {
+      const k0 = -8.4, k1 = -4.2, kz0 = 5.2, kz1 = 8.6, kh = 2.3;
+      for (const [x2, z2] of [[k0, kz0], [k1, kz0], [k1, kz1], [k0, kz1]]) box(0.08, kh, 0.08, M2.steel, x2, kh / 2, z2, { col: false });
+      box(k1 - k0, 0.35, kz1 - kz0, F2.rackBlue, (k0 + k1) / 2, kh - 0.17, (kz0 + kz1) / 2, { col: false });
+      box(k1 - k0 + 0.02, 0.06, kz1 - kz0 + 0.02, M2.orange, (k0 + k1) / 2, kh - 0.3, (kz0 + kz1) / 2, { col: false, shadow: false });
+      box(k1 - k0, 0.4, kz1 - kz0, M2.steelDull, (k0 + k1) / 2, 0.2, (kz0 + kz1) / 2, { col: false });
+      for (const [w2, d2, x2, z2] of [[k1 - k0, 0.03, (k0 + k1) / 2, kz0], [k1 - k0, 0.03, (k0 + k1) / 2, kz1], [0.03, kz1 - kz0, k0, (kz0 + kz1) / 2], [0.03, kz1 - kz0, k1, (kz0 + kz1) / 2]]) box(w2, kh - 0.75, d2, M2.glass, x2, 0.4 + (kh - 0.75) / 2, z2, { col: false, shadow: false });
+      colBox((k0 + k1) / 2, kh / 2, (kz0 + kz1) / 2, (k1 - k0) / 2, kh / 2, (kz1 - kz0) / 2);
+      box(0.6, 1.6, 0.4, M2.darkGrey, k0 + 0.6, 0.8, kz1 + 0.35);
+      box(0.4, 0.3, 0.02, M2.windowDark, k0 + 0.6, 1.35, kz1 + 0.56, { col: false, shadow: false });
+      const keg = (x2, y2, z2) => {
+        cyl(0.2, 0.58, M2.steel, x2, y2 + 0.29, z2, { seg: 14 });
+        cyl(0.205, 0.08, M2.redPlastic, x2, y2 + 0.45, z2, { seg: 14, shadow: false });
+        colCyl(x2, y2 + 0.29, z2, 0.2, 0.29);
+      };
+      for (const [x2, z2] of [[-7.5, 6.3], [-5.8, 7.5]]) keg(x2, 0.4, z2);
+      const cv = (x0, z0, x1, z1) => {
+        const L2 = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+        box(ax ? L2 : 0.7, 0.12, ax ? 0.7 : L2, M2.steelDull, (x0 + x1) / 2, 0.56, (z0 + z1) / 2, { col: false });
+        for (let t2 = 0.3; t2 < L2; t2 += 1.2) for (const s2 of [-0.3, 0.3]) box(0.05, 0.5, 0.05, M2.steelDull, ax ? Math.min(x0, x1) + t2 : (x0 + x1) / 2 + s2, 0.25, ax ? (z0 + z1) / 2 + s2 : Math.min(z0, z1) + t2, { col: false, shadow: false });
+        colBox((x0 + x1) / 2, 0.31, (z0 + z1) / 2, ax ? L2 / 2 : 0.35, 0.31, ax ? 0.35 : L2 / 2);
+      };
+      cv(-4.2, 6.9, -2.85, 6.9);
+      cv(-3.2, 7.25, -3.2, 14);
+      for (const z2 of [8, 9.3, 10.6, 12.2, 13.4]) keg(-3.2, 0.62, z2);
+      const kpal = (x2, z2, layers = 2) => {
+        box(1.2, 0.14, 1, M2.wood, x2, 0.07, z2, { col: false });
+        colBox(x2, 0.07, z2, 0.6, 0.07, 0.5);
+        for (let l2 = 0; l2 < layers; l2++) for (const dx of [-0.3, 0.3]) for (const dz of [-0.22, 0.22]) keg(x2 + dx, 0.14 + l2 * 0.6, z2 + dz);
+      };
+      kpal(-6.4, 11.4);
+      kpal(-6.4, 12.7, 1);
+      kpal(-12, 10.6, 2);
+      for (let i2 = 0; i2 < 6; i2++) box(1.2, 0.14, 1, F2.rackBlue, -4.8, 0.07 + i2 * 0.15, 18.6, { col: i2 === 0 });
+      colBox(-4.8, 0.45, 18.6, 0.6, 0.45, 0.5);
+      for (const [x2, z2, h2] of [[-2.6, 19, 1.4], [-2.4, 21, 0.9]]) {
+        box(1.2, 0.14, 1, M2.wood, x2, 0.07, z2);
+        box(1.1, h2, 0.95, M2.kraft, x2, 0.14 + h2 / 2, z2);
+      }
+      forklift(-6.6, 23.2, Math.PI);
+      const canPal = (x2, z2) => {
+        box(1.15, 0.14, 1.15, M2.wood, x2, 0.07, z2, { col: false });
+        box(1.1, 1.85, 1.1, F2.cans, x2, 0.14 + 0.925, z2, { col: false });
+        colBox(x2, 1, z2, 0.58, 1, 0.58);
+      };
+      canPal(-17.2, 9.4);
+      canPal(-15.8, 9.4);
+      canPal(-11, 2);
+      canPal(-11, 3.3);
+      const rack = (x0, z0, x1, z1) => {
+        const ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), L2 = ax ? x1 - x0 : z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dep = 0.95;
+        for (let t2 = 0; t2 <= L2 + 0.01; t2 += L2 / Math.max(1, Math.round(L2 / 2.4))) for (const s2 of [-dep / 2, dep / 2]) {
+          const px2 = ax ? x0 + t2 : cx + s2, pz2 = ax ? cz + s2 : z0 + t2;
+          box(0.08, 2.9, 0.08, F2.rackBlue, px2, 1.45, pz2, { col: false, shadow: false });
+          colLeg(px2, pz2, 2.9, 0.05);
+        }
+        for (const y2 of [0.15, 1.25, 2.3]) {
+          for (const s2 of [-dep / 2, dep / 2]) box(ax ? L2 : 0.08, 0.12, ax ? 0.08 : L2, M2.orange, ax ? cx : cx + s2, y2, ax ? cz + s2 : cz, { col: false, shadow: false });
+          box(ax ? L2 : dep, 0.03, ax ? dep : L2, M2.wood, cx, y2 + 0.07, cz, { col: false, shadow: false });
+          colBox(cx, y2 + 0.05, cz, ax ? L2 / 2 : dep / 2, 0.05, ax ? dep / 2 : L2 / 2);
+          if (y2 > 0.2) {
+            for (let t2 = 0.4; t2 < L2 - 0.3; t2 += 0.7) if (rnd() > 0.25) {
+              const h2 = 0.25 + rnd() * 0.35;
+              box(0.55, h2, 0.55, rnd() > 0.3 ? M2.kraft : M2.black, ax ? x0 + t2 : cx, y2 + 0.085 + h2 / 2, ax ? cz : z0 + t2, { col: false });
+            }
+          }
+        }
+      };
+      rack(-28, 6.85, -23.2, 6.85);
+      rack(-21.6, 14.05, -17.4, 14.05);
+      rack(-12.75, 0.6, -12.75, 4.2);
+      box(1.1, 0.14, 1.1, M2.wood, -29.4, 0.07, 11.5);
+      for (let i2 = 0; i2 < 9; i2++) {
+        const x2 = -29.75 + i2 % 3 * 0.33, z2 = 11.15 + Math.floor(i2 / 3) * 0.33;
+        cyl(0.14, 0.45, M2.blue, x2, 0.37, z2, { seg: 10 });
+      }
+      colBox(-29.4, 0.35, 11.5, 0.55, 0.35, 0.55);
+      for (const [x2, z2] of [[-27.8, 9], [-27.8, 9.5], [-27.3, 9], [-27.3, 9.5], [-26.8, 9], [-26.8, 9.5]]) {
+        cyl(0.2, 0.58, M2.steel, x2, 0.29, z2, { seg: 14 });
+        cyl(0.205, 0.08, M2.redPlastic, x2, 0.45, z2, { seg: 14, shadow: false });
+        colCyl(x2, 0.29, z2, 0.2, 0.29);
+      }
+      {
+        const lx = -30.25, lz = 15.9;
+        for (const s2 of [-0.22, 0.22]) {
+          const r2 = box(0.06, 2.4, 0.06, M2.orange, lx, 1.18, lz + s2, { col: false, shadow: false });
+          r2.rotation.z = -0.18;
+        }
+        for (let y2 = 0.3; y2 < 2.3; y2 += 0.3) box(0.05, 0.03, 0.44, M2.orange, lx + 0.18 - y2 * 0.08, y2, lz, { col: false, shadow: false });
+        colBox(lx + 0.1, 1.1, lz, 0.12, 1.1, 0.25);
+      }
+      for (const [x2, z2] of [[-23, 15.1], [-24, 29.8], [-10.6, 17.5]]) {
+        cyl(0.28, 0.78, M2.darkGrey, x2, 0.39, z2);
+        colCyl(x2, 0.39, z2, 0.28, 0.39);
+      }
+      {
+        const x2 = -19.5, z2 = 8;
+        box(0.7, 0.18, 0.5, M2.yellow, x2, 0.2, z2);
+        box(0.35, 1, 0.35, M2.yellow, x2, 0.6, z2 - 0.1);
+        for (const s2 of [-0.18, 0.18]) box(0.15, 0.06, 1.2, M2.black, x2 + s2, 0.05, z2 + 0.8, { col: false });
+        colBox(x2, 0.5, z2, 0.36, 0.5, 0.3);
+      }
+      for (const [x0, x1, z2] of [[-28.5, -14.5, 11.6]]) {
+        const d2 = new Mesh(new PlaneGeometry(x1 - x0, 0.3), M2.drain.clone());
+        d2.material.map = M2.drain.map.clone();
+        d2.material.map.repeat.set((x1 - x0) / 0.3, 1);
+        d2.rotation.x = -Math.PI / 2;
+        d2.position.set((x0 + x1) / 2, 3e-3, z2);
+        scene.add(d2);
+      }
+      {
+        const d2 = new Mesh(new PlaneGeometry(12, 0.3), M2.drain.clone());
+        d2.material.map = M2.drain.map.clone();
+        d2.material.map.repeat.set(40, 1);
+        d2.rotation.x = -Math.PI / 2;
+        d2.rotation.z = Math.PI / 2;
+        d2.position.set(-9.6, 3e-3, 23.4);
+        scene.add(d2);
+      }
+      box(0.7, 0.9, 0.04, M2.wood, -6, 2, 0.04, { col: false, shadow: false });
+      box(1.6, 0.9, 0.04, M2.white, -9.5, 1.8, 0.04, { col: false, shadow: false });
+      box(0.8, 1.2, 0.2, F2.galv, -1, 1.5, 0.12, { col: false });
+    }
+    const rooms = [[-42.4, -13.3, 0, 6.3], [-42.4, -30.6, 6.3, 17.3], [-42.4, -36.2, 10.4, D2], [-36.2, -25.5, 17.3, D2], [-22.4, -8.3, 14.6, D2]];
+    for (let x2 = -40.5; x2 < -0.5; x2 += 4.5) for (let z2 = 2.5; z2 < D2; z2 += 5) {
+      if (rooms.some(([a2, b2, c2, d2]) => x2 > a2 - 0.3 && x2 < b2 + 0.3 && z2 > c2 - 1.3 && z2 < d2 + 1.3)) continue;
+      tube(x2, PC - 0.25, z2, false, 95);
+    }
+    for (const [x2, z2] of [[-24, 20], [-24, 25.5], [-24, 29]]) tube(x2, PC - 0.25, z2, false, 80);
+    const frontRoof = new Group();
+    frontRoof.name = "frontRoof";
+    for (const o2 of ceilObjs) frontRoof.add(o2);
+    scene.add(frontRoof);
+    return frontRoof;
   }
   function forklift(x2, z2, rot2) {
     blob(x2, z2, 0.9, 1.4, 4e-3, 0.55, -rot2);
@@ -48854,7 +49586,7 @@ void main() {
     world.timestep = 1 / 120;
     status("Building the brewery\u2026");
     const staticStart = scene2.children.length;
-    const { spawn, roof } = buildWorld({ RAPIER: Og, physWorld: world, scene: scene2, envMap: envMap2 });
+    const { spawn, roof, frontRoof } = buildWorld({ RAPIER: Og, physWorld: world, scene: scene2, envMap: envMap2 });
     world.step();
     const staticObjs = scene2.children.slice(staticStart);
     if (location.search.includes("export")) {
@@ -48894,9 +49626,9 @@ void main() {
       const hemi = scene2.children.find((o2) => o2.isHemisphereLight);
       if (hemi) hemi.intensity = 1;
       sun.intensity = 1.6;
-      const catcher = new Mesh(new PlaneGeometry(HALL.w + 12, HALL.d + 14), new ShadowMaterial({ opacity: 0.38 }));
+      const catcher = new Mesh(new PlaneGeometry(HALL.w + 54, HALL.d + 14), new ShadowMaterial({ opacity: 0.38 }));
       catcher.rotation.x = -Math.PI / 2;
-      catcher.position.set(HALL.w / 2, 3e-3, (HALL.d + 14) / 2);
+      catcher.position.set((HALL.w - 42) / 2, 3e-3, (HALL.d + 14) / 2);
       catcher.receiveShadow = true;
       scene2.add(catcher);
     }
@@ -49285,8 +50017,9 @@ void main() {
         desired = cp.clone().addScaledVector(camState.h, -back).addScaledVector(camState.up, high);
         look = cp.clone().addScaledVector(camState.up, 0.14).addScaledVector(camState.h, 0.6);
         camState.pos.lerp(desired, 1 - Math.exp(-dt * 7));
-        camState.pos.x = MathUtils.clamp(camState.pos.x, 0.25, HALL.w - 0.25);
-        camState.pos.y = MathUtils.clamp(camState.pos.y, 0.12, HALL.h - 0.5);
+        const inFront = cp.x < -0.1;
+        camState.pos.x = MathUtils.clamp(camState.pos.x, inFront ? -42.15 : 0.25, HALL.w - 0.25);
+        camState.pos.y = MathUtils.clamp(camState.pos.y, 0.12, inFront ? 4.85 : HALL.h - 0.5);
         if (camState.pos.z < 0.25) camState.pos.z = 0.25;
         {
           const from = cp.clone().addScaledVector(camState.up, 0.1), d2 = camState.pos.clone().sub(from), L2 = d2.length();
@@ -49771,6 +50504,12 @@ void main() {
         }
       } else orbit.update();
       roof.visible = !baked && camera.position.y < HALL.h - 0.3;
+      {
+        const see = camera.position.y < 5.3 || mode === "drive" && carPose.p.x < -0.1;
+        if (baked) {
+          if (baked.frontCeil) baked.frontCeil.visible = see;
+        } else frontRoof.visible = see;
+      }
       renderer.clippingPlanes = camera.position.y > HALL.h - 0.3 ? [clipRoof] : [];
       const texel = 18 / 2048, cp = carPose.p;
       const sx = Math.round(cp.x / texel) * texel, sz = Math.round(cp.z / texel) * texel;
