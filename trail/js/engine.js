@@ -853,6 +853,38 @@ function rollRiverDepth(riverId, currentDepth) {
   return clamp(Math.round(next * 10) / 10, 1, r.maxDepth);
 }
 
+// What a bad crossing costs on top of each river's own toll, by depth.
+// Under 4 ft it's packs and bruises. From 4 ft the current can roll a pony
+// over and take it, load and all. From 5 ft — spring floods, well over a
+// hobbit's head — someone can be swept away. Floating the keg across or
+// following a guide's line keeps everyone out of the deep channel.
+function deepWater(depth, river) {
+  if (G.pathFlags._fordSafe) return;
+  if (depth >= 4 && G.supplies.ponies > 0 && Math.random() < (depth >= 5 ? 0.5 : 0.35)) {
+    G.supplies.ponies--;
+    const lost = rand(15, 35);
+    G.supplies.food = Math.max(0, G.supplies.food - lost);
+    UI.log('The current rolled a pony over and carried it off downstream, load and all. −1 pony · −' + lost + ' lbs food.', 'bad');
+  }
+  if (depth >= 5 && Math.random() < (depth >= 6 ? 0.2 : 0.12)) {
+    // the weakest of them is the one who can't keep their feet
+    const alive = G.companions.filter(c => c.health > 0).sort((a, b) => a.health - b.health);
+    if (alive.length) {
+      const d = alive[0];
+      d.health = 0; d.status = 'dead';
+      G.causes[d.name] = 'Drowned in the ' + river;
+      G.lastHarm = { title: 'Drowned in the ' + river, day: G.day };
+      UI.log(d.name + ' lost their footing in the deepest channel and went under. They did not come up.', 'bad');
+      window._pendingDeath = d.name;
+    }
+  }
+}
+
+// Warning for a ford's menu note, so deep water never surprises anyone
+function deepWarn(depth) {
+  return depth >= 5 ? ' · deep enough to drown in' : depth >= 4 ? ' · could lose a pony' : '';
+}
+
 // Risk of fording at a given depth — returns probability of a bad outcome
 function fordRisk(depth) {
   // River-crossing screen options (float, guide) decide the outcome themselves.

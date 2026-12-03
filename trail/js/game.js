@@ -641,7 +641,8 @@ const Game = (() => {
       before && before(G);
       const bad = Math.random() < risk;
       G.pathFlags._fordRiskOverride = bad ? 1 : 0;
-      try { ford.apply(G); } finally { G.pathFlags._fordRiskOverride = null; }
+      G.pathFlags._fordSafe = true;                       // nobody wades the deep channel
+      try { ford.apply(G); } finally { G.pathFlags._fordRiskOverride = null; G.pathFlags._fordSafe = false; }
       after && after(G, bad);
     };
 

@@ -1008,11 +1008,12 @@ const FORKS = {
 
       const fordRoute = {
         label: 'Ford the river here',
-        note:  depth + ' ft deep · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble',
+        note:  depth + ' ft deep · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth),
         _chainTo: 'Brandywine East Bank',
         apply: (G) => {
           const risk = fordRisk(depth);
           if (Math.random() < risk) {
+            deepWater(depth, 'Brandywine');
             const lost = rand(20, 60);
             G.supplies.food = Math.max(0, G.supplies.food - lost);
             if (Math.random() < 0.4) {
@@ -1883,11 +1884,12 @@ const FORKS = {
       return [
         {
           label: 'Ford the river here',
-          note:  depth + ' ft deep · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble',
+          note:  depth + ' ft deep · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth),
           _chainTo: 'Trollshaws',
           apply: (G) => {
             const risk = fordRisk(depth);
             if (Math.random() < risk) {
+              deepWater(depth, 'Hoarwell');
               const lost = rand(20, 50);
               G.supplies.food = Math.max(0, G.supplies.food - lost);
               const v = damageRandom(rand(8, 14));
@@ -2032,11 +2034,12 @@ const FORKS = {
       return [
         {
           label: 'Ford the Bruinen',
-          note:  depth + ' ft deep · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble',
+          note:  depth + ' ft deep · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth),
           to:    'Rivendell',
           apply: (G) => {
             const risk = fordRisk(depth);
             if (Math.random() < risk) {
+              deepWater(depth, 'Bruinen');
               const lost = rand(15, 40);
               G.supplies.food = Math.max(0, G.supplies.food - lost);
               const v = damageRandom(rand(6, 12));
@@ -2469,11 +2472,12 @@ const FORKS = {
       return [
         {
           label: 'Ford the Glanduin',
-          note:  depth + ' ft · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble',
+          note:  depth + ' ft · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth),
           _chainTo: 'Dunland',
           apply: (G) => {
             const risk = fordRisk(depth);
             if (Math.random() < risk) {
+              deepWater(depth, 'Glanduin');
               const lost = rand(20, 50);
               G.supplies.food = Math.max(0, G.supplies.food - lost);
               const v = damageRandom(rand(6, 12));
@@ -2553,12 +2557,13 @@ const FORKS = {
 
       const cross = {
         label: sarumanAmbush ? 'Cross — they\'re waiting' : 'Cross the Fords',
-        note:  depth + ' ft · ' + (sarumanAmbush ? 'Uruk-hai are on the far bank!' : Math.round(fordRisk(depth) * 100) + '% chance of trouble'),
+        note:  depth + ' ft · ' + (sarumanAmbush ? 'Uruk-hai are on the far bank!' : Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth)),
         to:    'Edoras',
         apply: (G) => {
           // Normal ford risk first
           const risk = fordRisk(depth);
           if (Math.random() < risk) {
+            deepWater(depth, 'Isen');
             const lost = rand(20, 40);
             G.supplies.food = Math.max(0, G.supplies.food - lost);
             UI.log('The fords were rougher than they looked. −' + lost + ' lbs food.', 'bad');
@@ -2825,11 +2830,12 @@ const FORKS = {
       return [
         {
           label: 'Ford the Entwash',
-          note:  depth + ' ft · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble',
+          note:  depth + ' ft · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth),
           to:    'Edoras',
           apply: (G) => {
             const risk = fordRisk(depth);
             if (Math.random() < risk) {
+              deepWater(depth, 'Entwash');
               const lost = rand(15, 35);
               G.supplies.food = Math.max(0, G.supplies.food - lost);
               UI.log('The Entwash took some packs. −' + lost + ' lbs food.', 'bad');
@@ -3511,11 +3517,12 @@ const FORKS = {
       return [
         {
           label: 'Ford the Poros',
-          note:  depth + ' ft · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble',
+          note:  depth + ' ft · ' + Math.round(fordRisk(depth) * 100) + '% chance of trouble' + deepWarn(depth),
           _chainTo: 'Nargil Pass',
           apply: (G) => {
             const risk = fordRisk(depth);
             if (Math.random() < risk) {
+              deepWater(depth, 'Poros');
               const lost = rand(15, 35);
               G.supplies.food = Math.max(0, G.supplies.food - lost);
               UI.log('Forded the Poros. Some packs swept away. −' + lost + ' lbs food.', 'bad');
