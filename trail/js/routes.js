@@ -835,6 +835,16 @@ function buildAnduinOrcAmbush() {
   };
 }
 
+// A snakebite usually just hurts. About one in three goes bad: the wound
+// festers into an infection that only time, rest or athelas will clear.
+function snakeVenom(v) {
+  if (v && !G.illnesses[v.name] && Math.random() < 1 / 3) {
+    G.illnesses[v.name] = 'infection';
+    return v.name + '\'s bite is festering. Wound Infection — rest, or use athelas.';
+  }
+  return 'Companion injured.';
+}
+
 // ── PONY BITE / LAMENESS ────────────────────────────────────────────
 // A pony being lost is a two-step: a snake bite (warning), then going
 // lame if not rested within ~3 days. Resting clears the bite.
@@ -1171,13 +1181,13 @@ const FORKS = {
             const road = rollRoadDangers(G, 'eriador');
             if (road) return road;
 
-            // Snake bite — 8% per day
-            if (Math.random() < 0.08) {
+            // Snake bite — 3% per day (1 in 3 fester)
+            if (Math.random() < 0.03) {
               const v = damageRandom(rand(8, 18));
               return {
                 title: 'Snake bite',
                 text:  (v ? v.name : 'Someone') + ' was bitten in the long grass at the roadside.',
-                aftermath: 'Companion injured.',
+                aftermath: snakeVenom(v),
                 bad:   true,
               };
             }
@@ -1456,13 +1466,13 @@ const FORKS = {
           const road = rollRoadDangers(G, 'eriador');
           if (road) return road;
 
-          // Snake bite — 8%
-          if (Math.random() < 0.08) {
+          // Snake bite — 3%
+          if (Math.random() < 0.03) {
             const v = damageRandom(rand(8, 18));
             return {
               title: 'Snake bite',
               text:  (v ? v.name : 'Someone') + ' was struck by a serpent in the long roadside grass.',
-              aftermath: 'Companion injured.',
+              aftermath: snakeVenom(v),
               bad:   true,
             };
           }
@@ -1625,13 +1635,13 @@ const FORKS = {
             }
           } else {
             // ── HILLS PHASE ──
-            // Snake bite — 4%
-            if (Math.random() < 0.02) {
+            // Snake bite — 1%
+            if (Math.random() < 0.01) {
               const v = damageRandom(rand(8, 18));
               return {
                 title: 'Snake on the hillside',
                 text:  (v ? v.name : 'Someone') + ' was bitten by an adder coiled in the warm rocks.',
-                aftermath: 'Companion injured.',
+                aftermath: snakeVenom(v),
                 bad:   true,
               };
             }
@@ -1772,13 +1782,13 @@ const FORKS = {
           if (lame) return lame;
           const bite = rollPonyBite(G);
           if (bite) return bite;
-          // Snake — 4%
-          if (Math.random() < 0.04) {
+          // Snake — 2%
+          if (Math.random() < 0.02) {
             const v = damageRandom(rand(8, 18));
             return {
               title: 'Snake bite',
               text:  (v ? v.name : 'Someone') + ' was struck by a serpent on the long verge.',
-              aftermath: 'Companion injured.',
+              aftermath: snakeVenom(v),
               bad:   true,
             };
           }
@@ -1929,13 +1939,13 @@ const FORKS = {
           if (lame) return lame;
           const bite = rollPonyBite(G);
           if (bite) return bite;
-          // Snake — 4%
-          if (Math.random() < 0.04) {
+          // Snake — 2%
+          if (Math.random() < 0.02) {
             const v = damageRandom(rand(8, 16));
             return {
               title: 'Snake in the rocks',
               text:  (v ? v.name : 'Someone') + ' was bitten reaching for a handhold on a stone.',
-              aftermath: 'Companion injured.',
+              aftermath: snakeVenom(v),
               bad:   true,
             };
           }
@@ -2752,13 +2762,13 @@ const FORKS = {
           dailyRoll: (G) => {
             const lame = rollPonyLame(G); if (lame) return lame;
             const bite = rollPonyBite(G); if (bite) return bite;
-            // Snake — 2% (dry grass)
-            if (Math.random() < 0.02) {
+            // Snake — 1% (dry grass)
+            if (Math.random() < 0.01) {
               const v = damageRandom(rand(8, 18));
               return {
                 title: 'Snake in the grass',
                 text:  (v ? v.name : 'Someone') + ' was struck by a serpent in the long grass.',
-                aftermath: 'Companion injured.',
+                aftermath: snakeVenom(v),
                 bad:   true,
               };
             }
@@ -2911,13 +2921,13 @@ const FORKS = {
               }
             } else {
               // PHASE: out of forest, on the Westemnet (open grassland)
-              // Snake — 2%
-              if (Math.random() < 0.02) {
+              // Snake — 1%
+              if (Math.random() < 0.01) {
                 const v = damageRandom(rand(8, 16));
                 return {
                   title: 'Snake in the grass',
                   text:  (v ? v.name : 'Someone') + ' was struck by a serpent in the tall grass.',
-                  aftermath: 'Companion injured.',
+                  aftermath: snakeVenom(v),
                   bad:   true,
                 };
               }
@@ -3036,13 +3046,13 @@ const FORKS = {
             }
             const lame = rollPonyLame(G); if (lame) return lame;
             const bite = rollPonyBite(G); if (bite) return bite;
-            // Snake — 2% (1% if escorted)
-            if (Math.random() < (escorted ? 0.01 : 0.02)) {
+            // Snake — 1% (½% if escorted)
+            if (Math.random() < (escorted ? 0.005 : 0.01)) {
               const v = damageRandom(rand(8, 18));
               return {
                 title: 'Snake in the grass',
                 text:  (v ? v.name : 'Someone') + ' was bitten in the long roadside grass.',
-                aftermath: 'Companion injured.',
+                aftermath: snakeVenom(v),
                 bad:   true,
               };
             }
@@ -3612,13 +3622,13 @@ const FORKS = {
                 bad:   true,
               };
             }
-            // Snake — 3%
-            if (Math.random() < 0.03) {
+            // Snake — 1.5%
+            if (Math.random() < 0.015) {
               const v = damageRandom(rand(8, 14));
               return {
                 title: 'Snake in the rocks',
                 text:  (v ? v.name : 'Someone') + ' was bitten reaching for a handhold.',
-                aftermath: 'Companion injured.',
+                aftermath: snakeVenom(v),
                 bad:   true,
               };
             }
