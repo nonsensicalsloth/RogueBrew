@@ -465,6 +465,8 @@ function rollWeather() {
 
 // Rivers run high with spring snowmelt and low at the end of summer (feet).
 const RIVER_SEASON = [-0.3, -0.2, 0.6, 1.2, 0.9, 0.3, -0.3, -0.6, -0.5, 0, 0.2, -0.2];
+// Lowland rivers of Eriador: high with the late-autumn and winter rains, low in high summer.
+const RIVER_RAIN_SEASON = [0.9, 0.7, 0.4, 0.1, -0.2, -0.5, -0.7, -0.6, -0.2, 0.4, 0.9, 1.1];
 
 // How much game there is to hunt (1 = normal).
 function gameAbundance() {
@@ -835,7 +837,8 @@ function milesToNext() {
 function rollRiverDepth(riverId, currentDepth) {
   const r = RIVERS[riverId];
   if (!r) return 3;
-  const target = r.baseDepth + RIVER_SEASON[currentMonth()];   // snowmelt / late-summer low
+  const curve = r.season === 'rain' ? RIVER_RAIN_SEASON : RIVER_SEASON;
+  const target = r.baseDepth + curve[currentMonth()];   // winter rains or spring snowmelt
   let base = currentDepth != null ? currentDepth : target;
   // Random drift toward the season's normal depth
   const drift = (target - base) * 0.3;
@@ -849,6 +852,12 @@ function rollRiverDepth(riverId, currentDepth) {
     else if (G.weather.type === 'heat') weather = -0.5;
     else if (G.weather.type === 'snow') weather = -0.3;
   }
+  // Now and then a bad storm upstream puts the river in spate — more likely
+  // when it's storming here too. Waiting lets it fall back over a few days.
+  const storming = G.weather && G.weather.type === 'storm';
+  const spate = (currentDepth == null && Math.random() < 0.07) || (storming && Math.random() < 0.35);
+  if (spate) weather += 2 + Math.random();
+  G.pathFlags[riverId + 'Spate'] = spate;
   let next = base + drift + noise + weather;
   return clamp(Math.round(next * 10) / 10, 1, r.maxDepth);
 }
@@ -882,7 +891,7 @@ function deepWater(depth, river) {
 
 // Warning for a ford's menu note, so deep water never surprises anyone
 function deepWarn(depth) {
-  return depth >= 5 ? ' · deep enough to drown in' : depth >= 4 ? ' · could lose a pony' : '';
+  return depth >= 4 ? ' · could lose a pony' : '';
 }
 
 // Risk of fording at a given depth — returns probability of a bad outcome

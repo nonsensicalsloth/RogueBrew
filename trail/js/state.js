@@ -155,11 +155,13 @@ const LANDMARKS = [
 
 // River definitions
 const RIVERS = {
-  brandywine: { width: 220, baseDepth: 3.5, variance: 2.0, maxDepth: 7 },
-  hoarwell:   { width: 180, baseDepth: 4.0, variance: 2.5, maxDepth: 8 },
+  // season: 'rain' rivers drain the wet lowlands of Eriador and run highest in
+  // the winter rains; 'melt' rivers come off the mountains and flood in spring.
+  brandywine: { width: 220, baseDepth: 3.5, variance: 2.0, maxDepth: 7, season: 'rain' },
+  hoarwell:   { width: 180, baseDepth: 4.0, variance: 2.5, maxDepth: 8, season: 'rain' },
   bruinen:    { width: 90,  baseDepth: 2.5, variance: 2.0, maxDepth: 6 },
-  glanduin:   { width: 110, baseDepth: 3.5, variance: 2.0, maxDepth: 6 },
-  isen:       { width: 200, baseDepth: 4.5, variance: 2.5, maxDepth: 8 },
+  glanduin:   { width: 110, baseDepth: 3.5, variance: 2.0, maxDepth: 6, season: 'rain' },
+  isen:       { width: 200, baseDepth: 4.5, variance: 2.5, maxDepth: 8, season: 'rain' },
   entwash:    { width: 140, baseDepth: 3.0, variance: 2.0, maxDepth: 6 },
   poros:      { width: 100, baseDepth: 3.0, variance: 2.0, maxDepth: 6 },
   anduin:     { width: 400, baseDepth: 7.0, variance: 2.0, maxDepth: 10 },

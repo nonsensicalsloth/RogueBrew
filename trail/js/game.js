@@ -567,6 +567,7 @@ const Game = (() => {
     if (lm.river) {
       const depth = rollRiverDepth(lm.river);
       G.pathFlags[lm.river + 'Depth'] = depth;
+      if (G.pathFlags[lm.river + 'Spate']) UI.log('Storms upstream have the ' + lm.name.replace(/^(Fords|Crossings) of /, '') + ' in spate: brown water, running fast and high.', 'bad');
       // Is there a Ranger at this crossing? Likely if you have a friend among them.
       G.pathFlags._rangerHere = Math.random() < (rangerFriend() ? 0.6 : 0.08) ? lm.name : null;
     }
@@ -623,7 +624,8 @@ const Game = (() => {
       '<rect x="146" y="' + (bottom - 3.5 * scale) + '" width="8" height="' + (3.5 * scale) + '" fill="#6a3a1a"/>' +
       '<circle cx="150" cy="' + (bottom - 3.5 * scale - 3) + '" r="4" fill="#e8b890"/>' +
       (depth > 3.5 ? '<text x="160" y="' + (hobbitTop + 12) + '" font-size="9" fill="#fff">over a hobbit\'s head</text>' : '') +
-      '</svg><div class="river-stats">Width: <b>' + r.width + ' ft</b> · Depth: <b>' + depth + ' ft</b> · Weather: <b>' + wx + '</b></div></div>';
+      '</svg><div class="river-stats">Width: <b>' + r.width + ' ft</b> · Depth: <b>' + depth + ' ft</b> · Weather: <b>' + wx + '</b>' +
+      (G.pathFlags[here.river + 'Spate'] ? '<br><b>In spate</b> — storms upstream have it running high. It will drop if you wait.' : '') + '</div></div>';
   }
 
   // Adds Oregon-Trail-style crossing options next to a river's ford option.
@@ -758,7 +760,7 @@ const Game = (() => {
           const current = G.pathFlags[here.river + 'Depth'];
           const newDepth = rollRiverDepth(here.river, current);
           G.pathFlags[here.river + 'Depth'] = newDepth;
-          UI.log('Waited a day. The ' + here.name + ' is now ' + newDepth + ' ft deep.', 'dim');
+          UI.log('Waited a day. The ' + here.name + ' is now ' + newDepth + ' ft deep' + (G.pathFlags[here.river + 'Spate'] ? ' — another storm upstream has it in spate.' : '.'), G.pathFlags[here.river + 'Spate'] ? 'bad' : 'dim');
         }
         return proceed(() => showFork(fromName));
       }
