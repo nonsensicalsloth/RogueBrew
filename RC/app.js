@@ -48696,7 +48696,7 @@ void main() {
     sL: sbend(0.7, 3, 1, "S-bend left", "\u2922"),
     sR: sbend(0.7, 3, -1, "S-bend right", "\u2921")
   };
-  function helix(R2, D2, dir, label, icon, bank = 0.32) {
+  function helix(R2, D2, dir, label, icon, bank2 = 0.32) {
     const A2 = Math.PI * 2;
     return {
       label,
@@ -48708,7 +48708,7 @@ void main() {
         const p2 = V2(dir * R2 * (1 - Math.cos(th)), y2, R2 * Math.sin(th));
         const t2 = V2(dir * R2 * A2 * Math.sin(th), dy, R2 * A2 * Math.cos(th)).normalize();
         const flat = V2(t2.x, 0, t2.z).normalize(), right = flat.clone().cross(Y2).normalize();
-        const b2 = Math.sin(Math.PI * u2) * bank;
+        const b2 = Math.sin(Math.PI * u2) * bank2;
         let up = Y2.clone().multiplyScalar(Math.cos(b2)).add(right.multiplyScalar(-dir * Math.sin(b2)));
         up = up.sub(t2.clone().multiplyScalar(up.dot(t2))).normalize();
         return { p: p2, t: t2, up };
@@ -48725,21 +48725,21 @@ void main() {
       exit: { pos: [dir * D2, 0, L2], yaw: 0 }
     };
   }
-  function curve(R2, A2, dir, label, icon, bank = 0) {
+  function curve(R2, A2, dir, label, icon, bank2 = 0) {
     return {
       label,
       icon,
       segs: Math.max(16, Math.round(A2 * R2 * 10)),
-      walls: bank ? dir > 0 ? [WH, 0.2] : [0.2, WH] : void 0,
+      walls: bank2 ? dir > 0 ? [WH, 0.2] : [0.2, WH] : void 0,
       // tall outer wall on banks
       sample: (u2) => {
         const th = A2 * u2;
-        const lift = bank ? Math.sin(Math.PI * u2) * bank * HW * 1.1 : 0;
+        const lift = bank2 ? Math.sin(Math.PI * u2) * bank2 * HW * 1.1 : 0;
         const p2 = V2(dir * R2 * (1 - Math.cos(th)), lift, R2 * Math.sin(th));
         const t2 = V2(dir * Math.sin(th), 0, Math.cos(th));
         let up = Y2.clone();
-        if (bank) {
-          const b2 = Math.sin(Math.PI * u2) * bank;
+        if (bank2) {
+          const b2 = Math.sin(Math.PI * u2) * bank2;
           const right = t2.clone().cross(Y2).normalize();
           const inward = right.multiplyScalar(-dir);
           up = Y2.clone().multiplyScalar(Math.cos(b2)).add(inward.multiplyScalar(Math.sin(b2))).normalize();
@@ -48896,7 +48896,7 @@ void main() {
       kh.push(dh / (ds * (Math.min(N3, i2 + 1) - Math.max(0, i2 - 1))));
     }
     const bankScale = spec.bank ?? 1, win = Math.max(1, Math.round(1.4 / ds));
-    const bank = kh.map((_2, i2) => {
+    const bank2 = kh.map((_2, i2) => {
       let s2 = 0, c2 = 0;
       for (let j2 = -win; j2 <= win; j2++) {
         const v2 = kh[i2 + j2];
@@ -48909,18 +48909,18 @@ void main() {
     });
     for (let i2 = 0; i2 <= N3; i2++) {
       const lim = Math.asin(Math.max(0, Math.min(0.68, (P3[i2].y - 0.02) / 0.45)));
-      bank[i2] = Math.max(-lim, Math.min(lim, bank[i2]));
+      bank2[i2] = Math.max(-lim, Math.min(lim, bank2[i2]));
     }
     {
       const r2 = 0.3 * ds;
-      for (let i2 = 1; i2 <= N3; i2++) bank[i2] = Math.max(bank[i2 - 1] - r2, Math.min(bank[i2 - 1] + r2, bank[i2]));
-      for (let i2 = N3 - 1; i2 >= 0; i2--) bank[i2] = Math.max(bank[i2 + 1] - r2, Math.min(bank[i2 + 1] + r2, bank[i2]));
+      for (let i2 = 1; i2 <= N3; i2++) bank2[i2] = Math.max(bank2[i2 - 1] - r2, Math.min(bank2[i2 - 1] + r2, bank2[i2]));
+      for (let i2 = N3 - 1; i2 >= 0; i2--) bank2[i2] = Math.max(bank2[i2 + 1] - r2, Math.min(bank2[i2 + 1] + r2, bank2[i2]));
     }
     const easeN = Math.min(Math.round(1 / ds), N3 >> 1);
     for (let i2 = 0; i2 <= easeN; i2++) {
       const e2 = i2 / easeN, w2 = e2 * e2 * (3 - 2 * e2);
-      bank[i2] *= w2;
-      bank[N3 - i2] *= w2;
+      bank2[i2] *= w2;
+      bank2[N3 - i2] *= w2;
     }
     const inv = new Matrix4().makeRotationY(-yaw0).multiply(new Matrix4().makeTranslation(-entry.x, -entry.y, -entry.z));
     const rotInv = new Matrix4().makeRotationY(-yaw0);
@@ -48932,7 +48932,7 @@ void main() {
       if (fl > 1e-4) {
         flat.divideScalar(fl);
         const right = flat.clone().cross(Y3).normalize();
-        up = Y3.clone().multiplyScalar(Math.cos(bank[i2])).add(right.multiplyScalar(-Math.sin(bank[i2])));
+        up = Y3.clone().multiplyScalar(Math.cos(bank2[i2])).add(right.multiplyScalar(-Math.sin(bank2[i2])));
       }
       up.sub(t2.clone().multiplyScalar(up.dot(t2))).normalize();
       return { p: p2.clone().applyMatrix4(inv), t: t2.applyMatrix4(rotInv), up: up.applyMatrix4(rotInv) };
@@ -48951,7 +48951,7 @@ void main() {
       },
       exit: { pos: [exitLocal.x, exitLocal.y, exitLocal.z], yaw: yaw1 - yaw0 },
       length: L2,
-      maxBank: Math.max(...bank.map(Math.abs))
+      maxBank: Math.max(...bank2.map(Math.abs))
     };
     GUIDE[name] = spec.guide ?? 0.8;
     HOLD[name] = 1;
@@ -49233,6 +49233,27 @@ void main() {
     const g2 = gapDeg * Math.PI / 360;
     return reg({ build: () => revolve(prof, g2, 2 * Math.PI - g2) }, kind);
   }
+  function bankProfile(run, H2, Dk) {
+    return [[0, BOT], [0, FL], [run, H2], [run + Dk, H2], [run + Dk, BOT]];
+  }
+  function sweepHip(prof, L2, T2, N3 = 40) {
+    const pos = [], idx = [], uv = [], zs = [];
+    for (let i2 = 0; i2 <= N3; i2++) zs.push(L2 * i2 / N3);
+    const f2 = (z2) => smooth5(Math.min(1, Math.min(z2, L2 - z2) / T2));
+    const pt = ([s2, h2], z2) => V4(-s2, h2 <= 0 ? h2 : Math.max(FL, h2 * f2(z2)), z2);
+    let around = 0;
+    for (let e2 = 0; e2 < prof.length - 1; e2++) {
+      const a2 = prof[e2], b2 = prof[e2 + 1], len = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]);
+      for (let i2 = 0; i2 < N3; i2++) quad(pos, idx, uv, pt(a2, zs[i2]), pt(b2, zs[i2]), pt(b2, zs[i2 + 1]), pt(a2, zs[i2 + 1]), [[around, zs[i2]], [around + len, zs[i2]], [around + len, zs[i2 + 1]], [around, zs[i2 + 1]]]);
+      around += len;
+    }
+    const frames = [];
+    for (let i2 = 0; i2 <= 8; i2++) frames.push({ p: V4(0, 0.01, L2 * i2 / 8), right: V4(-1, 0, 0), up: Y4.clone() });
+    return finish(pos, idx, uv, frames);
+  }
+  function bank(L2, run, H2, Dk, T2 = 1.6, kind = "grey") {
+    return reg({ build: () => sweepHip(bankProfile(run, H2, Dk), L2, T2) }, kind);
+  }
   function boostStrip(W3, kind = "blue") {
     return reg({ booster: true, build: () => rampSolid(1.5, W3, () => 8e-3, 2) }, kind);
   }
@@ -49257,6 +49278,15 @@ void main() {
     put(halfpipe(12, 2.2, 1.6, 0.3, 0.6, "blue"), 32.5, 0, 40, E2);
     put(bowl(2.2, 1.2, 0.2, 0.5, 50, "blue"), 2, 0, 40, E2);
     put(tabletop(0.7, 2, 3, 2.6, 2.2, "wood"), 12.6, 0, 40.4, E2);
+    const GL = 12.55;
+    put(boostStrip(1.7), -12.6, 0, GL, W2);
+    put(kicker(2.4, 30, 1.5, "yellow"), -14.2, 0, GL, W2);
+    put(landing(0.8, 1.2, 0.8, 5.5, 1.7, "wood"), -16.6, 0, GL, W2);
+    put(quarter(3.2, 0.8, 1.3, 0.25, 0.3, "red"), -27.2, 0, 11.6, S3);
+    put(bank(5.6, 1.8, 1.1, 0.25, 1.7, "grey"), -13.4, 0, 6.3 + 2.05, W2);
+    put(tabletop(2, 3.6, 1, 5, 2.2, "wood"), -23.95, 0, 17, S3);
+    put(quarter(2.6, 0.6, 1.4, 0.4, 0.25, "red"), -25.25, 0, 27.6, E2);
+    put(halfpipe(8, 2, 1.4, 0.2, 0.5, "blue"), -10.4, 0, 27.6, E2);
     return { list };
   }
   var PARK_START = { x: 36, y: 4.15, z: 16.2, yaw: -Math.PI / 2 };
