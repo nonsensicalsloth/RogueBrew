@@ -48056,7 +48056,7 @@ void main() {
     car.airT = n3 === 0 ? (car.airT || 0) + dt : 0;
     if (n3 === 0 && car.airT > 0.1) {
       const w2 = body.angvel();
-      const rate = { p: 8.4, y: 6.8, r: 8.2 };
+      const rate = { p: 7, y: 5.8, r: 6.9 };
       const ip = input.throttle || 0, iy = input.steer || 0, ir = -(input.roll || 0);
       const cur = { p: w2.x * ax.right.x + w2.y * ax.right.y + w2.z * ax.right.z, y: w2.x * ax.up.x + w2.y * ax.up.y + w2.z * ax.up.z, r: w2.x * ax.fwd.x + w2.y * ax.fwd.y + w2.z * ax.fwd.z };
       const k2 = Math.min(1, dt * 9);
@@ -48157,17 +48157,21 @@ void main() {
       if (wantBoost) this.nitro = Math.max(0, this.nitro - dt * 0.42);
       else this.nitro = Math.min(1, this.nitro + dt * 0.03);
       input.boost = wantBoost;
-      if (grounded === 0) {
-        if (!this.air) this.air = { t: 0, pitch: 0, yaw: 0, roll: 0 };
+      const settled = grounded >= 3 && ax.up.y > 0.6;
+      if (grounded === 0 || this.air && !settled && (this.air.down || 0) < 0.12) {
+        if (!this.air) this.air = { t: 0, pitch: 0, yaw: 0, roll: 0, down: 0 };
         const a2 = this.air;
         a2.t += dt;
+        a2.down = grounded === 0 ? 0 : a2.down + dt;
         a2.pitch += (w2.x * ax.right.x + w2.y * ax.right.y + w2.z * ax.right.z) * dt;
         a2.roll += (w2.x * ax.fwd.x + w2.y * ax.fwd.y + w2.z * ax.fwd.z) * dt;
-        a2.yaw += w2.y * dt;
+        a2.yaw += (w2.x * ax.up.x + w2.y * ax.up.y + w2.z * ax.up.z) * dt;
         if (a2.t > 0.25) this.nitro = Math.min(1, this.nitro + dt * 0.05);
+        if (a2.t > 0.3 && this.hud.live) this.hud.live(a2);
       } else if (this.air) {
         const a2 = this.air;
         this.air = null;
+        if (this.hud.live) this.hud.live(null);
         if (a2.t > 0.3 && !this.wreckT) this.land(a2, ax);
       }
       if (grounded <= 1 && ax.up.y < 0.25 && b2.linvel && Math.hypot(b2.linvel().x, b2.linvel().z) < 0.6) {
@@ -48203,7 +48207,7 @@ void main() {
       this.audio.update(dt, car, input, grounded, wantBoost);
     }
     land(a2, ax) {
-      const flips = Math.floor(Math.abs(a2.pitch) / TAU + 0.15), rolls = Math.floor(Math.abs(a2.roll) / TAU + 0.15), halves = Math.floor(Math.abs(a2.yaw) / Math.PI + 0.12);
+      const flips = Math.floor(Math.abs(a2.pitch) / TAU + 0.3), rolls = Math.floor(Math.abs(a2.roll) / TAU + 0.3), halves = Math.floor(Math.abs(a2.yaw) / Math.PI + 0.25);
       if (ax.up.y < 0.3) {
         this.wreck(flips + rolls + halves ? "WRECKED \u2014 so close!" : "WRECKED");
         return;
@@ -48256,6 +48260,7 @@ void main() {
       this.audio.ding(kinds);
     }
     wreck() {
+      if (this.hud.live) this.hud.live(null);
       this.wreckT = 1.3;
       this.combo = 1;
       this.comboT = 0;
@@ -50184,7 +50189,23 @@ void main() {
     const hud = (() => {
       let stT = 0, bnT = 0;
       const st = $2("#stunt"), bn = $2("#banner");
+      const lv = document.createElement("div");
+      lv.id = "liveTrick";
+      document.body.appendChild(lv);
+      Object.assign(lv.style, { position: "fixed", left: "50%", top: "18%", transform: "translateX(-50%)", font: 'italic 800 26px/1 "Barlow Condensed",Arial', color: "#ffd84a", textShadow: "0 2px 0 #000,0 0 12px rgba(0,0,0,.6)", pointerEvents: "none", zIndex: 20, opacity: 0, transition: "opacity .15s", whiteSpace: "nowrap" });
       return {
+        live(a2) {
+          if (!a2) {
+            lv.style.opacity = 0;
+            return;
+          }
+          const TAU2 = Math.PI * 2, f2 = Math.abs(a2.pitch) / TAU2, r2 = Math.abs(a2.roll) / TAU2, sp = Math.floor(Math.abs(a2.yaw) / Math.PI) * 180, bits = [];
+          if (f2 >= 0.5) bits.push(`${a2.pitch > 0 ? "BACK" : "FRONT"}FLIP \xD7${f2.toFixed(1)}`);
+          if (r2 >= 0.5) bits.push(`ROLL \xD7${r2.toFixed(1)}`);
+          if (sp >= 180) bits.push(`${sp}\xB0`);
+          lv.textContent = bits.join("  \xB7  ");
+          lv.style.opacity = bits.length ? 1 : 0;
+        },
         stunt(names, pts, combo) {
           st.className = "";
           st.innerHTML = names.map((n3) => `<div class="ln">${n3}</div>`).join("") + `<div class="pts">+${pts.toLocaleString()}${combo > 1 ? ` <span style="color:#ff6a14">x${combo}</span>` : ""}</div>`;
