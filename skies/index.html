@@ -163,6 +163,8 @@
     .hist li { display: flex; justify-content: space-between; gap: 10px; font-size: 8px; padding: 10px 4px; border-bottom: 2px dashed var(--bg3); }
     .hist li .d { color: var(--dim); }
     .hist li .l { color: var(--gold); white-space: nowrap; }
+    .hist .del { background: none; border: none; color: var(--dim); font-size: 10px; cursor: pointer; padding: 4px 6px; }
+    .hist .del:hover { color: var(--danger); }
 
     /* ---------- Urge button ---------- */
     .urge-dock {
@@ -638,6 +640,14 @@
     return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
   function fromLocalInput(v) { var t = new Date(v).getTime(); return isNaN(t) ? null : t; }
+  // The date box only has minute precision. If the picked time is the current minute
+  // (or later), use the exact current moment so nothing gets rounded down.
+  function pickTime(v) {
+    var t = fromLocalInput(v), now = Date.now();
+    if (t === null) return null;
+    if (t > now - 60000) return now;
+    return t;
+  }
   function fmtDate(ms) {
     return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
@@ -731,10 +741,10 @@
   $('setupTime').value = toLocalInput(Date.now());
   $('setupNow').onclick = function () { $('setupTime').value = toLocalInput(Date.now()); };
   $('setupGo').onclick = function () {
-    var t = fromLocalInput($('setupTime').value);
-    if (!t) return;
-    if (t > Date.now() + 60000) { showModal({ icon: '🤔', title: "That's in the future", body: 'Pick a time that has already happened.', buttons: [{ label: 'OK' }] }); return; }
-    beginRun(Math.min(t, Date.now()), true);
+    var raw = fromLocalInput($('setupTime').value);
+    if (!raw) return;
+    if (raw > Date.now() + 60000) { showModal({ icon: '🤔', title: "That's in the future", body: 'Pick a time that has already happened.', buttons: [{ label: 'OK' }] }); return; }
+    beginRun(pickTime($('setupTime').value), true);
   };
 
   $('slipBtn').onclick = function () {
@@ -749,13 +759,17 @@
       buttons: [
         { label: 'Cancel', cls: 'ghost' },
         { label: 'Start new run', cls: 'primary', fn: function () {
-          var t = fromLocalInput($('slipTime').value) || Date.now();
+          var t = pickTime($('slipTime').value) || Date.now();
           t = Math.min(Math.max(t, S.start), Date.now());
-          S.runs.push({ start: S.start, end: t });
           var len = (t - S.start) / 1000;
+          if (len >= 60) S.runs.push({ start: S.start, end: t }); // under a minute = mis-tap/test, don't record
           beginRun(t, false);
-          showModal({ icon: '🌅', title: 'New run started', sub: 'Last run: ' + fmtDur(len),
-            body: "You've done it before, so you know you can. Your best run and all your sober time are saved in RECORDS.", buttons: [{ label: 'Keep going', cls: 'gold' }] });
+          if (len >= 60) {
+            showModal({ icon: '🌅', title: 'New run started', sub: 'Last run: ' + fmtDur(len),
+              body: "You've done it before, so you know you can. Your best run and all your sober time are saved in RECORDS.", buttons: [{ label: 'Keep going', cls: 'gold' }] });
+          } else {
+            showModal({ icon: '⏱', title: 'Clock restarted', body: "That run was under a minute, so it wasn't saved to your records.", buttons: [{ label: 'OK' }] });
+          }
         } }
       ]
     });
@@ -891,8 +905,19 @@
     S.runs.slice().reverse().forEach(function (r) {
       var li = document.createElement('li');
       var a = document.createElement('span'); a.className = 'd'; a.textContent = fmtDate(r.start) + ' → ' + fmtDate(r.end);
+      var right = document.createElement('span'); right.style.cssText = 'display:flex;gap:10px;align-items:center';
       var b = document.createElement('span'); b.className = 'l'; b.textContent = fmtDur((r.end - r.start) / 1000);
-      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+      var x = document.createElement('button'); x.className = 'del'; x.textContent = '✕'; x.title = 'Delete this run';
+      x.onclick = function () {
+        showModal({ icon: '🗑️', title: 'Delete this run?', body: fmtDate(r.start) + ' → ' + fmtDate(r.end) + ' (' + fmtDur((r.end - r.start) / 1000) + '). Handy for clearing out tests or mistakes. This cannot be undone.',
+          buttons: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Delete', cls: 'danger', fn: function () {
+            var i = S.runs.indexOf(r); if (i >= 0) S.runs.splice(i, 1);
+            if (bestPast() >= elapsed()) S.recordShown = false;
+            save(); renderRecords(); tick(true);
+          } }] });
+      };
+      right.appendChild(b); right.appendChild(x);
+      li.appendChild(a); li.appendChild(right); ul.appendChild(li);
     });
     $('histEmpty').style.display = S.runs.length ? 'none' : '';
   }
@@ -917,8 +942,8 @@
     save(); tick(true); flash('countersSaved', 'Saved ✓');
   };
   $('saveEdit').onclick = function () {
-    var t = fromLocalInput($('editTime').value);
-    if (!t || t > Date.now()) return;
+    var t = pickTime($('editTime').value);
+    if (!t) return;
     var lastEnd = S.runs.length ? S.runs[S.runs.length - 1].end : 0;
     t = Math.max(t, lastEnd);
     S.start = t; S.seen = []; S.recordShown = bestPast() > 0 && elapsed() > bestPast();
