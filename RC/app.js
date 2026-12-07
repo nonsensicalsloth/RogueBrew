@@ -45979,7 +45979,7 @@ void main() {
     scene.add(roof);
     const hallTopStart = scene.children.length;
     {
-      const HT = HALL.top;
+      const HT2 = HALL.top;
       const slab = new MeshStandardMaterial({ color: 10131088, roughness: 0.9, name: "hallSlab" });
       const mem = new MeshStandardMaterial({ map: photo("floor.jpg", [1, 1]), color: 12895942, roughness: 0.95, name: "roofTopH" });
       {
@@ -46000,24 +46000,24 @@ void main() {
         mem.map = t2;
         mem.color.set(16777215);
       }
-      box(W3 + 0.5, HT - 0.03 - H2, D2 + 0.5, slab, W3 / 2, (H2 + HT - 0.03) / 2, D2 / 2, { shadow: false });
-      box(W3 + 0.5, 0.03, D2 + 0.5, mem, W3 / 2, HT - 0.015, D2 / 2, { shadow: false });
+      box(W3 + 0.5, HT2 - 0.03 - H2, D2 + 0.5, slab, W3 / 2, (H2 + HT2 - 0.03) / 2, D2 / 2, { shadow: false });
+      box(W3 + 0.5, 0.03, D2 + 0.5, mem, W3 / 2, HT2 - 0.015, D2 / 2, { shadow: false });
       const par = new MeshStandardMaterial({ color: 11052188, roughness: 0.9, name: "parapetH" });
-      box(W3 + 0.5, 0.5, 0.22, par, W3 / 2, HT + 0.25, -0.14, { col: false });
-      box(W3 + 0.5, 0.5, 0.22, par, W3 / 2, HT + 0.25, D2 + 0.14, { col: false });
-      box(0.22, 0.5, D2 + 0.5, par, W3 + 0.14, HT + 0.25, D2 / 2, { col: false });
-      colBox(W3 / 2, HT + 1, -0.14, W3 / 2 + 0.25, 1, 0.11);
-      colBox(W3 / 2, HT + 1, D2 + 0.14, W3 / 2 + 0.25, 1, 0.11);
-      colBox(W3 + 0.14, HT + 1, D2 / 2, 0.11, 1, D2 / 2 + 0.25);
+      box(W3 + 0.5, 0.5, 0.22, par, W3 / 2, HT2 + 0.25, -0.14, { col: false });
+      box(W3 + 0.5, 0.5, 0.22, par, W3 / 2, HT2 + 0.25, D2 + 0.14, { col: false });
+      box(0.22, 0.5, D2 + 0.5, par, W3 + 0.14, HT2 + 0.25, D2 / 2, { col: false });
+      colBox(W3 / 2, HT2 + 1, -0.14, W3 / 2 + 0.25, 1, 0.11);
+      colBox(W3 / 2, HT2 + 1, D2 + 0.14, W3 / 2 + 0.25, 1, 0.11);
+      colBox(W3 + 0.14, HT2 + 1, D2 / 2, 0.11, 1, D2 / 2 + 0.25);
       const dome = new MeshStandardMaterial({ color: 15331056, roughness: 0.3, transparent: false, name: "skyDome" });
       for (const [sx, sz] of [[5, 6], [25, 6], [35, 6], [5, 25], [15, 25], [25, 25]]) {
-        box(1.5, 0.18, 2.7, par, sx, HT + 0.09, sz);
-        const d2 = box(1.3, 0.22, 2.5, dome, sx, HT + 0.29, sz, { col: false });
-        colBox(sx, HT + 0.2, sz, 0.75, 0.2, 1.35);
+        box(1.5, 0.18, 2.7, par, sx, HT2 + 0.09, sz);
+        const d2 = box(1.3, 0.22, 2.5, dome, sx, HT2 + 0.29, sz, { col: false });
+        colBox(sx, HT2 + 0.2, sz, 0.75, 0.2, 1.35);
       }
       for (const [x2, z2, w2, d2] of [[4, 27.6, 1.7, 1.2], [39, 15.5, 1.2, 2], [30, 1.6, 2, 1.2]]) {
-        box(w2, 1, d2, M2.steelDull, x2, HT + 0.5, z2);
-        box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, HT + 1.06, z2, { col: false });
+        box(w2, 1, d2, M2.steelDull, x2, HT2 + 0.5, z2);
+        box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, HT2 + 1.06, z2, { col: false });
       }
     }
     const hallTop = new Group();
@@ -47310,24 +47310,24 @@ void main() {
     wz(-0.125, X0 - 0.25, 0, RF, F2.cmuWhite, { t: 0.25 });
     wx(X0 - 0.125, 0, D2, RF, F2.cmuWhite, { t: 0.25 });
     wz(D2 + 0.125, X0 - 0.25, 0, RF, F2.cmuWhite, { t: 0.25 });
-    const HO = FRONT.shaft, RT = FRONT.roofTop;
+    const HO = FRONT.shaft, RT2 = FRONT.roofTop;
     const around = (x0, x1, z0, z1) => [[x0, x1, z0, HO.z0], [x0, x1, HO.z1, z1], [x0, HO.x0, HO.z0, HO.z1], [HO.x1, x1, HO.z0, HO.z1]];
     for (const [a2, b2, c2, d2] of around(X0 - 0.25, 0, -0.125, D2 + 0.125)) ceilObjs.push(box(b2 - a2, RF - PC, d2 - c2, rep(F2.fceilProd, b2 - a2, d2 - c2), (a2 + b2) / 2, (PC + RF) / 2, (c2 + d2) / 2, { shadow: false }));
-    for (const [a2, b2, c2, d2] of around(X0 - 0.25, 0, -0.25, D2 + 0.25)) ceilObjs.push(box(b2 - a2, RT - RF, d2 - c2, rep(F2.roofTop, b2 - a2, d2 - c2), (a2 + b2) / 2, (RF + RT) / 2, (c2 + d2) / 2, { shadow: false }));
-    ceilObjs.push(box(-X0 + 0.25, 0.5, 0.22, rep(F2.cmuWhite, -X0, 0.5), X0 / 2 - 0.125, RT + 0.25, -0.14, { col: false }));
-    ceilObjs.push(box(0.22, 0.5, D2 + 0.5, rep(F2.cmuWhite, D2, 0.5), X0 - 0.14, RT + 0.25, D2 / 2, { col: false }));
-    colBox(X0 / 2 - 0.125, RT + 1, -0.14, -X0 / 2 + 0.125, 1, 0.11);
-    colBox(X0 - 0.14, RT + 1, D2 / 2, 0.11, 1, D2 / 2 + 0.25);
+    for (const [a2, b2, c2, d2] of around(X0 - 0.25, 0, -0.25, D2 + 0.25)) ceilObjs.push(box(b2 - a2, RT2 - RF, d2 - c2, rep(F2.roofTop, b2 - a2, d2 - c2), (a2 + b2) / 2, (RF + RT2) / 2, (c2 + d2) / 2, { shadow: false }));
+    ceilObjs.push(box(-X0 + 0.25, 0.5, 0.22, rep(F2.cmuWhite, -X0, 0.5), X0 / 2 - 0.125, RT2 + 0.25, -0.14, { col: false }));
+    ceilObjs.push(box(0.22, 0.5, D2 + 0.5, rep(F2.cmuWhite, D2, 0.5), X0 - 0.14, RT2 + 0.25, D2 / 2, { col: false }));
+    colBox(X0 / 2 - 0.125, RT2 + 1, -0.14, -X0 / 2 + 0.125, 1, 0.11);
+    colBox(X0 - 0.14, RT2 + 1, D2 / 2, 0.11, 1, D2 / 2 + 0.25);
     for (const [w2, d2, x2, z2] of [[HO.x1 - HO.x0 + 0.16, 0.08, (HO.x0 + HO.x1) / 2, HO.z0 - 0.04], [HO.x1 - HO.x0 + 0.16, 0.08, (HO.x0 + HO.x1) / 2, HO.z1 + 0.04], [0.08, HO.z1 - HO.z0, HO.x0 - 0.04, (HO.z0 + HO.z1) / 2], [0.08, HO.z1 - HO.z0, HO.x1 + 0.04, (HO.z0 + HO.z1) / 2]])
-      ceilObjs.push(box(w2, 0.07, d2, F2.hazard, x2, RT + 0.035, z2));
+      ceilObjs.push(box(w2, 0.07, d2, F2.hazard, x2, RT2 + 0.035, z2));
     for (const [x2, z2, w2, d2, fan] of [[-28.5, 12.5, 1.7, 1.2, 1], [-16.65, 24.8, 2.1, 1.3, 0]]) {
-      ceilObjs.push(box(w2, 1, d2, F2.galv, x2, RT + 0.5, z2));
-      if (fan) ceilObjs.push(box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, RT + 1.06, z2, { col: false }));
-      else for (const dz of [-0.4, 0, 0.4]) ceilObjs.push(box(w2 - 0.1, 4e-3, 0.05, M2.darkGrey, x2, RT + 1.002, z2 + dz, { col: false, shadow: false }));
+      ceilObjs.push(box(w2, 1, d2, F2.galv, x2, RT2 + 0.5, z2));
+      if (fan) ceilObjs.push(box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, RT2 + 1.06, z2, { col: false }));
+      else for (const dz of [-0.4, 0, 0.4]) ceilObjs.push(box(w2 - 0.1, 4e-3, 0.05, M2.darkGrey, x2, RT2 + 1.002, z2 + dz, { col: false, shadow: false }));
     }
     for (const [x2, z2] of [[-12.5, 12], [-33.5, 9.5], [-20, 29.6], [-41.3, 27.2]]) {
-      ceilObjs.push(cyl(0.12, 0.6, F2.galv, x2, RT + 0.3, z2));
-      colCyl(x2, RT + 0.3, z2, 0.12, 0.3);
+      ceilObjs.push(cyl(0.12, 0.6, F2.galv, x2, RT2 + 0.3, z2));
+      colCyl(x2, RT2 + 0.3, z2, 0.12, 0.3);
     }
     {
       const d2 = box(2.8, 3.3, 0.06, M2.rollup.clone(), -30.1, 1.65, D2 + 0.27, { col: false, shadow: false });
@@ -47618,7 +47618,8 @@ void main() {
         const L2 = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0);
         box(ax ? L2 : 0.7, 0.12, ax ? 0.7 : L2, M2.steelDull, (x0 + x1) / 2, 0.56, (z0 + z1) / 2, { col: false });
         for (let t2 = 0.3; t2 < L2; t2 += 1.2) for (const s2 of [-0.3, 0.3]) box(0.05, 0.5, 0.05, M2.steelDull, ax ? Math.min(x0, x1) + t2 : (x0 + x1) / 2 + s2, 0.25, ax ? (z0 + z1) / 2 + s2 : Math.min(z0, z1) + t2, { col: false, shadow: false });
-        colBox((x0 + x1) / 2, 0.31, (z0 + z1) / 2, ax ? L2 / 2 : 0.35, 0.31, ax ? 0.35 : L2 / 2);
+        colBox((x0 + x1) / 2, 0.56, (z0 + z1) / 2, ax ? L2 / 2 : 0.35, 0.06, ax ? 0.35 : L2 / 2);
+        for (let t2 = 0.3; t2 < L2; t2 += 1.2) for (const s2 of [-0.3, 0.3]) colLeg(ax ? Math.min(x0, x1) + t2 : (x0 + x1) / 2 + s2, ax ? (z0 + z1) / 2 + s2 : Math.min(z0, z1) + t2, 0.5, 0.03);
       };
       cv(-4.2, 6.9, -2.85, 6.9);
       cv(-3.2, 7.25, -3.2, 14);
@@ -47891,9 +47892,9 @@ void main() {
         body.setLinvel({ x: v2.x + gx * out, y: v2.y + gy * out, z: v2.z + gz * out }, true);
       }
     }
-    const steerMax = CAR.maxSteer / (1 + Math.abs(fwdSpeed) * 0.2);
+    const steerMax = CAR.maxSteer / (1 + Math.abs(fwdSpeed) * 0.36);
     const target = input.steer * steerMax;
-    car.steer += (target - car.steer) * Math.min(1, dt * 8);
+    car.steer += (target - car.steer) * Math.min(1, dt * 5);
     veh.setWheelSteering(0, car.steer);
     veh.setWheelSteering(1, car.steer);
     const boosting = input.boost || car.boostT > 0;
@@ -48826,6 +48827,8 @@ void main() {
     twistKickL: twistKick(2.4, 0.55, 32, 1, 4.5, "Twist kicker L", "\u2934"),
     twistKickR: twistKick(2.4, 0.55, 32, -1, 4.5, "Twist kicker R", "\u2934"),
     megaTwist: twistKick(6, 2.3, 22, 1, 9, "Mega twist launcher", "\u{1F680}"),
+    megaTwistUp: { ...twistKick(6, 2.3, 22, 1, 9, "Mega twist launcher", "\u{1F680}"), hidden: true, exit: { pos: [0, 4.5, 15], yaw: 0 } },
+    // grand tour: the route carries on up on the hall roof
     sL: sbend(0.7, 3, 1, "S-bend left", "\u2922"),
     sR: sbend(0.7, 3, -1, "S-bend right", "\u2921")
   };
@@ -49000,7 +49003,7 @@ void main() {
     const v2 = V2(...d2.pos).applyAxisAngle(Y2, yaw);
     return { type, x: conn.x - v2.x, y: conn.y - v2.y, z: conn.z - v2.z, yaw };
   }
-  var GUIDE = { straight: 0.2, long: 0.2, booster: 0.25, curveL: 1, curveR: 1, bankL: 1, bankR: 1, rampUp: 0.3, rampDown: 0.3, kicker: 0.3, loop: 1.8, bigLoop: 1.8, climb: 0.5, plunge: 0.6, helixL: 1.2, helixR: 1.2, helixUpL: 1.2, helixUpR: 1.2, short: 0.2, sL: 0.8, sR: 0.8, corkL: 1.8, corkR: 1.8, wallL: 1.2, wallR: 1.2, twistKickL: 0.3, twistKickR: 0.3, megaTwist: 0.35 };
+  var GUIDE = { straight: 0.2, long: 0.2, booster: 0.6, curveL: 1, curveR: 1, bankL: 1, bankR: 1, rampUp: 0.3, rampDown: 0.3, kicker: 0.3, loop: 1.8, bigLoop: 1.8, climb: 0.5, plunge: 0.6, helixL: 1.2, helixR: 1.2, helixUpL: 1.2, helixUpR: 1.2, short: 0.2, sL: 0.8, sR: 0.8, corkL: 1.8, corkR: 1.8, wallL: 1.2, wallR: 1.2, twistKickL: 0.5, twistKickR: 0.5, megaTwist: 1.1, megaTwistUp: 1.1 };
   var RAIL = { curveL: 1, curveR: 1, bankL: 1, bankR: 1, helixL: 1, helixR: 1, helixUpL: 1, helixUpR: 1, sL: 1, sR: 1 };
   var HOLD = { curveL: 1, curveR: 1, bankL: 1, bankR: 1, helixL: 1, helixR: 1, helixUpL: 1, helixUpR: 1, sL: 1, sR: 1 };
 
@@ -49168,6 +49171,56 @@ void main() {
   ];
   function build() {
     return buildRoute(START, STEPS, "gaunt");
+  }
+
+  // src/tour.js
+  var START2 = { x: 16.1, y: 0, z: 38, yaw: Math.PI };
+  var RT = 5.72;
+  var HT = 10.22;
+  var STEPS2 = [
+    "straight",
+    // in through the open roll-up door (east lane), up the floor to the aisle
+    { via: [[16.1, 0, 31.5], [16.3, 0, 26], [16.6, 0, 20.5]], to: [14, 0, 16.2], yaw: 270 },
+    { via: [[9, 0, 16.2], [4.5, 0, 16.25]], to: [1.5, 0.05, 16.3], yaw: 270 },
+    // through the west opening into the back production room, climbing over the keg line
+    { via: [[-1.5, 0.6, 16.3], [-4.5, 1.5, 15.9], [-7.2, 2.2, 13.9]], to: [-9.5, 2.45, 12.7], yaw: 270 },
+    // west over the kegs and pallets, banked U-turn by the coolers
+    { via: [[-16, 2.5, 12.7], [-24, 2.5, 12.7], [-27.6, 2.5, 11.9], [-28.7, 2.5, 10.2]], to: [-26.5, 2.5, 8.3], yaw: 90, bank: 0.8 },
+    // back east along the long cooler, over the keg filler, out through the opening
+    { via: [[-20, 2.5, 8.3], [-12, 2.5, 8.4], [-7.5, 2.6, 9.6], [-3.5, 2.4, 12.9]], to: [1.5, 2, 14.4], yaw: 90 },
+    // high across the hall, then swing south and drop to the west roll-up door
+    { via: [[5, 2.8, 14.6], [9, 3.2, 14.8]], to: [12, 3.2, 14.9], yaw: 90 },
+    { via: [[13.4, 3, 15.8], [14, 2.4, 18.5], [14, 1, 22.5], [14, 0.15, 26.5]], to: [14, 0, 31.5], yaw: 0 },
+    // same door, west lane
+    // out into the yard, west along the building, and the long climb to the lower roof
+    { via: [[14, 0, 33.4], [11.5, 0, 34.6], [4, 0, 34.6], [-1, 0.05, 33.4], [-6, 0.5, 32.7]], to: [-10, 1.2, 32.6], yaw: 270 },
+    { via: [[-18, 3, 32.6], [-26, 4.9, 32.6], [-31, 5.66, 32.6]], to: [-34.5, RT, 32.5], yaw: 270 },
+    { via: [[-37.6, RT, 31.8], [-38.6, RT, 29.6]], to: [-38.6, RT, 26], yaw: 180 },
+    // lower roof: north along the west side, east, and line up on the launcher
+    { via: [[-38.6, RT, 10], [-37, RT, 6.4], [-33, RT, 5.6]], to: [-27, RT, 5.8], yaw: 90 },
+    { via: [[-22.5, RT, 7.2], [-19.5, RT, 11.5]], to: [-15, RT, 14.5], yaw: 90 },
+    "booster",
+    "booster",
+    "booster",
+    "megaTwistUp",
+    // hall roof: runway, corkscrew loop, big U-turn round the east end
+    { via: [[7, HT, 14.5]], to: [9, HT, 14.5], yaw: 90 },
+    "booster",
+    "corkL",
+    { via: [[18, HT, 16.9], [24, HT, 16.9], [30, HT, 16.2], [33.8, HT, 17.8], [33.6, HT, 21.4], [30, HT, 22.4]], to: [26, HT, 22.4], yaw: 270, bank: 0.8 },
+    // twist kicker over the gap, west to the edge
+    "booster",
+    "twistKickR",
+    { via: [[12, HT, 22.4], [6, HT, 22]], to: [2, HT, 21], yaw: 270 },
+    // off the hall roof's west edge, swing south across the lower roof
+    { via: [[0.5, HT, 20.9], [-1, 10, 21], [-3, 8.4, 21.4], [-5.3, 6.4, 23]], to: [-7.5, RT, 26], yaw: 345 },
+    // plunge off the lower roof's south edge down into the parking lot
+    { via: [[-8.2, RT, 29], [-8.4, RT, 30.6], [-8.7, 5, 32.3], [-9, 3, 34.5], [-9.2, 1, 37.2]], to: [-9.3, 0.02, 39.6], yaw: 0 },
+    // home along the fence to the start line
+    { via: [[-8.5, 0, 41.6], [-3, 0, 42.3], [10, 0, 42.3], [14.8, 0, 41.6]], to: [16.1, 0, 38], yaw: 180 }
+  ];
+  function build2() {
+    return buildRoute(START2, STEPS2, "tour");
   }
 
   // src/park.js
@@ -49490,47 +49543,47 @@ void main() {
     put(wedge(0.88, 2.4, 0.9, "yellow"), -32.28, 0, 27.2, E2);
     put(wedge(1.06, 1.9, 0.55, "wood"), -39.4, 0, 15.55, N2);
     put(bankRamp(1.2, 0.7, 0.25, 4.5, "red"), -37.85, 0, 16.6, E2);
-    const RT = 5.63;
+    const RT2 = 5.63;
     put(kicker(4.5, 75, 1.8, "red"), -38, 0, 35.78, N2);
-    put(rollIn(RT - 4e-3, 0.4, 1.6, 40, 1, 5, "grey"), -6.95, 0, 30.4, S3);
+    put(rollIn(RT2 - 4e-3, 0.4, 1.6, 40, 1, 5, "grey"), -6.95, 0, 30.4, S3);
     put(quarter(3, 0.4, 3, 0.3, 0.3, "red"), -8.45, 0, 41, E2);
     const chain = (x2, z2, yaw, types) => {
       let px2 = x2, pz2 = z2;
       for (const t2 of types) {
-        put(t2, px2, RT, pz2, yaw);
+        put(t2, px2, RT2, pz2, yaw);
         const e2 = PIECES[t2].exit.pos, c2 = Math.cos(yaw), sn = Math.sin(yaw);
         px2 += e2[0] * c2 + e2[2] * sn;
         pz2 += -e2[0] * sn + e2[2] * c2;
       }
     };
     chain(-38, 3, E2, ["booster", "booster", "bigLoop", "booster"]);
-    put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT, 6.15, S3);
-    put(rollers(4, 0.45, 10, 2, "grey"), -7.5, RT, 8.35, W2);
-    put(volcano(3, 0.9, 1.4, "grey"), -21.8, RT, 8.35, S3);
-    put(wallRide(14, 0.6, 0.9, 1.6, 0.25, 2.2, "red"), -25.5, RT, 1.15, W2);
-    put(waveWall(18, 1.6, 1.3, 0.2, 6, "blue"), -40.6, RT, 6, S3);
-    put(kicker(2.6, 35, 1.4, "yellow"), -25, RT, 20.4, E2);
-    put(landing(1, 1.2, 0.6, 5.5, 1.6, "wood"), -21.4, RT, 20.4, E2);
-    put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT, 22.6, S3);
-    put(wedge(1, 1.6, 1.2, "yellow"), -14, RT, 24.8, W2);
+    put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT2, 6.15, S3);
+    put(rollers(4, 0.45, 10, 2, "grey"), -7.5, RT2, 8.35, W2);
+    put(volcano(3, 0.9, 1.4, "grey"), -21.8, RT2, 8.35, S3);
+    put(wallRide(14, 0.6, 0.9, 1.6, 0.25, 2.2, "red"), -25.5, RT2, 1.15, W2);
+    put(waveWall(18, 1.6, 1.3, 0.2, 6, "blue"), -40.6, RT2, 6, S3);
+    put(kicker(2.6, 35, 1.4, "yellow"), -25, RT2, 20.4, E2);
+    put(landing(1, 1.2, 0.6, 5.5, 1.6, "wood"), -21.4, RT2, 20.4, E2);
+    put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT2, 22.6, S3);
+    put(wedge(1, 1.6, 1.2, "yellow"), -14, RT2, 24.8, W2);
     chain(-15, 14.5, E2, ["booster", "booster", "booster", "megaTwist"]);
-    const HT = 10.13, chainH = (x2, z2, yaw, types) => {
+    const HT2 = 10.13, chainH = (x2, z2, yaw, types) => {
       let px2 = x2, pz2 = z2;
       for (const t2 of types) {
-        put(t2, px2, HT, pz2, yaw);
+        put(t2, px2, HT2, pz2, yaw);
         const e2 = PIECES[t2].exit.pos, c2 = Math.cos(yaw), sn = Math.sin(yaw);
         px2 += e2[0] * c2 + e2[2] * sn;
         pz2 += -e2[0] * sn + e2[2] * c2;
       }
     };
     chainH(9, 15.5, E2, ["booster", "twistKickL"]);
-    put(landing(1.2, 1.4, 0.8, 6, 2.4, "wood"), 17.5, HT, 15.5, E2);
+    put(landing(1.2, 1.4, 0.8, 6, 2.4, "wood"), 17.5, HT2, 15.5, E2);
     chainH(6, 3, E2, ["booster", "booster", "corkL", "booster"]);
-    put(berm(1, 2.8, 55, 0.3, "wood"), 36.4, HT, 7.6, S3);
+    put(berm(1, 2.8, 55, 0.3, "wood"), 36.4, HT2, 7.6, S3);
     chainH(31.5, 9.8, W2, ["booster", "twistKickR"]);
-    put(landing(1, 1.2, 0.6, 5, 2.2, "wood"), 23.2, HT, 9.8, W2);
+    put(landing(1, 1.2, 0.6, 5, 2.2, "wood"), 23.2, HT2, 9.8, W2);
     chainH(35.2, 27.5, W2, ["booster", "wallL", "booster", "wallR", "booster"]);
-    put(berm(1, 2.8, 55, 0.3, "wood"), 36.4, HT, 25.3, S3);
+    put(berm(1, 2.8, 55, 0.3, "wood"), 36.4, HT2, 25.3, S3);
     return { list };
   }
   var PARK_START = { x: 36, y: 4.15, z: 16.2, yaw: -Math.PI / 2 };
@@ -49965,12 +50018,10 @@ void main() {
       {
         id: "tour",
         name: "Grand Tour",
-        desc: "One big closed loop through the whole place: spiral up by the mezzanine stairs, over the brewdeck to the ceiling, down by the canning line, out the door and back, triple jump home.",
-        start: { x: 31.06, y: 0, z: 16, yaw: Math.PI / 2 },
+        desc: "One lap of everything: in from the yard, through the back production room over the kegs, high across the hall, out the door, up onto the lower roof, mega twist launch onto the hall roof, corkscrew loop, twist kicker, then dive off both roofs back to the lot.",
+        list: build2().list,
         loop: true,
-        spawnIdx: 44,
-        pieces: ["helixUpR", "helixUpR", "helixUpR", "helixUpR", "helixUpR", "curveL", "rampUp", "long", "curveL", "long", "climb", "climb", "sL", "long", "long", "long", "long", "straight", "short", "helixL", "helixL", "helixL", "helixL", "helixL", "helixL", "helixL", "bankL", "curveR", "rampDown", "kicker", "long", "straight", "curveL", "long", "curveR", "booster", "booster", "bigLoop", "sR", "bankL", "sL", "sL", "kicker", "long", "long", "long", "curveR", "booster", "long", "long", "long", "long"],
-        props: DEFAULT_PROPS
+        props: { cans: { x: 6, y: 0, z: 40, yaw: Math.PI / 2 }, cones: [[22, 0, 34.5], [20, 0, 35.5], [18, 0, 34.5], [-20, 0, 39]] }
       },
       {
         id: "plunge",
