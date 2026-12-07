@@ -46110,10 +46110,10 @@ void main() {
       geo.rotateX(Math.PI / 2);
       geo.translate(0, DK.y, 0);
       M2.frp.map.repeat.set(6, 6);
-      const deck2 = new Mesh(geo, M2.frp);
-      deck2.receiveShadow = deck2.castShadow = true;
-      scene.add(deck2);
-      walkables.push(deck2);
+      const deck = new Mesh(geo, M2.frp);
+      deck.receiveShadow = deck.castShadow = true;
+      scene.add(deck);
+      walkables.push(deck);
       physWorld.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(geo.attributes.position.array), geo.index ? new Uint32Array(geo.index.array) : new Uint32Array([...Array(geo.attributes.position.count).keys()])), fixedBody);
       for (const [ax, az, bx, bz] of [[DK.x0, DK.z0, DK.x1, DK.z0], [DK.x0, DK.z1, DK.x1, DK.z1], [DK.x0, DK.z0, DK.x0, DK.z1], [DK.x1, DK.z0, DK.x1, DK.z1]])
         box(Math.abs(bx - ax) || 0.08, 0.16, Math.abs(bz - az) || 0.08, M2.steelDull, (ax + bx) / 2, DK.y - 0.11, (az + bz) / 2, { col: false });
@@ -46369,13 +46369,7 @@ void main() {
         if (SHOW_LABELS) scene.add(s2);
       }
       {
-        const m2 = new Mesh(new PlaneGeometry(0.75, 1.36), new MeshStandardMaterial({ map: photo("ngsign.jpg"), roughness: 0.4 }));
-        m2.position.set(wx - 0.12, 0.8, 19.95);
-        m2.rotation.y = -Math.PI / 2;
-        scene.add(m2);
-      }
-      {
-        const m2 = new Mesh(new PlaneGeometry(1.1, 0.83), new MeshStandardMaterial({ map: photo("evac.jpg"), roughness: 0.6 }));
+        const m2 = new Mesh(new PlaneGeometry(1.1, 0.73), new MeshStandardMaterial({ map: photo("evac.jpg"), roughness: 0.6 }));
         m2.position.set(wx - 0.11, 1.6, 4.2);
         m2.rotation.y = -Math.PI / 2;
         scene.add(m2);
@@ -46951,7 +46945,7 @@ void main() {
     const frontRoof = buildFront(W3, D2);
     return { roof, frontRoof, spawn: { x: 15.6, y: 0.25, z: 14.4, yaw: 0 } };
   }
-  var FRONT = { x0: -42.4, pc: 5.2, rf: 5.6, roofTop: 5.63, shaft: { x0: -36.1, x1: -34.9, z0: 27.3, z1: 28.5 } };
+  var FRONT = { x0: -42.4, pc: 5.2, rf: 5.6, roofTop: 5.63, shaft: { x0: -36.1, x1: -34.9, z0: 27.3, z1: 28.5 }, ledge: { x0: -39.1, x1: -36.9, z0: 30, z1: 32.2, y: 5.78 } };
   function buildFront(W3, D2) {
     const X0 = FRONT.x0, PC = FRONT.pc, RF = FRONT.rf;
     const TH2 = 3.6, EH = 4.5, CH = 3.8;
@@ -47200,7 +47194,7 @@ void main() {
         g2.fillStyle = "#20252b";
         g2.font = "bold 16px Arial";
         g2.textAlign = "center";
-        g2.fillText("NEW GLORY", 64, 22);
+        g2.fillText("CRAFT BEER", 64, 22);
       }), roughness: 0.6 }))
     };
     const rep = (m2, w2, h2) => {
@@ -47275,11 +47269,12 @@ void main() {
     colBox(X0 - 0.14, RT + 1, D2 / 2, 0.11, 1, D2 / 2 + 0.25);
     for (const [w2, d2, x2, z2] of [[HO.x1 - HO.x0 + 0.16, 0.08, (HO.x0 + HO.x1) / 2, HO.z0 - 0.04], [HO.x1 - HO.x0 + 0.16, 0.08, (HO.x0 + HO.x1) / 2, HO.z1 + 0.04], [0.08, HO.z1 - HO.z0, HO.x0 - 0.04, (HO.z0 + HO.z1) / 2], [0.08, HO.z1 - HO.z0, HO.x1 + 0.04, (HO.z0 + HO.z1) / 2]])
       ceilObjs.push(box(w2, 0.07, d2, F2.hazard, x2, RT + 0.035, z2));
-    for (const [x2, z2, w2, d2] of [[-40.2, 13, 1.7, 1.2], [-14, 27.6, 2.1, 1.3]]) {
+    for (const [x2, z2, w2, d2, fan] of [[-28.5, 12.5, 1.7, 1.2, 1], [-16.65, 24.8, 2.1, 1.3, 0]]) {
       ceilObjs.push(box(w2, 1, d2, F2.galv, x2, RT + 0.5, z2));
-      ceilObjs.push(box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, RT + 1.06, z2, { col: false }));
+      if (fan) ceilObjs.push(box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, RT + 1.06, z2, { col: false }));
+      else for (const dz of [-0.4, 0, 0.4]) ceilObjs.push(box(w2 - 0.1, 4e-3, 0.05, M2.darkGrey, x2, RT + 1.002, z2 + dz, { col: false, shadow: false }));
     }
-    for (const [x2, z2] of [[-30, 2.2], [-6, 2.2], [-20, 29.5], [-41.3, 24]]) {
+    for (const [x2, z2] of [[-12.5, 14.5], [-33.5, 9.5], [-20, 29.6], [-41.3, 27.2]]) {
       ceilObjs.push(cyl(0.12, 0.6, F2.galv, x2, RT + 0.3, z2));
       colCyl(x2, RT + 0.3, z2, 0.12, 0.3);
     }
@@ -47291,6 +47286,12 @@ void main() {
     for (const x2 of [-27, -21.3, -10.3, -2.2]) box(1, 2.2, 0.05, M2.greyDoor, x2, 1.1, D2 + 0.27, { col: false, shadow: false });
     box(2.6, 2.4, 0.05, M2.windowDark, -40.6, 1.2, D2 + 0.27, { col: false, shadow: false });
     for (let x2 = -14; x2 > -41; x2 -= 3) box(0.1, 4e-3, 5.5, M2.white, x2, 2e-3, D2 + 9, { col: false, shadow: false });
+    {
+      const m2 = new Mesh(new PlaneGeometry(3.2, 0.8), new MeshStandardMaterial({ map: labelTex("NITRO \u25B2", { bg: null, fg: "#ffd23a", w: 1024, h: 256, font: "bold 160px Arial" }), transparent: true, roughness: 0.8, name: "paintNitro" }));
+      m2.rotation.x = -Math.PI / 2;
+      m2.position.set(-38, 4e-3, 40.9);
+      scene.add(m2);
+    }
     box(29.1, CH, 6.3, rep(F2.coolerPanel, 29.1, CH), -27.85, CH / 2, 3.15);
     for (const x2 of [-38, -33, -26, -19, -15.5]) {
       box(1.6, 0.6, 0.7, F2.galv, x2, CH + 0.3, 2, { col: false });
@@ -49122,7 +49123,7 @@ void main() {
     });
     for (const t2 of tri) idx.push(o2 + t2[0], o2 + t2[1], o2 + t2[2]);
   }
-  function rampSolid(L2, W3, yfn, N3 = 48, deck2 = null) {
+  function rampSolid(L2, W3, yfn, N3 = 48, deck = null) {
     const pos = [], idx = [], uv = [], hw = W3 / 2, P3 = [];
     for (let i2 = 0; i2 <= N3; i2++) {
       const u2 = i2 / N3;
@@ -49140,15 +49141,15 @@ void main() {
       const a2 = o2 + i2 * 2;
       idx.push(a2, a2 + 2, a2 + 1, a2 + 1, a2 + 2, a2 + 3);
     }
-    const base = deck2 ? P3.map(([z2, y2]) => [z2, Math.max(0, y2 - deck2.thick)]) : null;
-    if (deck2) {
+    const base = deck ? P3.map(([z2, y2]) => [z2, Math.max(0, y2 - deck.thick)]) : null;
+    if (deck) {
       for (let i2 = 0; i2 < N3; i2++) {
         const [z0, b02] = base[i2], [z1, b1] = base[i2 + 1];
         if (b02 <= 0.02 || b1 <= 0.02) continue;
         quad(pos, idx, uv, V4(hw, b02, z0), V4(-hw, b02, z0), V4(-hw, b1, z1), V4(hw, b1, z1));
       }
       const ps = 0.05;
-      for (let z2 = deck2.postFrom ?? deck2.postEvery / 2; z2 < (deck2.postUntil ?? L2); z2 += deck2.postEvery) {
+      for (let z2 = deck.postFrom ?? deck.postEvery / 2; z2 < (deck.postUntil ?? L2); z2 += deck.postEvery) {
         const i2 = Math.min(N3, Math.round(z2 / L2 * N3)), b2 = base[i2][1];
         if (b2 < 0.15) continue;
         for (const sx of [hw - ps, -hw + ps]) for (const [a2, c2, d2, e2] of [[[-1, -1], [1, -1], [1, 1], [-1, 1]]]) void a2;
@@ -49162,7 +49163,7 @@ void main() {
       }
     }
     for (const sx of [hw, -hw]) {
-      const pts2 = deck2 ? [...P3.map(([z2, y2]) => [z2, y2]), ...base.map(([z2, b2]) => [z2, b2]).reverse()] : [[0, 0], ...P3.map(([z2, y2]) => [z2, y2]), [L2, 0]];
+      const pts2 = deck ? [...P3.map(([z2, y2]) => [z2, y2]), ...base.map(([z2, b2]) => [z2, b2]).reverse()] : [[0, 0], ...P3.map(([z2, y2]) => [z2, y2]), [L2, 0]];
       const pts3 = pts2.map(([z2, y2]) => V4(sx, y2, z2));
       if (sx < 0) {
         pts2.reverse();
@@ -49170,7 +49171,7 @@ void main() {
       }
       poly(pos, idx, uv, pts3, pts2);
     }
-    const y0 = P3[0][1], y1 = P3[N3][1], b0 = deck2 ? base[0][1] : 0;
+    const y0 = P3[0][1], y1 = P3[N3][1], b0 = deck ? base[0][1] : 0;
     if (y0 > 0.01) quad(pos, idx, uv, V4(-hw, b0, 0), V4(-hw, y0, 0), V4(hw, y0, 0), V4(hw, b0, 0));
     if (y1 > 0.01) quad(pos, idx, uv, V4(hw, 0, L2), V4(hw, y1, L2), V4(-hw, y1, L2), V4(-hw, 0, L2));
     const frames = P3.filter((_2, i2) => i2 % 4 === 0).map(([z2, y2], k2, arr) => {
@@ -49307,6 +49308,24 @@ void main() {
     const g2 = gapDeg * Math.PI / 360;
     return reg({ build: () => revolve(prof, g2, 2 * Math.PI - g2) }, kind);
   }
+  function bankProfile(run, H2, Dk) {
+    return [[0, BOT], [0, FL], [run, H2], [run + Dk, H2], [run + Dk, BOT]];
+  }
+  function sweepHip(prof, L2, T2, N3 = 40, shape = null) {
+    const pos = [], idx = [], uv = [], zs = [];
+    for (let i2 = 0; i2 <= N3; i2++) zs.push(L2 * i2 / N3);
+    const f2 = (z2) => smooth5(Math.min(1, Math.min(z2, L2 - z2) / T2)) * (shape ? shape(z2) : 1);
+    const pt = ([s2, h2], z2) => V4(-s2, h2 <= 0 ? h2 : Math.max(FL, h2 * f2(z2)), z2);
+    let around = 0;
+    for (let e2 = 0; e2 < prof.length - 1; e2++) {
+      const a2 = prof[e2], b2 = prof[e2 + 1], len = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]);
+      for (let i2 = 0; i2 < N3; i2++) quad(pos, idx, uv, pt(a2, zs[i2]), pt(b2, zs[i2]), pt(b2, zs[i2 + 1]), pt(a2, zs[i2 + 1]), [[around, zs[i2]], [around + len, zs[i2]], [around + len, zs[i2 + 1]], [around, zs[i2 + 1]]]);
+      around += len;
+    }
+    const frames = [];
+    for (let i2 = 0; i2 <= 8; i2++) frames.push({ p: V4(0, 0.01, L2 * i2 / 8), right: V4(-1, 0, 0), up: Y4.clone() });
+    return finish(pos, idx, uv, frames);
+  }
   function bankRamp(run, H2, Dk, W3, kind = "grey") {
     const L2 = run + Dk;
     return reg({ build: () => rampSolid(L2, W3, (u2) => {
@@ -49317,11 +49336,32 @@ void main() {
   function wedge(H2, L2, W3, kind = "wood") {
     return reg({ build: () => rampSolid(L2, W3, (u2) => H2 * smooth5(u2), 40) }, kind);
   }
-  function climb(H2, L2, W3, kind = "wood") {
-    return reg({ build: () => rampSolid(L2, W3, (u2) => H2 * smooth5(u2), 160, { thick: 0.12, postEvery: 1.6, postFrom: 2, postUntil: L2 }) }, kind);
+  function wallRide(L2, A2, R2, Vt, Dk, T2 = 2.2, kind = "red") {
+    return reg({ build: () => sweepHip(quarterProfile(A2, R2, Vt, Dk), L2, T2, 90) }, kind);
   }
-  function deck(H2, L2, W3, kind = "wood") {
-    return reg({ build: () => rampSolid(L2, W3, () => H2, 4, { thick: 0.14, postEvery: 1.4, postFrom: 0.3, postUntil: L2 }) }, kind);
+  function waveWall(L2, run, H2, Dk, period, kind = "blue") {
+    return reg({ build: () => sweepHip(bankProfile(run, H2, Dk), L2, 2, 120, (z2) => 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(2 * Math.PI * z2 / period))) }, kind);
+  }
+  function berm(Ri, Rb, deg, Dk, kind = "wood") {
+    const th = deg * Math.PI / 180, H2 = Rb * (1 - Math.cos(th)), w2 = Rb * Math.sin(th);
+    const prof = [[Ri - 0.5, BOT], [Ri - 0.5, FL], ...arc(Ri, Rb, Rb, 1.5 * Math.PI, 1.5 * Math.PI + th, 18).map(([r2, h2]) => [r2, Math.max(FL, h2)]), [Ri + w2 + Dk, H2], [Ri + w2 + Dk, BOT]];
+    return reg({ build: () => revolve(prof, 0, Math.PI, 72) }, kind);
+  }
+  function rollers(n3, H2, L2, W3, kind = "grey") {
+    return reg({ build: () => rampSolid(L2, W3, (u2) => H2 * (1 - Math.cos(2 * Math.PI * n3 * u2)) / 2, 40 * n3) }, kind);
+  }
+  function volcano(Rb, Rt, H2, kind = "grey") {
+    const prof = [[0.02, BOT], [0.02, H2 - 0.22], [Rt * 0.55, H2 - 0.2]];
+    for (let i2 = 0; i2 <= 10; i2++) {
+      const u2 = i2 / 10;
+      prof.push([Rt * 0.55 + Rt * 0.45 * u2, H2 - 0.2 + 0.2 * Math.sin(u2 * Math.PI / 2)]);
+    }
+    for (let i2 = 1; i2 <= 24; i2++) {
+      const u2 = i2 / 24;
+      prof.push([Rt + (Rb - Rt) * u2, Math.max(FL, H2 * (1 - smooth5(u2)))]);
+    }
+    prof.push([Rb, BOT]);
+    return reg({ build: () => revolve(prof, 0, 2 * Math.PI - 1e-3, 64) }, kind);
   }
   function boostStrip(W3, kind = "blue") {
     return reg({ booster: true, build: () => rampSolid(1.5, W3, () => 8e-3, 2) }, kind);
@@ -49360,21 +49400,29 @@ void main() {
     put(landing(0.5, 0.5, 0.2, 2.5, 1.2, "wood"), -32.2, 0, 22.55, S3);
     put(wedge(1.06, 1.9, 0.55, "wood"), -39.4, 0, 15.55, N2);
     put(bankRamp(1.2, 0.7, 0.25, 4.5, "red"), -37.85, 0, 16.6, E2);
-    const RT = 5.63, LZ = 30.58 + 1.6;
-    for (let i2 = 0; i2 < 2; i2++) put(boostStrip(2.4), -9.5 - i2 * 1.5, 0, LZ, W2);
-    put(climb(RT, 25.5, 2.6, "wood"), -12.5, 0, LZ, W2);
-    put(deck(RT, 4.65, 3.6, "wood"), -38, 0, 30.83 + 1.8, W2);
+    const RT = 5.63;
+    put(kicker(4.5, 75, 1.8, "red"), -38, 0, 35.78, N2);
     put(rollIn(RT + 0.02, 0.4, 1.6, 40, 1, 5, "grey"), -6.95, 0, 30.4, S3);
     put(quarter(3, 0.8, 1.4, 0.3, 0.35, "red"), -8.45, 0, 41.9, E2);
-    put(boostStrip(1.6), -40.5, RT, 5, E2);
-    put(boostStrip(1.6), -39, RT, 5, E2);
-    put(kicker(3.4, 33, 1.4, "yellow"), -37.4, RT, 5, E2);
-    put(landing(1.4, 1.6, 1, 9, 1.8, "wood"), -33.3, RT, 5, E2);
-    put(quarter(3, 0.8, 1.3, 0.25, 0.45, "red"), -18.5, RT, 6.5, N2);
-    put(bowl(2.4, 1.3, 0.2, 0.5, 50, "blue"), -8, RT, 8, W2);
-    put(halfpipe(12, 2.2, 1.6, 0.3, 0.6, "blue"), -31, RT, 15, E2);
-    put(tabletop(1, 2.5, 2, 2.5, 2.4, "wood"), -28, RT, 23.5, E2);
-    put(spine(6, 0.8, 1.2, 0.1, "wood"), -4, RT, 16.5, S3);
+    const chain = (x2, z2, yaw, types) => {
+      let px2 = x2, pz2 = z2;
+      for (const t2 of types) {
+        put(t2, px2, RT, pz2, yaw);
+        const e2 = PIECES[t2].exit.pos, c2 = Math.cos(yaw), sn = Math.sin(yaw);
+        px2 += e2[0] * c2 + e2[2] * sn;
+        pz2 += -e2[0] * sn + e2[2] * c2;
+      }
+    };
+    chain(-38, 3, E2, ["booster", "booster", "bigLoop", "booster"]);
+    put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT, 6.15, S3);
+    put(rollers(4, 0.45, 10, 2, "grey"), -7.5, RT, 8.35, W2);
+    put(volcano(3, 0.9, 1.4, "grey"), -21.8, RT, 8.35, S3);
+    put(wallRide(14, 0.6, 0.9, 1.6, 0.25, 2.2, "red"), -25.5, RT, 1.15, W2);
+    put(waveWall(18, 1.6, 1.3, 0.2, 6, "blue"), -40.6, RT, 6, S3);
+    put(kicker(2.6, 35, 1.4, "yellow"), -25, RT, 20.4, E2);
+    put(landing(1, 1.2, 0.6, 5.5, 1.6, "wood"), -21.4, RT, 20.4, E2);
+    put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT, 22.6, S3);
+    put(wedge(1, 1.6, 1.2, "yellow"), -14, RT, 24.8, W2);
     return { list };
   }
   var PARK_START = { x: 36, y: 4.15, z: 16.2, yaw: -Math.PI / 2 };
@@ -49735,6 +49783,19 @@ void main() {
           for (const m2 of [].concat(o2.material)) if (m2 && m2.name.startsWith("floorEvent")) {
             m2.roughness = 0.65;
             if ("envMapIntensity" in m2) m2.envMapIntensity = 0.12;
+          }
+        }
+      });
+      scene2.traverse((o2) => {
+        if (o2.isMesh) {
+          for (const m2 of [].concat(o2.material)) if (m2 && m2.name.startsWith("paintNitro")) {
+            m2.lightMap = null;
+            m2.aoMap = null;
+            m2.transparent = true;
+            m2.alphaTest = 0.3;
+            m2.depthWrite = false;
+            if (m2.color) m2.color.set(16777215);
+            m2.needsUpdate = true;
           }
         }
       });
@@ -50453,7 +50514,7 @@ void main() {
       onAll: () => {
         setTimeout(() => {
           game.audio.fanfare();
-          hud.banner("ALL CAPS FOUND!", "You know every corner of New Glory");
+          hud.banner("ALL CAPS FOUND!", "You know every corner of the brewery");
         }, 600);
       }
     });
@@ -50534,6 +50595,11 @@ void main() {
               game.audio.whoosh();
               fx.sparks(t2, { x: 0, y: 1, z: 0 }, 18, 1.2);
             } else if (t2.y > FRONT.roofTop + 0.35) car.body.setLinvel({ x: 2.4, y: v2.y, z: 0 }, true);
+          }
+          const LG = FRONT.ledge;
+          if (t2.x > LG.x0 && t2.x < LG.x1 && t2.z > LG.z0 && t2.z < LG.z1 && t2.y > LG.y) {
+            const v2 = car.body.linvel();
+            car.body.setLinvel({ x: v2.x * 0.5, y: Math.max(v2.y, 0.4), z: -2.6 }, true);
           }
         }
         {
@@ -50644,7 +50710,7 @@ void main() {
       } else orbit.update();
       roof.visible = !baked && camera.position.y < HALL.h - 0.3;
       {
-        const see = camera.position.y < 5.3 || mode === "drive";
+        const see = camera.position.y < 5.3 || mode === "drive" || location.search.includes("roofshot");
         if (baked) {
           if (baked.frontCeil) baked.frontCeil.visible = see;
         } else frontRoof.visible = see;
