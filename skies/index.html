@@ -331,6 +331,15 @@
     .streak { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 8px; color: var(--dim); }
     .streak b { color: var(--warm); font-size: 11px; }
 
+    /* ---------- Urge patterns ---------- */
+    .ph { font-size: 8px; color: var(--accent); margin: 18px 0 8px; }
+    .prow { display: grid; grid-template-columns: 112px 1fr 28px; gap: 8px; align-items: center; font-size: 8px; padding: 4px 0; }
+    .prow .pb { height: 10px; background: var(--bg); border-radius: 2px; overflow: hidden; }
+    .prow .pb i { display: block; height: 100%; background: var(--warm); }
+    .prow .pc { text-align: right; color: var(--dim); }
+    .nag { border-color: var(--warm); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .nag p { flex: 1; min-width: 180px; font-size: 8px; line-height: 2; }
+
     #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
     a { color: var(--accent); }
     .foot { text-align: center; font-size: 7px; color: var(--dim); margin-top: 18px; line-height: 2; }
@@ -370,6 +379,10 @@
 
     <!-- CLOCK -->
     <div class="panel on" id="p-clock">
+      <div class="card nag" id="backupNag" style="display:none">
+        <p>💾 <span id="nagText"></span></p>
+        <div class="row"><button class="btn primary" id="nagCopy">Copy backup</button><button class="btn ghost" id="nagLater">Later</button></div>
+      </div>
       <div class="card timer">
         <div class="label">SOBER FOR</div>
         <div class="days" id="tDays">0</div>
@@ -446,6 +459,10 @@
         </div>
       </div>
       <div class="card">
+        <h2>URGE PATTERNS</h2>
+        <div id="patterns"></div>
+      </div>
+      <div class="card">
         <h2>PAST RUNS</h2>
         <ul class="hist" id="histList"></ul>
         <p class="foot" id="histEmpty">No past runs yet. Keep it that way. 💪</p>
@@ -480,12 +497,16 @@
 
       <div class="card">
         <h2>BACKUP</h2>
-        <p class="small dim">Your progress lives only in this browser. Copy a backup code and keep it somewhere safe, or paste one to move your progress to another device.</p>
+        <p class="small dim">Your progress lives only in this browser. Copy your backup code into a note or a text to yourself. To restore (or move to another device), copy the code and tap Paste &amp; restore.</p>
+        <p class="small" style="margin-top:8px" id="lastBackupLine"></p>
         <div class="row" style="margin-top:12px">
-          <button class="btn" id="exportBtn">Copy backup code</button>
-          <button class="btn" id="importBtn">Restore from code</button>
+          <button class="btn primary" id="exportBtn">📋 Copy backup code</button>
+          <button class="btn" id="pasteBtn">📥 Paste &amp; restore</button>
         </div>
-        <textarea id="backupBox" style="display:none;margin-top:12px;min-height:80px;font-size:7px"></textarea>
+        <textarea id="backupBox" style="display:none;margin-top:12px;min-height:80px;font-size:7px;word-break:break-all"></textarea>
+        <div class="row" style="margin-top:8px;display:none" id="boxRow">
+          <button class="btn" id="importBtn">Restore from this box</button>
+        </div>
       </div>
 
       <div class="card">
@@ -828,14 +849,18 @@
       build: function (m) {
         var inp = document.createElement('input'); inp.type = 'datetime-local'; inp.id = 'slipTime';
         inp.value = toLocalInput(Date.now()); m.appendChild(inp);
+        triggerPicker(m, 'What led to it? (optional, helps you spot patterns)');
       },
       buttons: [
         { label: 'Cancel', cls: 'ghost' },
-        { label: 'Start new run', cls: 'primary', fn: function () {
+        { label: 'Start new run', cls: 'primary', fn: function (m) {
           var t = pickTime($('slipTime').value) || Date.now();
           t = Math.min(Math.max(t, S.start), Date.now());
           var len = (t - S.start) / 1000;
-          if (len >= 60) S.runs.push({ start: S.start, end: t }); // under a minute = mis-tap/test, don't record
+          if (len >= 60) { // under a minute = mis-tap/test, don't record
+            S.runs.push({ start: S.start, end: t });
+            logEntry({ t: t, d: 0, tr: m._sel.slice(), k: 'slip' });
+          }
           beginRun(t, false);
           if (len >= 60) {
             showModal({ icon: '🌅', title: 'New run started', sub: 'Last run: ' + fmtDur(len),
@@ -911,6 +936,7 @@
     else $('drinkStat').style.display = 'none';
 
     renderToday();
+    updateNag();
 
     // milestone popups
     var fresh = MILESTONES.filter(function (ms) { return e >= ms.t && S.seen.indexOf(ms.id) < 0; });
@@ -981,6 +1007,7 @@
     $('rGrowTop').textContent = S.growTop ? STAGES[S.growTop - 1].e + ' ' + STAGES[S.growTop - 1].n : '—';
     $('rBreath').textContent = S.breaths;
     $('rMiles').textContent = S.milesEver;
+    renderPatterns();
     var ul = $('histList'); ul.innerHTML = '';
     S.runs.slice().reverse().forEach(function (r) {
       var li = document.createElement('li');
@@ -1010,6 +1037,7 @@
     $('perDay').value = S.perDay || '';
     $('drinksPerDay').value = S.drinksPerDay || '';
     $('editTime').value = toLocalInput(S.start || Date.now());
+    fillBackupLine();
   }
   function flash(id, txt) { $(id).textContent = txt; setTimeout(function () { $(id).textContent = ''; }, 2000); }
   $('saveReasons').onclick = function () {
@@ -1030,28 +1058,114 @@
     var n = markPassedSilently(); save(); tick(true); buildMilestones();
     showModal({ icon: '✏️', title: 'Start time updated', body: 'Now counting from ' + new Date(t).toLocaleString() + '.' + (n ? ' ' + n + ' milestone(s) unlocked.' : ''), buttons: [{ label: 'OK' }] });
   };
-  $('exportBtn').onclick = function () {
-    var code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-    var box = $('backupBox'); box.style.display = ''; box.value = code; box.select();
-    try { navigator.clipboard.writeText(code); } catch (e) {}
-    showModal({ icon: '💾', title: 'Backup code ready', body: "It's been copied (and it's in the box below the buttons). Paste it into a note or email to yourself.", buttons: [{ label: 'OK' }] });
+  /* ---------------- Backup codes ----------------
+     CS1.<base64url of deflate-compressed JSON>  (CS0. = uncompressed fallback)
+     Old plain-base64 codes still restore. */
+  function bytesToB64url(bytes) {
+    var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlToBytes(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '=';
+    var bin = atob(str), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function pipeBytes(bytes, stream) {
+    return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function encodeSave() {
+    var json = new TextEncoder().encode(JSON.stringify(S));
+    if (typeof CompressionStream === 'function') {
+      return pipeBytes(json, new CompressionStream('deflate-raw')).then(function (c) { return 'CS1.' + bytesToB64url(c); })
+        .catch(function () { return 'CS0.' + bytesToB64url(json); });
+    }
+    return Promise.resolve('CS0.' + bytesToB64url(json));
+  }
+  function decodeSave(code) {
+    code = (code || '').replace(/\s+/g, '');
+    var m = code.match(/CS([01])\.([A-Za-z0-9_-]+)/);
+    if (m) {
+      var bytes = b64urlToBytes(m[2]);
+      var p = m[1] === '1' ? pipeBytes(bytes, new DecompressionStream('deflate-raw')) : Promise.resolve(bytes);
+      return p.then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
+    }
+    return Promise.resolve().then(function () { return JSON.parse(decodeURIComponent(escape(atob(code)))); }); // old format
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    return Promise.reject();
+  }
+  function doBackup() {
+    S.lastBackup = Date.now(); save();
+    return encodeSave().then(function (code) {
+      var box = $('backupBox'); box.value = code;
+      return copyText(code).then(function () {
+        box.style.display = 'none'; $('boxRow').style.display = 'none';
+        showModal({ icon: '💾', title: 'Backup copied!', sub: code.length.toLocaleString() + ' characters',
+          body: 'Paste it into a note, or text/email it to yourself. To restore later: copy it, then tap Paste & restore.', buttons: [{ label: 'OK', cls: 'gold' }] });
+      }, function () {
+        box.style.display = ''; box.select();
+        showModal({ icon: '💾', title: 'Backup code ready', body: "Your browser blocked auto-copy, so the code is in the box under the buttons. Select it all and copy it.", buttons: [{ label: 'OK' }] });
+      });
+    }).then(fillBackupLine);
+  }
+  function restoreFrom(code) {
+    decodeSave(code).then(function (d) {
+      if (!d || !d.v) throw 0;
+      var when = d.lastBackup ? ' from ' + new Date(d.lastBackup).toLocaleDateString() : '';
+      var info = d.start ? 'Sober since ' + new Date(d.start).toLocaleDateString() + ', ' + ((d.runs || []).length + 1) + ' run(s).' : '';
+      showModal({ icon: '♻️', title: 'Restore this backup' + when + '?', body: info + ' This replaces everything on this device.',
+        buttons: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Restore', cls: 'primary', fn: function () {
+          var o = defaults(); for (var k in d) o[k] = d[k]; S = o; save();
+          $('backupBox').value = ''; $('backupBox').style.display = 'none'; $('boxRow').style.display = 'none';
+          if (GR.built) { if (S.growSave && S.growSave.cells) growLoad(S.growSave); else growNew(); renderDex(); }
+          showScreen();
+          toast('♻️ <b>Backup restored</b>');
+        } }] });
+    }).catch(function () {
+      showModal({ icon: '⚠️', title: "That code didn't work", body: 'Make sure you copied the whole thing. It starts with CS1.', buttons: [{ label: 'OK' }] });
+    });
+  }
+  function showPasteBox() {
+    var box = $('backupBox'); box.style.display = ''; box.value = ''; box.placeholder = 'Paste your backup code here';
+    $('boxRow').style.display = ''; box.focus();
+  }
+  function fillBackupLine() {
+    var el = $('lastBackupLine');
+    if (!S.lastBackup) { el.textContent = 'No backup yet.'; el.style.color = 'var(--warm)'; return; }
+    var days = Math.floor((Date.now() - S.lastBackup) / 86400000);
+    el.textContent = 'Last backup: ' + (days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago');
+    el.style.color = days >= 14 ? 'var(--warm)' : 'var(--dim)';
+  }
+  $('exportBtn').onclick = doBackup;
+  $('pasteBtn').onclick = function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (t && /CS[01]\.|^[A-Za-z0-9+/=\s]{40,}$/.test(t.trim())) restoreFrom(t); else showPasteBox();
+      }, showPasteBox);
+    } else showPasteBox();
   };
   $('importBtn').onclick = function () {
-    var box = $('backupBox');
-    if (box.style.display === 'none' || !box.value.trim()) {
-      box.style.display = ''; box.value = ''; box.placeholder = 'Paste your backup code here, then tap Restore again'; box.focus(); return;
-    }
-    try {
-      var d = JSON.parse(decodeURIComponent(escape(atob(box.value.trim()))));
-      if (!d || !d.v) throw 0;
-      showModal({ icon: '♻️', title: 'Restore this backup?', body: 'This replaces everything on this device with the backup.',
-        buttons: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Restore', cls: 'primary', fn: function () {
-          var o = defaults(); for (var k in d) o[k] = d[k]; S = o; save(); box.value = ''; box.style.display = 'none'; showScreen();
-        } }] });
-    } catch (e) {
-      showModal({ icon: '⚠️', title: "That code didn't work", body: 'Make sure you pasted the whole thing.', buttons: [{ label: 'OK' }] });
-    }
+    var v = $('backupBox').value.trim();
+    if (v) restoreFrom(v); else $('backupBox').focus();
   };
+
+  // reminder banner on the clock page
+  var NAG_AFTER = 14 * 86400000;
+  function updateNag() {
+    if (!S.start) return;
+    if (!S.created) { S.created = Date.now(); save(); }
+    var base = S.lastBackup || S.created;
+    var show = Date.now() - base > NAG_AFTER && Date.now() > (S.backupSnooze || 0);
+    $('backupNag').style.display = show ? '' : 'none';
+    if (show) {
+      var d = Math.floor((Date.now() - base) / 86400000);
+      $('nagText').textContent = S.lastBackup ? 'Last backup was ' + d + ' days ago. Your progress only lives on this device.' : "You haven't backed up yet. Your progress only lives on this device.";
+    }
+  }
+  $('nagCopy').onclick = function () { doBackup().then(updateNag); };
+  $('nagLater').onclick = function () { S.backupSnooze = Date.now() + 7 * 86400000; save(); updateNag(); };
   $('wipeBtn').onclick = function () {
     showModal({ icon: '⚠️', title: 'Erase everything?', body: 'This deletes your timer, records, and settings from this device. It cannot be undone.',
       buttons: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Erase', cls: 'danger', fn: function () {
@@ -1149,12 +1263,100 @@
   });
   $('urgeClose').onclick = closeUrge;
   $('urgePassed').onclick = function () {
-    var mins = Math.max(1, Math.round((Date.now() - urgeStart) / 60000));
-    S.urges++; save(); closeUrge(); tick(true);
+    var secs = Math.round((Date.now() - urgeStart) / 1000), mins = Math.max(1, Math.round(secs / 60));
+    var entry = { t: urgeStart, d: secs, tr: [], k: 'urge' };
+    S.urges++; logEntry(entry); closeUrge(); tick(true);
     var lines = ['You rode it out.', 'Wave survived.', 'That is a win. Count it.', 'Stronger than the urge.'];
     showModal({ icon: '🏄', title: 'URGE #' + S.urges + ' BEATEN!', sub: 'Rode it out in about ' + mins + ' min',
-      body: lines[S.urges % lines.length] + ' Each one you beat makes the next one a little easier.', confetti: true });
+      body: lines[S.urges % lines.length] + ' Each one you beat makes the next one a little easier.', confetti: true,
+      build: function (m) { triggerPicker(m, 'What set it off? (optional, pick any)'); },
+      buttons: [{ label: 'Skip', cls: 'ghost' }, { label: 'Save', cls: 'gold', fn: function (m) { entry.tr = m._sel.slice(); save(); } }] });
   };
+
+  /* ---------------- Urge log ---------------- */
+  var TRIGGERS = [
+    ['stress', '😤', 'Stress'], ['bored', '😴', 'Bored'], ['down', '😔', 'Down'], ['angry', '😠', 'Angry'],
+    ['lonely', '🫥', 'Lonely'], ['social', '🍻', 'Social'], ['habit', '🕔', 'Routine'], ['tired', '🥱', 'Tired'],
+    ['celebrate', '🎉', 'Celebrating'], ['pain', '🤕', 'Pain'], ['unsure', '❓', 'Not sure']
+  ];
+  function trig(id) { for (var i = 0; i < TRIGGERS.length; i++) if (TRIGGERS[i][0] === id) return TRIGGERS[i]; return [id, '•', id]; }
+  function logEntry(e) {
+    if (!S.urgeLog) S.urgeLog = [];
+    S.urgeLog.push(e);
+    if (S.urgeLog.length > 600) S.urgeLog.splice(0, S.urgeLog.length - 600);
+    save();
+  }
+  function triggerPicker(m, label) {
+    m._sel = [];
+    var l = document.createElement('div'); l.className = 'ms2'; l.style.marginTop = '18px'; l.textContent = label; m.appendChild(l);
+    var wrap = document.createElement('div'); wrap.className = 'chips'; wrap.style.marginTop = '10px';
+    TRIGGERS.forEach(function (t) {
+      var c = document.createElement('button'); c.className = 'chip'; c.textContent = t[1] + ' ' + t[2];
+      c.onclick = function () {
+        var i = m._sel.indexOf(t[0]);
+        if (i < 0) m._sel.push(t[0]); else m._sel.splice(i, 1);
+        c.classList.toggle('on', i < 0);
+      };
+      wrap.appendChild(c);
+    });
+    m.appendChild(wrap);
+  }
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var PARTS = [['🌅 Morning', 5, 12], ['☀️ Afternoon', 12, 17], ['🌆 Evening', 17, 21], ['🌙 Night', 21, 29]];
+  function partOf(h) { if (h < 5) h += 24; for (var i = 0; i < PARTS.length; i++) if (h >= PARTS[i][1] && h < PARTS[i][2]) return i; return 3; }
+  function barRows(el, rows) {
+    var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+    rows.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'prow';
+      var a = document.createElement('span'); a.className = 'pl'; a.textContent = r[0];
+      var b = document.createElement('span'); b.className = 'pb'; var i = document.createElement('i'); i.style.width = (r[1] / max * 100) + '%'; b.appendChild(i);
+      var c = document.createElement('span'); c.className = 'pc'; c.textContent = r[1];
+      row.appendChild(a); row.appendChild(b); row.appendChild(c); el.appendChild(row);
+    });
+  }
+  function renderPatterns() {
+    var el = $('patterns'); el.innerHTML = '';
+    var log = S.urgeLog || [], urges = log.filter(function (e) { return e.k === 'urge'; }), slips = log.filter(function (e) { return e.k === 'slip'; });
+    if (log.length < 3) {
+      var p = document.createElement('p'); p.className = 'small dim';
+      p.textContent = log.length ? 'Logged ' + log.length + ' so far. Patterns show up after 3. Tap what set it off each time you beat an urge.' : 'Each time you beat an urge, tap what set it off. After a few, your patterns show up here.';
+      el.appendChild(p); return;
+    }
+    function h3(t) { var h = document.createElement('div'); h.className = 'ph'; h.textContent = t; el.appendChild(h); }
+    // summary line
+    var sum = document.createElement('p'); sum.className = 'small';
+    var withD = urges.filter(function (e) { return e.d > 0; });
+    var avg = withD.length ? withD.reduce(function (a, e) { return a + e.d; }, 0) / withD.length : 0;
+    var parts = [0, 0, 0, 0], days = [0, 0, 0, 0, 0, 0, 0];
+    log.forEach(function (e) { var d = new Date(e.t); parts[partOf(d.getHours())]++; days[d.getDay()]++; });
+    var topDay = days.indexOf(Math.max.apply(null, days)), topPart = parts.indexOf(Math.max.apply(null, parts));
+    sum.innerHTML = '';
+    sum.textContent = urges.length + (urges.length === 1 ? ' urge' : ' urges') + ' logged' + (slips.length ? ', ' + slips.length + (slips.length === 1 ? ' slip' : ' slips') : '') +
+      '. Hardest: ' + DAYS[topDay] + ' ' + PARTS[topPart][0].split(' ')[1].toLowerCase() + 's' +
+      (avg ? '. Average urge passes in about ' + Math.max(1, Math.round(avg / 60)) + ' min.' : '.');
+    el.appendChild(sum);
+    // triggers
+    var counts = {};
+    log.forEach(function (e) { (e.tr || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+    var trows = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 6)
+      .map(function (k) { var t = trig(k); return [t[1] + ' ' + t[2], counts[k]]; });
+    if (trows.length) { h3('TOP TRIGGERS'); barRows(el, trows); }
+    h3('TIME OF DAY'); barRows(el, PARTS.map(function (p, i) { return [p[0], parts[i]]; }));
+    h3('DAY OF WEEK'); barRows(el, DAYS.map(function (d, i) { return [d.slice(0, 3), days[i]]; }));
+    h3('RECENT');
+    var ul = document.createElement('ul'); ul.className = 'hist';
+    log.slice(-8).reverse().forEach(function (e) {
+      var li = document.createElement('li');
+      var a = document.createElement('span'); a.className = 'd';
+      a.textContent = new Date(e.t).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' · ' +
+        ((e.tr || []).map(function (t) { return trig(t)[1]; }).join(' ') || '—');
+      var b = document.createElement('span'); b.className = 'l';
+      b.textContent = e.k === 'slip' ? 'slip' : (e.d ? Math.max(1, Math.round(e.d / 60)) + ' min' : 'beaten');
+      if (e.k === 'slip') b.style.color = 'var(--warm)';
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    el.appendChild(ul);
+  }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('urge').classList.contains('on') && !modalOpen) closeUrge();
   });
