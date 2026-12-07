@@ -29,7 +29,8 @@ function networkFirst(req) {
       });
     };
     var timer = setTimeout(fallback, TIMEOUT_MS);
-    fetch(req).then(function (res) {
+    // 'no-cache' = always ask the server if there's a newer version (skips GitHub's 10-min browser cache)
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (res) {
       clearTimeout(timer);
       if (res && res.ok) {
         var copy = res.clone();
