@@ -300,6 +300,37 @@
     .toast.on { transform: translateX(-50%) translateY(0); }
     .toast b { color: var(--gold); }
 
+    /* ---------- Game picker ---------- */
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+    .chip {
+      font-family: inherit; color: var(--dim); font-size: 8px; padding: 8px 10px; cursor: pointer;
+      background: var(--bg); border: 2px solid var(--border); border-radius: 20px;
+    }
+    .chip.on { color: #0f1424; background: var(--accent); border-color: var(--accent); }
+    .chips.mode .chip.on { background: var(--gold); border-color: var(--gold); }
+    .sub { display: none; }
+    .sub.on { display: block; }
+    #tall {
+      display: block; margin: 0 auto; height: min(60vh, 560px); aspect-ratio: 9 / 16; max-width: 100%;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      border: 3px solid var(--border); border-radius: 6px; background: #120c24;
+      touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none;
+    }
+    .daily-line { font-size: 7px; color: var(--dim); text-align: center; margin: -4px 0 10px; line-height: 2; min-height: 14px; }
+    .daily-line b { color: var(--gold); }
+
+    /* ---------- Today card ---------- */
+    .today h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .today h2 small { font-size: 7px; color: var(--dim); }
+    .trow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 2px dashed var(--bg3); }
+    .trow:last-of-type { border-bottom: none; }
+    .trow .ti { font-size: 22px; width: 30px; text-align: center; }
+    .trow .tn { flex: 1; font-size: 9px; }
+    .trow .tn small { display: block; font-size: 7px; color: var(--dim); margin-top: 6px; line-height: 1.8; }
+    .trow .tm { font-size: 18px; min-width: 24px; text-align: center; }
+    .streak { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 8px; color: var(--dim); }
+    .streak b { color: var(--warm); font-size: 11px; }
+
     #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
     a { color: var(--accent); }
     .foot { text-align: center; font-size: 7px; color: var(--dim); margin-top: 18px; line-height: 2; }
@@ -355,6 +386,23 @@
         </div>
       </div>
 
+      <div class="card today">
+        <h2><span>📅 TODAY'S CHALLENGES</span><small id="todayReset"></small></h2>
+        <div class="trow">
+          <div class="ti">🗼</div>
+          <div class="tn">Stack<small id="tStack">Not played yet</small></div>
+          <div class="tm" id="tStackMedal"></div>
+          <button class="btn primary" data-play="stack">Play</button>
+        </div>
+        <div class="trow">
+          <div class="ti">☁️</div>
+          <div class="tn">Sky Hop<small id="tHop">Not played yet</small></div>
+          <div class="tm" id="tHopMedal"></div>
+          <button class="btn primary" data-play="hop">Play</button>
+        </div>
+        <div class="streak"><span>🔥 Daily streak: <b id="dStreak">0</b> <span id="dStreakWord">days</span></span><button class="btn ghost" id="arcadeBtn">🎮 All games</button></div>
+      </div>
+
       <div class="stats" id="miniStats">
         <div class="stat best"><div class="v" id="sBest">—</div><div class="k">BEST RUN</div></div>
         <div class="stat"><div class="v" id="sUrges">0</div><div class="k">URGES BEATEN</div></div>
@@ -387,6 +435,10 @@
           <div class="stat"><div class="v" id="rRuns">1</div><div class="k">RUNS</div></div>
           <div class="stat"><div class="v" id="rUrges">0</div><div class="k">URGES BEATEN</div></div>
           <div class="stat"><div class="v" id="rSurf">0</div><div class="k">SURF HIGH SCORE</div></div>
+          <div class="stat"><div class="v" id="rStack">0</div><div class="k">STACK BEST (FLOORS)</div></div>
+          <div class="stat"><div class="v" id="rHop">0m</div><div class="k">SKY HOP BEST</div></div>
+          <div class="stat"><div class="v" id="rDStreak">0</div><div class="k">LONGEST DAILY STREAK</div></div>
+          <div class="stat"><div class="v" id="rMedals">—</div><div class="k">DAILY MEDALS</div></div>
           <div class="stat"><div class="v" id="rGrow">0</div><div class="k">GROW HIGH SCORE</div></div>
           <div class="stat"><div class="v" id="rGrowTop">—</div><div class="k">BIGGEST THING GROWN</div></div>
           <div class="stat"><div class="v" id="rBreath">0</div><div class="k">BREATHS TAKEN</div></div>
@@ -462,27 +514,45 @@
 <div id="urge" role="dialog" aria-label="Urge mode">
   <div class="wrap">
     <div class="urge-head">
-      <h2>🌊 RIDE THE WAVE</h2>
+      <h2 id="urgeTitle">🌊 RIDE THE WAVE</h2>
       <button class="btn ghost" id="urgeClose">✕ Close</button>
     </div>
-    <div class="wave-time">Urges build, peak, and fade like a wave. You don't have to fight it, just outlast it. Riding: <b id="urgeElapsed">0:00</b></div>
-    <div class="bar" style="margin:-4px 0 16px"><i id="urgeBar"></i></div>
-
-    <div class="reason" id="reasonCard"><span class="rl">REMEMBER WHY (tap for another)</span><span id="reasonText"></span></div>
+    <div id="urgeOnly">
+      <div class="wave-time">Urges build, peak, and fade like a wave. You don't have to fight it, just outlast it. Riding: <b id="urgeElapsed">0:00</b></div>
+      <div class="bar" style="margin:-4px 0 16px"><i id="urgeBar"></i></div>
+      <div class="reason" id="reasonCard"><span class="rl">REMEMBER WHY (tap for another)</span><span id="reasonText"></span></div>
+    </div>
 
     <nav class="tabs">
-      <button class="tab on" data-utab="surf">🏄 SURF</button>
-      <button class="tab" data-utab="grow">🌱 GROW</button>
+      <button class="tab on" data-utab="games">🎮 GAMES</button>
       <button class="tab" data-utab="breathe">🫁 BREATHE</button>
       <button class="tab" data-utab="ideas">💡 IDEAS</button>
     </nav>
 
-    <div class="panel on" id="u-surf">
+    <div class="panel on" id="u-games">
+    <div class="chips" id="gameChips">
+      <button class="chip on" data-game="surf">🏄 Surf</button>
+      <button class="chip" data-game="stack">🗼 Stack</button>
+      <button class="chip" data-game="hop">☁️ Hop</button>
+      <button class="chip" data-game="grow">🌱 Grow</button>
+    </div>
+
+    <div class="sub on" id="g-surf">
       <canvas id="game" width="320" height="180"></canvas>
       <p class="small dim center" style="margin-top:8px">Tap / Space to jump · tap again in the air to double jump.<br>The storm calms down the longer you ride.</p>
     </div>
 
-    <div class="panel" id="u-grow">
+    <div class="sub" id="g-tall">
+      <div class="chips mode">
+        <button class="chip on" data-mode="endless">♾ Endless</button>
+        <button class="chip" data-mode="daily">📅 Daily</button>
+      </div>
+      <div class="daily-line" id="dailyLine"></div>
+      <canvas id="tall" width="180" height="320"></canvas>
+      <p class="small dim center" style="margin-top:8px" id="tallHint"></p>
+    </div>
+
+    <div class="sub" id="g-grow">
       <div class="grow-top">
         <div class="sc"><div class="k">SCORE</div><div class="v" id="gScore">0</div></div>
         <div class="sc"><div class="k">BEST</div><div class="v" id="gBest">0</div></div>
@@ -500,6 +570,7 @@
       <p class="small dim center" style="margin-top:10px">Swipe (or arrow keys). Two matching tiles grow into the next stage.<br>Can you grow the whole world? 🌍</p>
       <div class="dex" id="dex"></div>
     </div>
+    </div><!-- /u-games -->
 
     <div class="panel" id="u-breathe">
       <div class="card breath-box">
@@ -602,7 +673,9 @@
     return {
       v: 1, start: null, runs: [], seen: [], urges: 0, surfBest: 0, breaths: 0,
       reasons: [], perDay: 0, drinksPerDay: 0, recordShown: false, milesEver: 0,
-      growBest: 0, growTop: 0, growDex: [], growSave: null
+      growBest: 0, growTop: 0, growDex: [], growSave: null,
+      stackBest: 0, hopBest: 0, lastGame: 'surf',
+      daily: null, dStreak: 0, dBestStreak: 0, dLast: '', medals: { g: 0, s: 0, b: 0 }
     };
   }
   function load() {
@@ -837,6 +910,8 @@
     if (S.drinksPerDay > 0) { $('drinkStat').style.display = ''; $('sDrinks').textContent = fmtNum(S.drinksPerDay * e / DAY); }
     else $('drinkStat').style.display = 'none';
 
+    renderToday();
+
     // milestone popups
     var fresh = MILESTONES.filter(function (ms) { return e >= ms.t && S.seen.indexOf(ms.id) < 0; });
     if (fresh.length) {
@@ -898,6 +973,11 @@
     $('rUrges').textContent = S.urges;
     $('rSurf').textContent = fmtNum(S.surfBest);
     $('rGrow').textContent = fmtNum(S.growBest);
+    $('rStack').textContent = fmtNum(S.stackBest);
+    $('rHop').textContent = fmtNum(S.hopBest) + 'm';
+    $('rDStreak').textContent = S.dBestStreak + (S.dBestStreak === 1 ? ' day' : ' days');
+    var md = S.medals || { g: 0, s: 0, b: 0 };
+    $('rMedals').textContent = (md.g + md.s + md.b) ? '🥇' + md.g + ' 🥈' + md.s + ' 🥉' + md.b : '—';
     $('rGrowTop').textContent = S.growTop ? STAGES[S.growTop - 1].e + ' ' + STAGES[S.growTop - 1].n : '—';
     $('rBreath').textContent = S.breaths;
     $('rMiles').textContent = S.milesEver;
@@ -982,7 +1062,7 @@
   /* =========================================================
      URGE MODE
      ========================================================= */
-  var urgeStart = 0, urgeTimer = 0, urgeTab = 'surf';
+  var urgeStart = 0, urgeTimer = 0, urgeTab = 'games';
   var URGE_LEN = 15 * 60; // seconds for the wave to fully calm
 
   var DEFAULT_REASONS = [
@@ -1001,20 +1081,52 @@
   }
   $('reasonCard').onclick = nextReason;
 
-  function openUrge() {
-    urgeStart = Date.now(); rIdx = -1; nextReason();
-    $('urge').classList.add('on'); document.body.style.overflow = 'hidden';
+  // mode: 'urge' (from the URGE button) or 'play' (just playing / daily challenge)
+  var overlayMode = 'urge', curGameName = 'surf';
+  function openUrge(mode, game, gmode) {
+    overlayMode = mode === 'play' ? 'play' : 'urge';
+    var isUrge = overlayMode === 'urge';
+    $('urgeTitle').textContent = isUrge ? '🌊 RIDE THE WAVE' : '🎮 ARCADE';
+    $('urgeOnly').style.display = isUrge ? '' : 'none';
+    $('urgePassed').style.display = isUrge ? '' : 'none';
+    urgeStart = isUrge ? Date.now() : 0;
+    if (isUrge) { rIdx = -1; nextReason(); urgeTimer = setInterval(updateUrgeTime, 500); updateUrgeTime(); }
+    $('urge').classList.add('on'); document.body.style.overflow = 'hidden'; $('urge').scrollTop = 0;
     $('urgePassed').classList.remove('ready');
-    setUrgeTab('surf');
-    gReset(); gStart();
-    urgeTimer = setInterval(updateUrgeTime, 500); updateUrgeTime();
+    if (gmode) T.mode = gmode;
+    gReset();
+    setUrgeTab('games');
+    pickGame(game || S.lastGame || 'surf');
   }
   function closeUrge() {
     $('urge').classList.remove('on'); document.body.style.overflow = '';
-    clearInterval(urgeTimer); gStop(); stopBreath();
+    clearInterval(urgeTimer); gStop(); tStop(); stopBreath();
     if (G.started && !G.over && score() > S.surfBest) { S.surfBest = score(); save(); }
+    tAbandon();
     urgeStart = 0;
+    renderToday();
   }
+  function curGame() { return $('urge').classList.contains('on') && urgeTab === 'games' ? curGameName : null; }
+  function refreshRunning() {
+    var g2 = curGame();
+    if (g2 === 'surf' && !document.hidden) gStart(); else gStop();
+    if ((g2 === 'stack' || g2 === 'hop') && !document.hidden) tStart(); else tStop();
+  }
+  function pickGame(name) {
+    if (curGameName !== name) tAbandon();
+    curGameName = name; S.lastGame = name; save();
+    document.querySelectorAll('[data-game]').forEach(function (c) { c.classList.toggle('on', c.dataset.game === name); });
+    $('g-surf').classList.toggle('on', name === 'surf');
+    $('g-grow').classList.toggle('on', name === 'grow');
+    $('g-tall').classList.toggle('on', name === 'stack' || name === 'hop');
+    if (name === 'grow') growShow();
+    if (name === 'stack' || name === 'hop') tSetup(name);
+    refreshRunning();
+  }
+  document.querySelectorAll('[data-game]').forEach(function (c) { c.onclick = function () { pickGame(c.dataset.game); }; });
+  document.querySelectorAll('[data-mode]').forEach(function (c) {
+    c.onclick = function () { tAbandon(); T.mode = c.dataset.mode; tSetup(curGameName); };
+  });
   function updateUrgeTime() {
     var e = (Date.now() - urgeStart) / 1000;
     $('urgeElapsed').textContent = Math.floor(e / 60) + ':' + pad(Math.floor(e % 60));
@@ -1024,14 +1136,17 @@
   function setUrgeTab(t) {
     urgeTab = t;
     document.querySelectorAll('[data-utab]').forEach(function (x) { x.classList.toggle('on', x.dataset.utab === t); });
-    ['surf', 'grow', 'breathe', 'ideas'].forEach(function (k) { $('u-' + k).classList.toggle('on', k === t); });
-    if (t === 'surf') gStart(); else gStop();
-    if (t === 'grow') growShow();
+    ['games', 'breathe', 'ideas'].forEach(function (k) { $('u-' + k).classList.toggle('on', k === t); });
     if (t !== 'breathe') stopBreath();
+    refreshRunning();
   }
   document.querySelectorAll('[data-utab]').forEach(function (b) { b.onclick = function () { setUrgeTab(b.dataset.utab); }; });
 
-  $('urgeBtn').onclick = openUrge;
+  $('urgeBtn').onclick = function () { openUrge('urge'); };
+  $('arcadeBtn').onclick = function () { openUrge('play'); };
+  document.querySelectorAll('[data-play]').forEach(function (b) {
+    b.onclick = function () { openUrge('play', b.dataset.play, 'daily'); };
+  });
   $('urgeClose').onclick = closeUrge;
   $('urgePassed').onclick = function () {
     var mins = Math.max(1, Math.round((Date.now() - urgeStart) / 60000));
@@ -1317,11 +1432,11 @@
 
   cv.addEventListener('pointerdown', function (e) { e.preventDefault(); jump(); });
   document.addEventListener('keydown', function (e) {
-    if (!$('urge').classList.contains('on') || urgeTab !== 'surf' || modalOpen) return;
+    if (curGame() !== 'surf' || modalOpen) return;
     if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); if (!e.repeat) jump(); }
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) gStop(); else if (urgeTab === 'surf') gStart();
+    refreshRunning();
   });
   if (document.fonts && document.fonts.load) document.fonts.load(FONT);
 
@@ -1529,16 +1644,464 @@
   });
   $('board').addEventListener('pointercancel', function () { sw = null; });
   document.addEventListener('keydown', function (e) {
-    if (!$('urge').classList.contains('on') || urgeTab !== 'grow' || modalOpen) return;
+    if (curGame() !== 'grow' || modalOpen) return;
     var map = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 };
     if (e.key in map) { e.preventDefault(); growMove(map[e.key]); }
   });
+
+  /* =========================================================
+     DAILY CHALLENGES
+     ========================================================= */
+  var MEDALS = { stack: [10, 25, 40], hop: [100, 300, 600] };
+  var MEDAL_ICON = ['', '🥉', '🥈', '🥇'], MEDAL_NAME = ['', 'Bronze', 'Silver', 'Gold'], MEDAL_KEY = ['', 'b', 's', 'g'];
+  var UNIT = { stack: ' floors', hop: 'm' };
+  var MODS = {
+    stack: [
+      { n: 'Classic' }, { n: 'Speedy', speed: 1.3 }, { n: 'Narrow', width: 70 },
+      { n: 'Wobbly', jitter: 1 }, { n: 'Giant', width: 140, speed: 1.2 }
+    ],
+    hop: [
+      { n: 'Classic' }, { n: 'Bouncy', spring: 2.5 }, { n: 'Crumbly', brk: 2.2 },
+      { n: 'Windy', mov: 2.2 }, { n: 'Sparse', gap: 1.15 }
+    ]
+  };
+
+  function dateStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function yesterdayStr() { var d = new Date(); d.setDate(d.getDate() - 1); return dateStr(d); }
+  function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function ensureDaily() {
+    var t = todayStr();
+    if (!S.daily || S.daily.date !== t) {
+      S.daily = { date: t, stack: { best: 0, tries: 0, medal: 0 }, hop: { best: 0, tries: 0, medal: 0 } };
+      save();
+    }
+    return S.daily;
+  }
+  function dailyMod(game) { return MODS[game][hashStr(todayStr() + ':mod:' + game) % MODS[game].length]; }
+  function medalFor(game, sc) { var m = MEDALS[game], l = 0; for (var i = 0; i < 3; i++) if (sc >= m[i]) l = i + 1; return l; }
+  function liveStreak() { return (S.dLast === todayStr() || S.dLast === yesterdayStr()) ? S.dStreak : 0; }
+
+  // Called whenever a Stack/Hop run ends. Returns info for the game-over screen.
+  function finishRun(game, sc) {
+    var info = { newBest: false, medalUp: 0 };
+    if (T.mode === 'daily') {
+      var d = ensureDaily()[game];
+      d.tries++;
+      if (sc > d.best) { d.best = sc; info.newBest = true; }
+      var m = medalFor(game, d.best);
+      if (m > d.medal) {
+        if (d.medal) S.medals[MEDAL_KEY[d.medal]]--;
+        S.medals[MEDAL_KEY[m]]++;
+        d.medal = m; info.medalUp = m;
+      }
+      var t = todayStr();
+      if (S.dLast !== t) {
+        S.dStreak = S.dLast === yesterdayStr() ? S.dStreak + 1 : 1;
+        S.dLast = t; S.dBestStreak = Math.max(S.dBestStreak, S.dStreak);
+        info.streak = S.dStreak;
+      }
+    } else {
+      var key = game + 'Best';
+      if (sc > S[key]) { S[key] = sc; info.newBest = true; }
+    }
+    save();
+    if (info.medalUp) {
+      setTimeout(function () {
+        showModal({ icon: MEDAL_ICON[info.medalUp], title: MEDAL_NAME[info.medalUp].toUpperCase() + ' MEDAL!', sub: "Today's " + (game === 'stack' ? 'Stack' : 'Sky Hop') + ' challenge',
+          body: info.medalUp < 3 ? 'Next: ' + MEDAL_ICON[info.medalUp + 1] + ' ' + MEDAL_NAME[info.medalUp + 1] + ' at ' + MEDALS[game][info.medalUp] + UNIT[game] + '.' : 'Top medal today. Come back tomorrow for a new challenge.',
+          confetti: true });
+      }, 500);
+    }
+    if (info.streak) toast('🔥 Daily streak: <b>' + info.streak + (info.streak === 1 ? ' day' : ' days') + '</b>');
+    renderDailyLine();
+    return info;
+  }
+
+  function renderToday() {
+    if (!S.start) return;
+    var d = ensureDaily();
+    [['stack', 'tStack', 'tStackMedal'], ['hop', 'tHop', 'tHopMedal']].forEach(function (a) {
+      var x = d[a[0]], mod = dailyMod(a[0]);
+      $(a[1]).textContent = (x.tries ? 'Best ' + fmtNum(x.best) + UNIT[a[0]] + ' · ' + x.tries + (x.tries === 1 ? ' try' : ' tries') : 'Not played yet') + ' · ' + mod.n;
+      $(a[2]).textContent = MEDAL_ICON[x.medal] || '';
+    });
+    var st = liveStreak();
+    $('dStreak').textContent = st; $('dStreakWord').textContent = st === 1 ? 'day' : 'days';
+    var now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    var left = Math.floor((mid - now) / 1000);
+    $('todayReset').textContent = 'new in ' + Math.floor(left / 3600) + 'h ' + pad(Math.floor(left % 3600 / 60)) + 'm';
+  }
+
+  function renderDailyLine() {
+    var g2 = T.game; if (!g2) return;
+    var el = $('dailyLine');
+    document.querySelectorAll('[data-mode]').forEach(function (c) { c.classList.toggle('on', c.dataset.mode === T.mode); });
+    if (T.mode === 'daily') {
+      var x = ensureDaily()[g2], mod = dailyMod(g2), nm = x.medal < 3 ? MEDALS[g2][x.medal] : null;
+      el.innerHTML = 'TODAY: <b>' + mod.n.toUpperCase() + '</b> · best <b>' + fmtNum(x.best) + '</b> ' + (MEDAL_ICON[x.medal] || '') +
+        ' · tries ' + x.tries + (nm ? '<br>Next: ' + MEDAL_ICON[x.medal + 1] + ' at ' + nm + UNIT[g2] : '<br>All medals earned today!');
+    } else {
+      el.innerHTML = 'ENDLESS · best <b>' + fmtNum(S[g2 + 'Best']) + '</b>' + UNIT[g2] + '<br>Same rules every time. Beat your record.';
+    }
+  }
+
+  /* =========================================================
+     TALL GAMES (Stack + Sky Hop) share one portrait canvas
+     ========================================================= */
+  var tc = $('tall'), t2 = tc.getContext('2d'), TW = 180, TH = 320;
+  t2.imageSmoothingEnabled = false;
+  var T = { game: null, mode: 'endless', running: false, raf: 0, last: 0, s: null, hold: 0 };
+
+  function ttext(s, x, y, c, size, align) {
+    t2.font = (size || 8) + 'px "Press Start 2P", monospace'; t2.textAlign = align || 'center'; t2.textBaseline = 'top';
+    t2.fillStyle = '#000'; t2.fillText(s, x + 1, y + 1);
+    t2.fillStyle = c || '#fff'; t2.fillText(s, x, y);
+  }
+  // sky colour by progress 0..1+ (dusk -> dawn -> day -> sunset -> space)
+  var SKY = [['#1b1235', '#4a2a5a'], ['#3d5aa8', '#ffb37a'], ['#3f8fd6', '#a9e1ff'], ['#5a3d8a', '#ff8a6b'], ['#05060f', '#1a1640']];
+  function skyAt(p) {
+    p = Math.max(0, Math.min(SKY.length - 1.001, p));
+    var i = Math.floor(p), f = p - i;
+    return [mix(SKY[i][0], SKY[i + 1][0], f), mix(SKY[i][1], SKY[i + 1][1], f)];
+  }
+  function drawSky(p, starsAmt, seed) {
+    var c = skyAt(p);
+    for (var y = 0; y < TH; y += 8) { t2.fillStyle = mix2(c[0], c[1], y / TH); t2.fillRect(0, y, TW, 8); }
+    if (starsAmt > 0) {
+      t2.fillStyle = 'rgba(255,255,255,' + Math.min(1, starsAmt).toFixed(2) + ')';
+      for (var i = 0; i < 40; i++) {
+        var sx = (i * 73 + 11) % TW, sy = ((i * 131 + seed) % (TH + 40) + TH + 40) % (TH + 40) - 20;
+        t2.fillRect(sx, sy | 0, 1, 1);
+      }
+    }
+  }
+
+  function tSetup(game) {
+    T.game = game; T.hold = 0;
+    T.s = game === 'stack' ? stackNew() : hopNew();
+    $('tallHint').innerHTML = game === 'stack'
+      ? 'Tap / Space to drop the block.<br>Line it up perfectly for a combo. 3 perfects in a row grows it back.'
+      : 'Hold the left or right side to steer (or arrow keys).<br>Grey clouds crumble. Springs launch you.';
+    renderDailyLine();
+    tDraw();
+  }
+  function tAbandon() {
+    // if a run is in progress when you leave, it still counts
+    var s = T.s; if (!s || !s.started || s.over) return;
+    s.over = true; s.overT = 0;
+    finishRun(T.game, s.score);
+  }
+  function tDraw() { if (T.game === 'stack') stackDraw(); else if (T.game === 'hop') hopDraw(); }
+  function tLoop(ts) {
+    if (!T.running) return;
+    var dt = Math.min(.05, (ts - T.last) / 1000 || 0); T.last = ts;
+    if (T.game === 'stack') stackUpdate(dt); else hopUpdate(dt);
+    tDraw();
+    T.raf = requestAnimationFrame(tLoop);
+  }
+  function tStart() { if (T.running || !T.game) return; T.running = true; T.last = performance.now(); T.raf = requestAnimationFrame(tLoop); }
+  function tStop() { T.running = false; cancelAnimationFrame(T.raf); T.hold = 0; }
+
+  function tPress(side) {
+    var s = T.s; if (!s) return;
+    if (!s.started) { s.started = true; if (T.game === 'hop') T.hold = side; return; }
+    if (s.over) { if (s.overT > .7) { tSetup(T.game); T.s.started = true; } return; }
+    if (T.game === 'stack') stackDrop(); else T.hold = side;
+  }
+  tc.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    var r = tc.getBoundingClientRect();
+    tPress(e.clientX - r.left < r.width / 2 ? -1 : 1);
+    try { tc.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  tc.addEventListener('pointermove', function (e) {
+    if (T.game !== 'hop' || !T.hold) return;
+    var r = tc.getBoundingClientRect(); T.hold = e.clientX - r.left < r.width / 2 ? -1 : 1;
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { tc.addEventListener(ev, function () { T.hold = 0; }); });
+  document.addEventListener('keydown', function (e) {
+    var g2 = curGame(); if ((g2 !== 'stack' && g2 !== 'hop') || modalOpen) return;
+    if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) tPress(0); }
+    if (g2 === 'hop' && (e.key === 'ArrowLeft' || e.key === 'a')) { e.preventDefault(); if (!T.s.started || T.s.over) tPress(-1); else T.hold = -1; }
+    if (g2 === 'hop' && (e.key === 'ArrowRight' || e.key === 'd')) { e.preventDefault(); if (!T.s.started || T.s.over) tPress(1); else T.hold = 1; }
+  });
+  document.addEventListener('keyup', function (e) {
+    if ((e.key === 'ArrowLeft' || e.key === 'a') && T.hold === -1) T.hold = 0;
+    if ((e.key === 'ArrowRight' || e.key === 'd') && T.hold === 1) T.hold = 0;
+  });
+
+  /* ---------------- STACK ---------------- */
+  var BH = 12, GROUND = 296;
+  function stackNew() {
+    var mod = T.mode === 'daily' ? dailyMod('stack') : { n: 'Endless' };
+    var w0 = mod.width || 100;
+    var s = { mod: mod, w0: w0, floors: [{ x: (TW - w0) / 2, w: w0, c: 0 }], cur: null, score: 0, combo: 0,
+      cam: 0, debris: [], parts: [], msg: '', msgT: 0, started: false, over: false, overT: 0, info: null, hue: 190, flash: 0,
+      rng: T.mode === 'daily' ? mulberry32(hashStr(todayStr() + ':stack')) : Math.random };
+    stackSpawn(s);
+    return s;
+  }
+  function blockColor(i, s) { return 'hsl(' + ((s.hue + i * 11) % 360) + ',60%,' + (58 + (i % 2) * 4) + '%)'; }
+  function stackSpawn(s) {
+    var top = s.floors[s.floors.length - 1], n = s.floors.length;
+    var dir = n % 2 ? 1 : -1;
+    var sp = Math.min(220, 62 + n * 2.6) * (s.mod.speed || 1);
+    if (s.mod.jitter) sp *= .7 + s.rng() * .7;
+    s.cur = { x: dir > 0 ? -top.w : TW, w: top.w, dir: dir, sp: sp };
+  }
+  function stackDrop() {
+    var s = T.s, c = s.cur, top = s.floors[s.floors.length - 1], n = s.floors.length;
+    var yScreen = GROUND - n * BH + s.cam;
+    var off = c.x - top.x;
+    if (Math.abs(off) <= 3) {
+      s.combo++;
+      var nx = top.x, nw = top.w;
+      if (s.combo >= 3 && nw < s.w0) { var grow = Math.min(8, s.w0 - nw); nw += grow; nx -= grow / 2; }
+      s.floors.push({ x: nx, w: nw });
+      s.msg = s.combo >= 3 ? 'PERFECT x' + s.combo + '!' : 'PERFECT!'; s.msgT = 1; s.flash = .25;
+      for (var i = 0; i < 14; i++) s.parts.push({ x: nx + Math.random() * nw, y: yScreen, vx: (Math.random() - .5) * 80, vy: -Math.random() * 90, life: .6, c: '#fff6cf' });
+    } else {
+      var L = Math.max(c.x, top.x), R = Math.min(c.x + c.w, top.x + top.w), ow = R - L;
+      if (ow <= 0) {
+        s.debris.push({ x: c.x, w: c.w, y: yScreen, vy: 0, vx: c.dir * 30, c: blockColor(n, s) });
+        s.cur = null; s.over = true; s.overT = 0; s.info = finishRun('stack', s.score);
+        return;
+      }
+      if (c.x < top.x) s.debris.push({ x: c.x, w: top.x - c.x, y: yScreen, vy: 0, vx: -25, c: blockColor(n, s) });
+      else s.debris.push({ x: R, w: c.x + c.w - R, y: yScreen, vy: 0, vx: 25, c: blockColor(n, s) });
+      s.floors.push({ x: L, w: ow });
+      s.combo = 0;
+    }
+    s.score = s.floors.length - 1;
+    stackSpawn(s);
+  }
+  function stackUpdate(dt) {
+    var s = T.s;
+    var target = Math.max(0, (s.floors.length - 13) * BH);
+    s.cam += (target - s.cam) * Math.min(1, dt * 6);
+    s.debris = s.debris.filter(function (d) { d.vy += 500 * dt; d.y += d.vy * dt; d.x += d.vx * dt; return d.y < TH + 40; });
+    s.parts = s.parts.filter(function (q) { q.life -= dt; q.vy += 200 * dt; q.x += q.vx * dt; q.y += q.vy * dt; return q.life > 0; });
+    if (s.msgT > 0) s.msgT -= dt * .8;
+    if (s.flash > 0) s.flash -= dt;
+    if (s.over) { s.overT += dt; return; }
+    if (!s.started || !s.cur) return;
+    var c = s.cur;
+    c.x += c.dir * c.sp * dt;
+    if (c.dir > 0 && c.x > TW - c.w * .25) c.dir = -1;
+    if (c.dir < 0 && c.x < -c.w * .75) c.dir = 1;
+  }
+  function drawBlock(x, y, w, col) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w);
+    if (w <= 0) return;
+    t2.fillStyle = col; t2.fillRect(x, y, w, BH);
+    t2.fillStyle = 'rgba(255,255,255,.35)'; t2.fillRect(x, y, w, 2);
+    t2.fillStyle = 'rgba(0,0,0,.25)'; t2.fillRect(x, y + BH - 2, w, 2);
+  }
+  function stackDraw() {
+    var s = T.s, n = s.floors.length;
+    drawSky(n / 18, (n - 55) / 20, Math.floor(s.cam / 3));
+    // best line
+    var best = T.mode === 'daily' ? ensureDaily().stack.best : S.stackBest;
+    function lineAt(fl, col, label) {
+      var y = Math.round(GROUND - (fl + 1) * BH + s.cam + BH);
+      if (y < 0 || y > TH) return;
+      t2.fillStyle = col;
+      for (var x = 0; x < TW; x += 6) t2.fillRect(x, y, 3, 1);
+      ttext(label, TW - 3, y - 9, col, 6, 'right');
+    }
+    if (best > 0) lineAt(best, '#5fd3c6', 'BEST');
+    if (T.mode === 'daily') MEDALS.stack.forEach(function (m, i) { if (m !== best) lineAt(m, ['#d08a4a', '#c8d0e0', '#ffd166'][i], MEDAL_NAME[i + 1].toUpperCase()); });
+    // ground
+    var gy = Math.round(GROUND + BH + s.cam);
+    if (gy < TH) { t2.fillStyle = '#2c3a5a'; t2.fillRect(0, gy, TW, TH - gy); t2.fillStyle = '#3f5280'; t2.fillRect(0, gy, TW, 2); }
+    // tower
+    for (var i = 0; i < n; i++) {
+      var y = GROUND - i * BH + s.cam;
+      if (y > TH || y < -BH) continue;
+      drawBlock(s.floors[i].x, y, s.floors[i].w, i === 0 ? '#59607a' : blockColor(i, s));
+    }
+    if (s.flash > 0) { var tp = s.floors[n - 1]; t2.fillStyle = 'rgba(255,255,255,' + (s.flash * 3).toFixed(2) + ')'; t2.fillRect(Math.round(tp.x), Math.round(GROUND - (n - 1) * BH + s.cam), Math.round(tp.w), BH); }
+    if (s.cur && !s.over) drawBlock(s.cur.x, GROUND - n * BH + s.cam, s.cur.w, blockColor(n, s));
+    s.debris.forEach(function (d) { drawBlock(d.x, d.y, d.w, d.c); });
+    s.parts.forEach(function (q) { t2.fillStyle = q.c; t2.fillRect(Math.round(q.x), Math.round(q.y), 2, 2); });
+    // HUD
+    if (s.started) ttext(String(s.score), TW / 2, 14, '#ffffff', 16);
+    if (s.msgT > 0 && !s.over) ttext(s.msg, TW / 2, 40, '#ffd166', 8);
+    if (!s.started) {
+      t2.fillStyle = 'rgba(10,12,28,.85)'; t2.fillRect(14, 96, TW - 28, 92);
+      ttext('STACK', TW / 2, 106, '#ffd166', 16);
+      ttext('TAP TO DROP', TW / 2, 132, '#e6ecff');
+      ttext(T.mode === 'daily' ? 'DAILY: ' + s.mod.n.toUpperCase() : 'ENDLESS', TW / 2, 148, '#5fd3c6', 7);
+      ttext('BEST ' + fmtNum(best), TW / 2, 164, '#8a96b8', 7);
+    } else if (s.over) {
+      t2.fillStyle = 'rgba(10,12,28,.9)'; t2.fillRect(10, 90, TW - 20, 110); t2.fillStyle = '#3a4a70'; t2.fillRect(10, 90, TW - 20, 2); t2.fillRect(10, 198, TW - 20, 2);
+      ttext('TOWER FELL', TW / 2, 100, '#ff9e6b', 10);
+      ttext(s.score + ' FLOORS', TW / 2, 122, '#ffd166', 10);
+      var nb = s.info && s.info.newBest;
+      ttext(nb ? '★ NEW BEST ★' : 'BEST ' + fmtNum(best), TW / 2, 144, nb ? '#5fd3c6' : '#8a96b8', 7);
+      var m = medalFor('stack', s.score);
+      if (T.mode === 'daily' && m) ttext(MEDAL_NAME[m].toUpperCase() + ' RUN', TW / 2, 160, ['', '#d08a4a', '#c8d0e0', '#ffd166'][m], 7);
+      if (s.overT > .7) ttext('TAP TO TRY AGAIN', TW / 2, 180, '#e6ecff', 7);
+    }
+  }
+
+  /* ---------------- SKY HOP ---------------- */
+  var JUMP = -345, SPRING = -580, GRAV = 640, PW = 30;
+  function hopNew() {
+    var mod = T.mode === 'daily' ? dailyMod('hop') : { n: 'Endless' };
+    var s = { mod: mod, p: { x: TW / 2, y: 280, vx: 0, vy: JUMP, sq: 0 }, plats: [], cam: 0, maxH: 0, score: 0,
+      nextY: 300, started: false, over: false, overT: 0, parts: [], info: null,
+      rng: T.mode === 'daily' ? mulberry32(hashStr(todayStr() + ':hop')) : Math.random };
+    s.plats.push({ x: 0, y: 300, w: TW, k: 'ground' });
+    hopGen(s);
+    return s;
+  }
+  function hopGen(s) {
+    var r = s.rng, m = s.mod;
+    while (s.nextY > s.cam - 80) {
+      var h = Math.max(0, 300 - s.nextY);
+      var gMin = Math.min(52, 26 + h * .006) * (m.gap || 1), gMax = Math.min(78, gMin + 22) * (m.gap || 1);
+      gMax = Math.min(gMax, 82);
+      var y = s.nextY - (gMin + r() * (gMax - gMin));
+      var x = r() * (TW - PW);
+      var roll = r(), k = 'n';
+      var pS = .06 * (m.spring || 1), pM = Math.min(.4, .06 + h / 7000) * (m.mov || 1);
+      if (roll < pS) k = 's'; else if (roll < pS + pM) k = 'm';
+      s.plats.push({ x: x, y: y, w: PW, k: k, vx: (r() < .5 ? -1 : 1) * (25 + r() * 30 + Math.min(40, h / 200)) });
+      // crumbly decoy cloud halfway (never needed to climb)
+      var pB = Math.min(.45, .08 + h / 6000) * (m.brk || 1);
+      if (r() < pB) s.plats.push({ x: r() * (TW - PW), y: y + (s.nextY - y) * (.35 + r() * .3), w: PW, k: 'b' });
+      s.nextY = y;
+    }
+  }
+  function hopUpdate(dt) {
+    var s = T.s, p = s.p;
+    s.parts = s.parts.filter(function (q) { q.life -= dt; q.vy += 200 * dt; q.x += q.vx * dt; q.y += q.vy * dt; return q.life > 0; });
+    s.plats.forEach(function (pl) {
+      if (pl.k === 'm') { pl.x += pl.vx * dt; if (pl.x < 0) { pl.x = 0; pl.vx = Math.abs(pl.vx); } if (pl.x > TW - pl.w) { pl.x = TW - pl.w; pl.vx = -Math.abs(pl.vx); } }
+      if (pl.fall) { pl.fall += dt; pl.y += 160 * dt; }
+    });
+    if (p.sq > 0) p.sq -= dt;
+    if (s.over) { s.overT += dt; return; }
+    if (!s.started) { // idle bounce on the ground
+      p.vy += GRAV * dt; p.y += p.vy * dt; if (p.y >= 300) { p.y = 300; p.vy = JUMP * .6; p.sq = .12; }
+      return;
+    }
+    // steering
+    if (T.hold) p.vx += T.hold * 900 * dt; else p.vx *= Math.pow(.02, dt);
+    p.vx = Math.max(-150, Math.min(150, p.vx));
+    p.x += p.vx * dt;
+    if (p.x < -6) p.x = TW + 6; if (p.x > TW + 6) p.x = -6;
+    var prevY = p.y;
+    p.vy += GRAV * dt; p.y += p.vy * dt;
+    if (p.vy > 0) {
+      for (var i = 0; i < s.plats.length; i++) {
+        var pl = s.plats[i];
+        if (pl.fall) continue;
+        if (prevY <= pl.y && p.y >= pl.y && p.x + 5 > pl.x && p.x - 5 < pl.x + pl.w) {
+          if (pl.k === 'b') { pl.fall = .01; for (var j = 0; j < 8; j++) s.parts.push({ x: pl.x + Math.random() * pl.w, y: pl.y, vx: (Math.random() - .5) * 40, vy: Math.random() * 20, life: .6, c: '#8a8fa8' }); continue; }
+          p.y = pl.y; p.vy = pl.k === 's' ? SPRING : JUMP; p.sq = .12;
+          var col = pl.k === 's' ? '#ffd166' : '#ffffff';
+          for (var k = 0; k < (pl.k === 's' ? 12 : 5); k++) s.parts.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 70, vy: Math.random() * 30, life: .4, c: col });
+          break;
+        }
+      }
+    }
+    if (p.y < s.cam + 130) s.cam = p.y - 130;
+    s.maxH = Math.max(s.maxH, 300 - p.y);
+    s.score = Math.floor(s.maxH / 10);
+    hopGen(s);
+    s.plats = s.plats.filter(function (pl) { return pl.y < s.cam + TH + 40; });
+    if (p.y > s.cam + TH + 20) { s.over = true; s.overT = 0; s.info = finishRun('hop', s.score); }
+  }
+  var HOPPER = ['..oooo..', '.oyyyyo.', 'oyyyyyyo', 'oykyykyo', 'oyyyyyyo', 'oyyrryyo', '.oyyyyo.', '..oooo..'];
+  var HOP_PAL = { o: '#c76b2a', y: '#ffd166', k: '#1b1235', r: '#ff8a6b' };
+  function hopDraw() {
+    var s = T.s, p = s.p, cam = s.cam;
+    var meters = s.maxH / 10;
+    drawSky(meters / 220, (meters - 700) / 200, Math.floor(-cam / 4));
+    // parallax distant clouds
+    t2.fillStyle = 'rgba(255,255,255,.12)';
+    for (var i = 0; i < 6; i++) {
+      var cy = ((i * 97 - cam * .3) % (TH + 40) + TH + 40) % (TH + 40) - 20, cx = (i * 61) % (TW - 40);
+      t2.fillRect(cx, Math.round(cy), 44, 6); t2.fillRect(cx + 6, Math.round(cy) - 4, 28, 4);
+    }
+    // best + medal lines
+    var best = T.mode === 'daily' ? ensureDaily().hop.best : S.hopBest;
+    function lineAt(mtr, col, label) {
+      var y = Math.round(300 - mtr * 10 - cam);
+      if (y < 0 || y > TH) return;
+      t2.fillStyle = col; for (var x = 0; x < TW; x += 6) t2.fillRect(x, y, 3, 1);
+      ttext(label, TW - 3, y - 9, col, 6, 'right');
+    }
+    if (best > 0) lineAt(best, '#5fd3c6', 'BEST ' + best + 'M');
+    if (T.mode === 'daily') MEDALS.hop.forEach(function (m, i) { if (m !== best) lineAt(m, ['#d08a4a', '#c8d0e0', '#ffd166'][i], MEDAL_NAME[i + 1].toUpperCase()); });
+    // platforms
+    s.plats.forEach(function (pl) {
+      var x = Math.round(pl.x), y = Math.round(pl.y - cam);
+      if (y < -10 || y > TH + 10) return;
+      if (pl.k === 'ground') { t2.fillStyle = '#2c6e49'; t2.fillRect(0, y, TW, TH); t2.fillStyle = '#4caf6e'; t2.fillRect(0, y, TW, 3); return; }
+      var body = pl.k === 'm' ? '#bfe6ff' : pl.k === 'b' ? '#7d8299' : '#ffffff', shade = pl.k === 'b' ? '#5a5e72' : '#c9d6ec';
+      t2.globalAlpha = pl.fall ? Math.max(0, 1 - pl.fall * 2) : 1;
+      t2.fillStyle = body; t2.fillRect(x + 2, y, pl.w - 4, 6); t2.fillRect(x, y + 2, pl.w, 3);
+      t2.fillRect(x + 6, y - 2, 8, 2); t2.fillRect(x + 16, y - 3, 8, 3);
+      t2.fillStyle = shade; t2.fillRect(x + 2, y + 5, pl.w - 4, 2);
+      if (pl.k === 'b') { t2.fillStyle = '#4a4e60'; t2.fillRect(x + 9, y + 1, 1, 5); t2.fillRect(x + 20, y + 2, 1, 4); }
+      if (pl.k === 's') { t2.fillStyle = '#ff6b8a'; t2.fillRect(x + 11, y - 6, 8, 2); t2.fillStyle = '#ffd166'; t2.fillRect(x + 12, y - 4, 6, 1); t2.fillRect(x + 12, y - 2, 6, 1); }
+      t2.globalAlpha = 1;
+    });
+    // player (squash on bounce)
+    var px = Math.round(p.x - 4), py = Math.round(p.y - cam - 8);
+    if (p.sq > 0) { t2.save(); t2.translate(p.x, p.y - cam); t2.scale(1.25, .75); t2.translate(-p.x, -(p.y - cam)); }
+    spr2(HOPPER, HOP_PAL, px, py);
+    if (p.sq > 0) t2.restore();
+    s.parts.forEach(function (q) { t2.fillStyle = q.c; t2.fillRect(Math.round(q.x), Math.round(q.y - cam), 2, 2); });
+    // HUD
+    if (s.started) ttext(s.score + 'M', TW / 2, 12, '#ffffff', 12);
+    if (!s.started) {
+      t2.fillStyle = 'rgba(10,12,28,.85)'; t2.fillRect(14, 70, TW - 28, 98);
+      ttext('SKY HOP', TW / 2, 80, '#ffd166', 14);
+      ttext('HOLD LEFT/RIGHT', TW / 2, 104, '#e6ecff', 7);
+      ttext('TAP TO START', TW / 2, 118, '#e6ecff', 7);
+      ttext(T.mode === 'daily' ? 'DAILY: ' + s.mod.n.toUpperCase() : 'ENDLESS', TW / 2, 136, '#5fd3c6', 7);
+      ttext('BEST ' + fmtNum(best) + 'M', TW / 2, 150, '#8a96b8', 7);
+    } else if (s.over) {
+      t2.fillStyle = 'rgba(10,12,28,.9)'; t2.fillRect(10, 90, TW - 20, 110); t2.fillStyle = '#3a4a70'; t2.fillRect(10, 90, TW - 20, 2); t2.fillRect(10, 198, TW - 20, 2);
+      ttext('YOU FELL', TW / 2, 100, '#ff9e6b', 10);
+      ttext(s.score + 'M HIGH', TW / 2, 122, '#ffd166', 10);
+      var nb = s.info && s.info.newBest;
+      ttext(nb ? '★ NEW BEST ★' : 'BEST ' + fmtNum(best) + 'M', TW / 2, 144, nb ? '#5fd3c6' : '#8a96b8', 7);
+      var m = medalFor('hop', s.score);
+      if (T.mode === 'daily' && m) ttext(MEDAL_NAME[m].toUpperCase() + ' RUN', TW / 2, 160, ['', '#d08a4a', '#c8d0e0', '#ffd166'][m], 7);
+      if (s.overT > .7) ttext('TAP TO TRY AGAIN', TW / 2, 180, '#e6ecff', 7);
+    }
+  }
+  function spr2(a, pal, x, y) {
+    for (var r = 0; r < a.length; r++) for (var c = 0; c < a[r].length; c++) {
+      var ch = a[r][c]; if (ch === '.') continue;
+      t2.fillStyle = pal[ch]; t2.fillRect(x + c, y + r, 1, 1);
+    }
+  }
 
   /* =========================================================
      BOOT
      ========================================================= */
   gReset();
   showScreen();
+
+  // Offline support (needs https or localhost; silently skipped otherwise)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
 })();
 </script>
 </body>
