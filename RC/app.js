@@ -45395,7 +45395,11 @@ void main() {
         if (o2) o2.visible = v2;
       }
     } };
-    return { root, metals, basics, scales, frontCeil };
+    const hallTop = { set visible(v2) {
+      const o2 = root.getObjectByName("BAKE_h_roof");
+      if (o2) o2.visible = v2;
+    } };
+    return { root, metals, basics, scales, frontCeil, hallTop };
   }
   function captureEnv(renderer, scene2, pos) {
     const rt = new WebGLCubeRenderTarget(512, { type: HalfFloatType });
@@ -45414,7 +45418,7 @@ void main() {
   // src/world.js
   var S2 = 0.024076;
   var P2 = (px2, py2) => [(px2 - 30) * S2, (py2 - 95) * S2];
-  var HALL = { w: 40.2, d: 30.58, h: 9.8 };
+  var HALL = { w: 40.2, d: 30.58, h: 9.8, top: 10.13 };
   var RAPIER;
   var physWorld;
   var fixedBody;
@@ -45973,6 +45977,53 @@ void main() {
     roof.name = "roof";
     for (const o2 of scene.children.slice(roofStart)) roof.add(o2);
     scene.add(roof);
+    const hallTopStart = scene.children.length;
+    {
+      const HT = HALL.top;
+      const slab = new MeshStandardMaterial({ color: 10131088, roughness: 0.9, name: "hallSlab" });
+      const mem = new MeshStandardMaterial({ map: photo("floor.jpg", [1, 1]), color: 12895942, roughness: 0.95, name: "roofTopH" });
+      {
+        const t2 = canvasTex(256, 256, (g2, w2) => {
+          g2.fillStyle = "#b9bcbd";
+          g2.fillRect(0, 0, w2, w2);
+          let s2 = 11;
+          const r2 = () => (s2 = s2 * 16807 % 2147483647) / 2147483647;
+          for (let i2 = 0; i2 < 2600; i2++) {
+            const c2 = 150 + Math.floor(r2() * 70);
+            g2.fillStyle = `rgb(${c2},${c2},${c2 + 2})`;
+            g2.fillRect(r2() * w2, r2() * w2, 2, 2);
+          }
+          g2.fillStyle = "rgba(120,122,124,0.6)";
+          g2.fillRect(0, 0, w2, 3);
+        }, true);
+        t2.repeat.set((W3 + 0.5) / 3, (D2 + 0.5) / 3);
+        mem.map = t2;
+        mem.color.set(16777215);
+      }
+      box(W3 + 0.5, HT - 0.03 - H2, D2 + 0.5, slab, W3 / 2, (H2 + HT - 0.03) / 2, D2 / 2, { shadow: false });
+      box(W3 + 0.5, 0.03, D2 + 0.5, mem, W3 / 2, HT - 0.015, D2 / 2, { shadow: false });
+      const par = new MeshStandardMaterial({ color: 11052188, roughness: 0.9, name: "parapetH" });
+      box(W3 + 0.5, 0.5, 0.22, par, W3 / 2, HT + 0.25, -0.14, { col: false });
+      box(W3 + 0.5, 0.5, 0.22, par, W3 / 2, HT + 0.25, D2 + 0.14, { col: false });
+      box(0.22, 0.5, D2 + 0.5, par, W3 + 0.14, HT + 0.25, D2 / 2, { col: false });
+      colBox(W3 / 2, HT + 1, -0.14, W3 / 2 + 0.25, 1, 0.11);
+      colBox(W3 / 2, HT + 1, D2 + 0.14, W3 / 2 + 0.25, 1, 0.11);
+      colBox(W3 + 0.14, HT + 1, D2 / 2, 0.11, 1, D2 / 2 + 0.25);
+      const dome = new MeshStandardMaterial({ color: 15331056, roughness: 0.3, transparent: false, name: "skyDome" });
+      for (const [sx, sz] of [[5, 6], [25, 6], [35, 6], [5, 25], [15, 25], [25, 25]]) {
+        box(1.5, 0.18, 2.7, par, sx, HT + 0.09, sz);
+        const d2 = box(1.3, 0.22, 2.5, dome, sx, HT + 0.29, sz, { col: false });
+        colBox(sx, HT + 0.2, sz, 0.75, 0.2, 1.35);
+      }
+      for (const [x2, z2, w2, d2] of [[4, 27.6, 1.7, 1.2], [39, 15.5, 1.2, 2], [30, 1.6, 2, 1.2]]) {
+        box(w2, 1, d2, M2.steelDull, x2, HT + 0.5, z2);
+        box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, HT + 1.06, z2, { col: false });
+      }
+    }
+    const hallTop = new Group();
+    hallTop.name = "hallTop";
+    for (const o2 of scene.children.slice(hallTopStart)) hallTop.add(o2);
+    scene.add(hallTop);
     for (const [px2, py2] of [[455, 518], [868, 518], [1283, 518], [455, 945], [868, 945], [1283, 945]]) {
       const [x2, z2] = P2(px2, py2);
       box(0.36, H2, 0.36, M2.redSteel, x2, H2 / 2, z2);
@@ -46943,7 +46994,7 @@ void main() {
       forklift(x2, z2, rot2);
     }
     const frontRoof = buildFront(W3, D2);
-    return { roof, frontRoof, spawn: { x: 15.6, y: 0.25, z: 14.4, yaw: 0 } };
+    return { roof, frontRoof, hallTop, spawn: { x: 15.6, y: 0.25, z: 14.4, yaw: 0 } };
   }
   var FRONT = { x0: -42.4, pc: 5.2, rf: 5.6, roofTop: 5.63, shaft: { x0: -36.1, x1: -34.9, z0: 27.3, z1: 28.5 }, ledge: { x0: -39.1, x1: -36.9, z0: 30, z1: 32.2, y: 5.78 } };
   function buildFront(W3, D2) {
@@ -47274,7 +47325,7 @@ void main() {
       if (fan) ceilObjs.push(box(w2 * 0.7, 0.12, d2 * 0.7, M2.darkGrey, x2, RT + 1.06, z2, { col: false }));
       else for (const dz of [-0.4, 0, 0.4]) ceilObjs.push(box(w2 - 0.1, 4e-3, 0.05, M2.darkGrey, x2, RT + 1.002, z2 + dz, { col: false, shadow: false }));
     }
-    for (const [x2, z2] of [[-12.5, 14.5], [-33.5, 9.5], [-20, 29.6], [-41.3, 27.2]]) {
+    for (const [x2, z2] of [[-12.5, 12], [-33.5, 9.5], [-20, 29.6], [-41.3, 27.2]]) {
       ceilObjs.push(cyl(0.12, 0.6, F2.galv, x2, RT + 0.3, z2));
       colCyl(x2, RT + 0.3, z2, 0.12, 0.3);
     }
@@ -48768,6 +48819,13 @@ void main() {
     helixUpL: { ...helix(1.8, -1, 1, "Booster spiral up L", "\u{1F300}", 0.45), booster: true, lift: true, boostTo: 4.4 },
     helixUpR: { ...helix(1.8, -1, -1, "Booster spiral up R", "\u{1F300}", 0.45), booster: true, lift: true, boostTo: 4.4 },
     short: { label: "Short straight", icon: "\u25AA", segs: 2, sample: (u2) => ({ p: V2(0, 0, 0.75 * u2), t: V2(0, 0, 1), up: Y2.clone() }), exit: { pos: [0, 0, 0.75], yaw: 0 } },
+    corkL: loop(1.95, "Corkscrew loop L", "\u{1F32A}", 2.4),
+    corkR: loop(1.95, "Corkscrew loop R", "\u{1F32A}", -2.4),
+    wallL: wallTwist(7, 82, 1, "Wall ride L", "\u25E2"),
+    wallR: wallTwist(7, 82, -1, "Wall ride R", "\u25E3"),
+    twistKickL: twistKick(2.4, 0.55, 32, 1, 4.5, "Twist kicker L", "\u2934"),
+    twistKickR: twistKick(2.4, 0.55, 32, -1, 4.5, "Twist kicker R", "\u2934"),
+    megaTwist: twistKick(6, 2.3, 22, 1, 9, "Mega twist launcher", "\u{1F680}"),
     sL: sbend(0.7, 3, 1, "S-bend left", "\u2922"),
     sR: sbend(0.7, 3, -1, "S-bend right", "\u2921")
   };
@@ -48789,6 +48847,38 @@ void main() {
         return { p: p2, t: t2, up };
       },
       exit: { pos: [0, -D2, 0], yaw: 0 }
+    };
+  }
+  function wallTwist(L2, deg, dir, label, icon) {
+    const lead = 0.8, tot = L2 + 2 * lead, A2 = deg * Math.PI / 180;
+    return {
+      label,
+      icon,
+      segs: 90,
+      sample: (u2) => {
+        const s2 = u2 * tot, v2 = Math.min(1, Math.max(0, (s2 - lead) / L2)), ph = A2 * Math.sin(Math.PI * smooth(v2));
+        const p2 = V2(0, HW * Math.sin(ph) + 4e-3, s2), t2 = V2(0, HW * Math.cos(ph) * A2 * Math.cos(Math.PI * smooth(v2)) * Math.PI * dsmooth(v2) / L2, 1).normalize();
+        const up = V2(-dir * Math.sin(ph), Math.cos(ph), 0);
+        up.sub(t2.clone().multiplyScalar(up.dot(t2))).normalize();
+        return { p: p2, t: t2, up };
+      },
+      exit: { pos: [0, 0, tot], yaw: 0 }
+    };
+  }
+  function twistKick(L2, H2, deg, dir, gap, label, icon) {
+    const A2 = deg * Math.PI / 180;
+    return {
+      label,
+      icon,
+      segs: 40,
+      terminal: true,
+      sample: (u2) => {
+        const p2 = V2(0, H2 * Math.pow(u2, 2.4), L2 * u2), t2 = V2(0, 2.4 * H2 * Math.pow(u2, 1.4), L2).normalize();
+        const f2 = frameFrom(p2, t2, Y2);
+        f2.up.applyAxisAngle(f2.t, dir * A2 * u2 * u2);
+        return f2;
+      },
+      exit: { pos: [0, 0, L2 + gap], yaw: 0 }
     };
   }
   function sbend(D2, L2, dir, label, icon) {
@@ -48833,8 +48923,8 @@ void main() {
       exit: { pos: [0, H2, L2], yaw: 0 }
     };
   }
-  function loop(R2, label, icon) {
-    const lead = 1, off = TRACK_W + 2 * WT + 0.1;
+  function loop(R2, label, icon, side = 0) {
+    const lead = 1, off = side || TRACK_W + 2 * WT + 0.1;
     return {
       label,
       icon,
@@ -48910,7 +49000,7 @@ void main() {
     const v2 = V2(...d2.pos).applyAxisAngle(Y2, yaw);
     return { type, x: conn.x - v2.x, y: conn.y - v2.y, z: conn.z - v2.z, yaw };
   }
-  var GUIDE = { straight: 0.2, long: 0.2, booster: 0.25, curveL: 1, curveR: 1, bankL: 1, bankR: 1, rampUp: 0.3, rampDown: 0.3, kicker: 0.3, loop: 1.8, bigLoop: 1.8, climb: 0.5, plunge: 0.6, helixL: 1.2, helixR: 1.2, helixUpL: 1.2, helixUpR: 1.2, short: 0.2, sL: 0.8, sR: 0.8 };
+  var GUIDE = { straight: 0.2, long: 0.2, booster: 0.25, curveL: 1, curveR: 1, bankL: 1, bankR: 1, rampUp: 0.3, rampDown: 0.3, kicker: 0.3, loop: 1.8, bigLoop: 1.8, climb: 0.5, plunge: 0.6, helixL: 1.2, helixR: 1.2, helixUpL: 1.2, helixUpR: 1.2, short: 0.2, sL: 0.8, sR: 0.8, corkL: 1.8, corkR: 1.8, wallL: 1.2, wallR: 1.2, twistKickL: 0.3, twistKickR: 0.3, megaTwist: 0.35 };
   var RAIL = { curveL: 1, curveR: 1, bankL: 1, bankR: 1, helixL: 1, helixR: 1, helixUpL: 1, helixUpR: 1, sL: 1, sR: 1 };
   var HOLD = { curveL: 1, curveR: 1, bankL: 1, bankR: 1, helixL: 1, helixR: 1, helixUpL: 1, helixUpR: 1, sL: 1, sR: 1 };
 
@@ -49396,14 +49486,14 @@ void main() {
     put(tabletop(2, 3.6, 1, 5, 2.2, "wood"), -23.95, 0, 17, S3);
     put(quarter(2.6, 0.6, 1.4, 0.4, 0.25, "red"), -25.25, 0, 27.6, E2);
     put(halfpipe(8, 2, 1.4, 0.2, 0.5, "blue"), -10.4, 0, 27.6, E2);
-    put(kicker(2, 40, 1, "yellow"), -32.2, 0, 19, S3);
-    put(landing(0.5, 0.5, 0.2, 2.5, 1.2, "wood"), -32.2, 0, 22.55, S3);
+    put(wedge(0.88, 2.4, 0.9, "yellow"), -32.6, 0, 24.78, N2);
+    put(wedge(0.88, 2.4, 0.9, "yellow"), -32.28, 0, 27.2, E2);
     put(wedge(1.06, 1.9, 0.55, "wood"), -39.4, 0, 15.55, N2);
     put(bankRamp(1.2, 0.7, 0.25, 4.5, "red"), -37.85, 0, 16.6, E2);
     const RT = 5.63;
     put(kicker(4.5, 75, 1.8, "red"), -38, 0, 35.78, N2);
-    put(rollIn(RT + 0.02, 0.4, 1.6, 40, 1, 5, "grey"), -6.95, 0, 30.4, S3);
-    put(quarter(3, 0.8, 1.4, 0.3, 0.35, "red"), -8.45, 0, 41.9, E2);
+    put(rollIn(RT - 4e-3, 0.4, 1.6, 40, 1, 5, "grey"), -6.95, 0, 30.4, S3);
+    put(quarter(3, 0.4, 3, 0.3, 0.3, "red"), -8.45, 0, 41, E2);
     const chain = (x2, z2, yaw, types) => {
       let px2 = x2, pz2 = z2;
       for (const t2 of types) {
@@ -49423,6 +49513,24 @@ void main() {
     put(landing(1, 1.2, 0.6, 5.5, 1.6, "wood"), -21.4, RT, 20.4, E2);
     put(berm(1, 2.8, 55, 0.3, "wood"), -4.6, RT, 22.6, S3);
     put(wedge(1, 1.6, 1.2, "yellow"), -14, RT, 24.8, W2);
+    chain(-15, 14.5, E2, ["booster", "booster", "booster", "megaTwist"]);
+    const HT = 10.13, chainH = (x2, z2, yaw, types) => {
+      let px2 = x2, pz2 = z2;
+      for (const t2 of types) {
+        put(t2, px2, HT, pz2, yaw);
+        const e2 = PIECES[t2].exit.pos, c2 = Math.cos(yaw), sn = Math.sin(yaw);
+        px2 += e2[0] * c2 + e2[2] * sn;
+        pz2 += -e2[0] * sn + e2[2] * c2;
+      }
+    };
+    chainH(9, 15.5, E2, ["booster", "twistKickL"]);
+    put(landing(1.2, 1.4, 0.8, 6, 2.4, "wood"), 17.5, HT, 15.5, E2);
+    chainH(6, 3, E2, ["booster", "booster", "corkL", "booster"]);
+    put(berm(1, 2.8, 55, 0.3, "wood"), 36.4, HT, 7.6, S3);
+    chainH(31.5, 9.8, W2, ["booster", "twistKickR"]);
+    put(landing(1, 1.2, 0.6, 5, 2.2, "wood"), 23.2, HT, 9.8, W2);
+    chainH(35.2, 27.5, W2, ["booster", "wallL", "booster", "wallR", "booster"]);
+    put(berm(1, 2.8, 55, 0.3, "wood"), 36.4, HT, 25.3, S3);
     return { list };
   }
   var PARK_START = { x: 36, y: 4.15, z: 16.2, yaw: -Math.PI / 2 };
@@ -49752,7 +49860,7 @@ void main() {
     world.timestep = 1 / 120;
     status("Building the brewery\u2026");
     const staticStart = scene2.children.length;
-    const { spawn, roof, frontRoof } = buildWorld({ RAPIER: Og, physWorld: world, scene: scene2, envMap: envMap2 });
+    const { spawn, roof, frontRoof, hallTop } = buildWorld({ RAPIER: Og, physWorld: world, scene: scene2, envMap: envMap2 });
     world.step();
     const staticObjs = scene2.children.slice(staticStart);
     if (location.search.includes("export")) {
@@ -49839,8 +49947,13 @@ void main() {
         list: buildPark().list,
         start: PARK_START,
         park: true,
-        props: { cans: { x: 30.5, y: 0, z: 38, yaw: 0 }, cones: [[26, 0, 37.5], [26, 0, 38.5], [29, 0, 36.8], [24, 0, 42]] }
+        props: {
+          cans: { x: 30.5, y: 0, z: 38, yaw: 0 },
+          cones: [[26, 0, 37.5], [26, 0, 38.5], [29, 0, 36.8], [24, 0, 42]],
+          stacks: [{ x: -32.6, y: 0.86, z: 21.35, yaw: 0, rows: 4 }, { x: -28.15, y: 0.86, z: 27.2, yaw: Math.PI / 2, rows: 4 }]
+        }
       },
+      // can pyramids on the pool tables
       {
         id: "gauntlet",
         name: "The Gauntlet",
@@ -49930,6 +50043,10 @@ void main() {
       for (let row = 0; row < 5; row++) for (let i2 = 0; i2 < 5 - row; i2++) {
         const off = (i2 - (4 - row) / 2) * 0.07, cz = P3.cans, y2 = cz.y + 0.061 + row * 0.123;
         addProp(new Mesh(canGeo, canMats[k2++ % 4]), Og.ColliderDesc.cylinder(0.061, 0.033).setDensity(60).setFriction(0.5).setRestitution(0.2), cz.x + Math.cos(cz.yaw) * off, y2, cz.z - Math.sin(cz.yaw) * off);
+      }
+      for (const st of P3.stacks || []) for (let row = 0; row < st.rows; row++) for (let i2 = 0; i2 < st.rows - row; i2++) {
+        const off = (i2 - (st.rows - 1 - row) / 2) * 0.07, y2 = st.y + 0.062 + row * 0.123;
+        addProp(new Mesh(canGeo, canMats[k2++ % 4]), Og.ColliderDesc.cylinder(0.061, 0.033).setDensity(60).setFriction(0.5).setRestitution(0.2), st.x + Math.cos(st.yaw) * off, y2, st.z - Math.sin(st.yaw) * off);
       }
       for (const [cx, cy, cz] of P3.cones) addProp(new Mesh(coneGeo, coneMat), Og.ColliderDesc.cone(0.15, 0.11).setDensity(120).setFriction(0.7), cx, cy + 0.15, cz);
     }
@@ -50206,8 +50323,9 @@ void main() {
         camState.pos.lerp(desired, 1 - Math.exp(-dt * 7));
         const SH = FRONT.shaft, inShaft = cp.x > SH.x0 - 0.3 && cp.x < SH.x1 + 0.3 && cp.z > SH.z0 - 0.3 && cp.z < SH.z1 + 0.3;
         const west = cp.x < -0.1, inFront = west && cp.z < HALL.d && cp.y < FRONT.rf - 0.4 && !inShaft;
-        camState.pos.x = MathUtils.clamp(camState.pos.x, west ? inFront ? -42.15 : -47.5 : 0.25, HALL.w - 0.25);
-        camState.pos.y = MathUtils.clamp(camState.pos.y, 0.12, inFront ? 4.85 : west ? HALL.h - 0.6 : HALL.h - 0.5);
+        const upTop = cp.y > FRONT.roofTop + 2.2 || cp.y > HALL.h - 0.3 && cp.x > -0.5;
+        camState.pos.x = MathUtils.clamp(camState.pos.x, upTop ? -8 : west ? inFront ? -42.15 : -47.5 : 0.25, upTop ? HALL.w + 0.2 : HALL.w - 0.25);
+        camState.pos.y = MathUtils.clamp(camState.pos.y, upTop && cp.x > -0.5 && cp.y > HALL.h ? HALL.top + 0.15 : 0.12, upTop ? HALL.top + 9 : inFront ? 4.85 : west ? HALL.h - 0.6 : HALL.h - 0.5);
         if (camState.pos.z < 0.25) camState.pos.z = 0.25;
         {
           const from = cp.clone().addScaledVector(camState.up, 0.1), d2 = camState.pos.clone().sub(from), L2 = d2.length();
@@ -50715,7 +50833,11 @@ void main() {
           if (baked.frontCeil) baked.frontCeil.visible = see;
         } else frontRoof.visible = see;
       }
-      renderer.clippingPlanes = camera.position.y > HALL.h - 0.3 ? [clipRoof] : [];
+      const topView = mode !== "drive" && camera.position.y > HALL.h - 0.3 && !location.search.includes("roofshot");
+      renderer.clippingPlanes = topView ? [clipRoof] : [];
+      if (baked) {
+        if (baked.hallTop) baked.hallTop.visible = !topView || location.search.includes("roofshot");
+      } else hallTop.visible = !topView || location.search.includes("roofshot");
       const texel = 18 / 2048, cp = carPose.p;
       const sx = Math.round(cp.x / texel) * texel, sz = Math.round(cp.z / texel) * texel;
       sun.position.set(sx + 4, 14, sz + 3);
