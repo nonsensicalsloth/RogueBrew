@@ -331,6 +331,17 @@
     .streak { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 8px; color: var(--dim); }
     .streak b { color: var(--warm); font-size: 11px; }
 
+    /* ---------- Milestone details ---------- */
+    .msd { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); background: rgba(95,211,198,.06); border-radius: 0 4px 4px 0; font-size: 8px; line-height: 2; text-align: left; }
+    .msd.felt { border-left-color: var(--gold); background: rgba(255,209,102,.06); }
+    .msd b { display: block; font-size: 7px; color: var(--accent); margin-bottom: 4px; letter-spacing: 1px; }
+    .msd.felt b { color: var(--gold); }
+    .msd.inmodal { font-size: 9px; }
+    .srcs { margin-top: 12px; font-size: 7px; line-height: 2.2; color: var(--dim); }
+    .srcs summary { cursor: pointer; text-align: center; color: var(--accent); }
+    .srcs ul { margin: 8px 0 0 16px; }
+    .srcs li { margin-bottom: 4px; }
+
     /* ---------- Urge patterns ---------- */
     .ph { font-size: 8px; color: var(--accent); margin: 18px 0 8px; }
     .prow { display: grid; grid-template-columns: 112px 1fr 28px; gap: 8px; align-items: center; font-size: 8px; padding: 4px 0; }
@@ -433,7 +444,8 @@
       <div class="card">
         <h2>MILESTONES <span class="dim" id="msCount" style="font-size:8px"></span></h2>
         <div id="msList"></div>
-        <p class="foot">Health notes are general info from public health research and medical sites. Everyone's body is different, so this isn't medical advice.</p>
+        <p class="foot">🩺 = from medical research. 💬 = commonly reported by people in recovery (communities like r/stopdrinking).<br>Studies often look at specific groups of drinkers, and everyone's body is different, so this isn't medical advice. Talk to a doctor about your own health.</p>
+        <details class="srcs"><summary>Sources</summary><ul id="msSources"></ul></details>
       </div>
     </div>
 
@@ -645,48 +657,87 @@
     { id: 'h6',  t: 6 * HOUR,  icon: '🥤', name: 'Six Hours',
       text: 'Keep water nearby and eat something real. Hydration and food make everything easier.' },
     { id: 'h12', t: 12 * HOUR, icon: '🌙', name: 'Half a Day',
-      text: "Twelve hours down. If tonight gets rough, the URGE button is always at the bottom of the screen." },
+      text: "Twelve hours down. If tonight gets rough, the URGE button is always at the bottom of the screen.",
+      felt: 'Evenings are the hardest stretch for a lot of people early on. Having a plan for the next few hours helps.' },
     { id: 'd1',  t: DAY,       icon: '☀️', name: 'Day One', warn: true,
-      text: "It usually takes about 24 hours for alcohol to fully leave your body. As it clears, dehydration eases and blood sugar starts to settle, which can help energy and focus. If you were drinking daily, the first days can feel worse before they feel better." },
+      text: "One full day. That's the one everyone says is hardest to start.",
+      body: 'Your body usually clears the alcohol in about a day. For daily drinkers, withdrawal symptoms like shakiness, sweating, anxiety and a racing heart typically start within the first day.',
+      felt: 'Restlessness, bad sleep, and cravings that come in waves are the most common day-one experiences. Reading other people\'s stories (like on r/stopdrinking) helps a lot of people get through it.' },
     { id: 'd2',  t: 2 * DAY,   icon: '💧', name: 'Two Days', warn: true,
-      text: 'Restless, sweaty, anxious, or sleeping badly? Very common early on. It means your body is recalibrating, and these symptoms usually ease within about a week.' },
+      text: 'Two days. Your body is recalibrating.',
+      body: 'Acute withdrawal usually lasts from a few days up to about a week, and tends to be strongest in the first 72 hours.',
+      felt: 'Rough nights are very common early on: tossing and turning, night sweats, waking at 3am. They usually pass.' },
     { id: 'd3',  t: 3 * DAY,   icon: '🔥', name: 'Three Days', warn: true,
-      text: "Lots of people find the first 72 hours the toughest stretch. You're through it." },
+      text: "Lots of people find the first 72 hours the toughest stretch. You're through it.",
+      body: 'For most people, the strongest part of physical withdrawal is now behind them.',
+      felt: 'Appetite often comes back around here, and a surprising number of people suddenly crave sweets. Normal, and worth going easy on yourself about.' },
     { id: 'k10', t: 10000 * MIN, icon: '🔟', name: '10,000 Minutes',
       text: "Ten thousand minutes. That's about 6 days and 22 hours of choosing yourself." },
     { id: 'w1',  t: 7 * DAY,   icon: '😴', name: 'One Week',
-      text: 'Sleep often gets deeper around now, and mornings start to feel more energetic. Early withdrawal symptoms usually fade by about a week, and a mildly fatty liver can already start shedding fat.' },
+      text: 'A full week. Seven sunrises.',
+      body: 'Acute withdrawal is usually done by about a week. In a sleep-lab study of people detoxing, the basics (falling asleep, waking less) recovered in about 6 to 8 days. Deep sleep took longer, and for heavy drinkers full sleep recovery can take months.',
+      felt: 'Vivid dreams are one of the most-reported surprises, including dreams about drinking. They\'re a sign dream (REM) sleep is coming back, and they fade over time.' },
     { id: 's1m', t: 1e6,       icon: '⚡', name: 'One Million Seconds',
       text: 'Your seconds counter just hit seven digits. That is 11 days, 13 hours, 46 minutes and 40 seconds.' },
     { id: 'w2',  t: 14 * DAY,  icon: '🧠', name: 'Two Weeks',
-      text: 'Sleep keeps improving through the first month. Heartburn, bloating and stomach trouble often start calming down, and your brain is getting used to running without alcohol.' },
+      text: 'Two weeks. Your brain is literally rebuilding.',
+      body: 'In a brain-scan study of people in early recovery, gray matter volume was already partly recovering after just 2 weeks without alcohol.',
+      felt: 'Many people say cravings get noticeably less frequent around here. Going an hour without thinking about a drink can feel huge.' },
     { id: 'w3',  t: 21 * DAY,  icon: '🗺️', name: 'Three Weeks',
-      text: 'By now you probably know which times of day are hardest. Plan something for those moments: a walk, a call, a game, a good drink that is not a drink.' },
+      text: 'Three weeks. You probably know which times of day are hardest by now. Plan something for those moments.',
+      body: 'GGT, a liver enzyme that drinking pushes up, typically drops back to normal within about 2 to 6 weeks without alcohol.',
+      felt: 'Some people hit a "pink cloud" in the early weeks: a burst of energy and optimism. Enjoy it, and expect it to level off later. That dip is normal, not a sign something is wrong.' },
     { id: 'm1',  t: 30 * DAY,  icon: '🏅', name: 'One Month',
-      text: 'In studies of a month without alcohol, insulin resistance dropped about 25% and blood pressure about 6%. Gut problems usually start resolving within four weeks, and skin often looks better too.' },
+      text: 'One month. A real, measurable change.',
+      body: 'In a UK study of 94 moderate-to-heavy drinkers who stopped for a month: insulin resistance fell about 26%, blood pressure about 6%, cholesterol about 13%, and the liver enzyme GGT about 29%. A comparison group that kept drinking saw no change.',
+      felt: 'Clothes fitting looser and clearer skin are common at a month. Sugar cravings often ease somewhere around weeks 3 to 5.' },
     { id: 'h1k', t: 1000 * HOUR, icon: '⌛', name: '1,000 Hours',
       text: 'A thousand hours. About 41 days and 16 hours.' },
     { id: 'm2',  t: 60 * DAY,  icon: '🙂', name: 'Two Months',
-      text: 'Mood tends to lift after a few weeks. Even very heavy drinkers often report feeling noticeably better by one to two months in.' },
+      text: 'Two months. Mood tends to lift after a few weeks, even for very heavy drinkers.',
+      body: 'Some people get post-acute withdrawal (PAWS): anxiety, irritability, low mood, poor sleep or focus that come and go in waves. It can last weeks to months, longer after years of heavy drinking, and it does fade.',
+      felt: 'Plenty of people describe a flat or bored stretch somewhere in months 1 to 3, sometimes called "the wall." Others say they don\'t feel dramatically different yet. Both are normal. A lot of the change shows up in hindsight.' },
     { id: 'm3',  t: 90 * DAY,  icon: '🏆', name: '90 Days',
-      text: "Ninety days is one of the classic recovery milestones. The new routines aren't new anymore. They're just your life." },
+      text: "Ninety days is one of the classic recovery milestones. The new routines aren't new anymore.",
+      body: 'Brain recovery keeps going for months: in one imaging study, gray and white matter volumes kept increasing across 7.5 months of abstinence.',
+      felt: 'Many people say this is around when not drinking stops feeling like constant effort and starts feeling like part of who they are.' },
     { id: 'd100', t: 100 * DAY, icon: '💯', name: '100 Days',
       text: 'Triple digits on the day counter.' },
     { id: 's10m', t: 1e7,      icon: '🚀', name: 'Ten Million Seconds',
       text: 'Eight digits. That is about 115 days and 18 hours.' },
     { id: 'm6',  t: 182 * DAY, icon: '🛡️', name: 'Six Months',
-      text: 'Research suggests liver damage in moderate drinkers can be fully reversed by around six months. Even heavy drinkers tend to get better at fighting off infections.' },
+      text: 'Half a year. Your heart, liver and brain have all had six months to heal.',
+      body: 'In a randomized trial of regular drinkers with atrial fibrillation (an irregular heartbeat), the group that quit had fewer recurrences over 6 months (53% vs 73%) and spent less time in AFib. For moderate drinkers, liver damage can be fully reversed by around six months.',
+      felt: 'Socializing without a drink comes up a lot: awkward at first, and after months of practice it often feels surprisingly easy.' },
     { id: 'm9',  t: 273 * DAY, icon: '🌳', name: 'Nine Months',
-      text: 'Three quarters of a year. Look back at Day One. Look at you now.' },
+      text: 'Three quarters of a year. Look back at Day One. Look at you now.',
+      felt: "Cravings are usually rare by now, but they can still show up out of nowhere: at a wedding, on an anniversary, after a hard day. A sudden craving doesn't mean you're going backwards." },
     { id: 'y1',  t: 365 * DAY, icon: '👑', name: 'One Year',
-      text: 'A full trip around the sun. After a year or more without alcohol, long-term risks of heart disease, stroke, type 2 diabetes and several cancers can drop.' },
+      text: 'A full trip around the sun.',
+      body: 'The longer you stay alcohol-free, the more long-term risks of heart disease, stroke, type 2 diabetes and several cancers can drop. Sleep is often one of the slowest things to fully recover: for some long-term heavy drinkers it takes a year or two.',
+      felt: 'Common one-year reflections: calmer mornings, more money, repaired relationships, and a lot less mental energy spent thinking about drinking.' },
     { id: 'y2',  t: 730 * DAY, icon: '🌟', name: 'Two Years',
-      text: 'Two years. This is who you are now.' },
+      text: 'Two years. This is who you are now.',
+      body: 'For people who get post-acute withdrawal symptoms, recovery usually happens somewhere within 6 to 24 months. You are past that window.' },
     { id: 's100m', t: 1e8,     icon: '🌌', name: '100 Million Seconds',
       text: 'Nine digits. About 3 years and 2 months. Legendary.' },
     { id: 'y5',  t: 1826 * DAY, icon: '🏔️', name: 'Five Years',
-      text: 'Five years. Summit reached. Keep climbing anyway.' }
+      text: 'Five years. Summit reached. Keep climbing anyway.',
+      body: "The WHO's cancer agency (IARC) found strong evidence that quitting alcohol lowers the risk of mouth and esophageal cancer, with the benefit growing the longer you stay alcohol-free." }
   ].sort(function (a, b) { return a.t - b.t; });
+
+  var MS_SOURCES = [
+    ['One month off: insulin resistance, blood pressure, liver enzymes (Mehta et al., BMJ Open 2018)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5942469'],
+    ['Brain gray matter recovery in the first 14 days (Alcohol Clin Exp Res 2013)', 'https://pubmed.ncbi.nlm.nih.gov/23072363/'],
+    ['Brain volume recovery over 7.5 months (Durazzo et al.)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4345147'],
+    ['Alcohol abstinence and atrial fibrillation (NEJM 2020)', 'https://pubmed.ncbi.nlm.nih.gov/31893513/'],
+    ["Alcohol's effects on sleep in alcoholics (NIAAA review)", 'https://pubmed.ncbi.nlm.nih.gov/11584550/'],
+    ['Liver enzyme (GGT) return to normal after abstinence', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5551655/table/T3'],
+    ['Post-acute withdrawal syndrome (VA patient guide)', 'https://www.va.gov/files/2023-11/PAWS%20Support.pdf'],
+    ['Quitting alcohol and cancer risk (IARC Handbook 20A)', 'https://www.iarc.who.int/faq/iarc-handbooks-of-cancer-prevention-volume-20a-reduction-or-cessation-of-alcohol-consumption'],
+    ['Health benefits timeline (UNSW)', 'https://www.unsw.edu.au/newsroom/news/2025/07/day-off-drinking-alcohol-abstinence-health-benefits-stop-drinking'],
+    ['Community experiences: r/stopdrinking', 'https://www.reddit.com/r/stopdrinking/']
+  ];
 
   var WARN_TEXT = 'If you get bad shakes, confusion, hallucinations or a seizure, get medical help right away (911).';
 
@@ -946,7 +997,8 @@
       var ms = fresh[fresh.length - 1];
       var extra = fresh.length > 1 ? ' Also unlocked while you were away: ' + fresh.slice(0, -1).map(function (f) { return f.name; }).join(', ') + '.' : '';
       showModal({ icon: ms.icon, title: ms.name.toUpperCase() + '!', sub: fresh.length > 1 ? fresh.length + ' milestones unlocked' : 'Milestone unlocked',
-        body: ms.text + extra, warn: fresh.some(function (f) { return f.warn; }) ? WARN_TEXT : null, confetti: true });
+        body: ms.text + extra, warn: fresh.some(function (f) { return f.warn; }) ? WARN_TEXT : null, confetti: true,
+        build: function (m) { msDetail(m, ms, true); } });
       if ($('p-miles').classList.contains('on')) buildMilestones();
     }
 
@@ -965,7 +1017,26 @@
   /* =========================================================
      MILESTONES LIST
      ========================================================= */
+  // research + community sections for a milestone
+  function msDetail(parent, m, inModal) {
+    [['body', '🩺 RESEARCH'], ['felt', '💬 PEOPLE OFTEN NOTICE']].forEach(function (k) {
+      if (!m[k[0]]) return;
+      var box = document.createElement('div'); box.className = 'msd' + (k[0] === 'felt' ? ' felt' : '') + (inModal ? ' inmodal' : '');
+      var h = document.createElement('b'); h.textContent = k[1];
+      var p = document.createElement('span'); p.textContent = m[k[0]];
+      box.appendChild(h); box.appendChild(p); parent.appendChild(box);
+    });
+  }
+  function buildSources() {
+    var ul = $('msSources'); if (ul.childNodes.length) return;
+    MS_SOURCES.forEach(function (src) {
+      var li = document.createElement('li'); var a = document.createElement('a');
+      a.href = src[1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = src[0];
+      li.appendChild(a); ul.appendChild(li);
+    });
+  }
   function buildMilestones() {
+    buildSources();
     var e = elapsed(), list = $('msList'), got = 0, nextMarked = false;
     list.innerHTML = '';
     MILESTONES.forEach(function (m) {
@@ -980,6 +1051,7 @@
       wh.textContent = done ? 'Unlocked ✓' : 'In ' + fmtDur(m.t - e);
       var tx = document.createElement('div'); tx.className = 'tx'; tx.textContent = m.text;
       body.appendChild(nm); body.appendChild(wh); body.appendChild(tx);
+      if (done) { var det = document.createElement('div'); det.className = 'tx'; msDetail(det, m, false); body.appendChild(det); }
       el.appendChild(ic); el.appendChild(body);
       list.appendChild(el);
     });
