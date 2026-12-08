@@ -121,9 +121,16 @@
       margin: 12px 0 4px;
     }
     .days-label { font-size: 10px; color: var(--gold); }
-    .clock { font-size: clamp(20px, 7vw, 36px); margin: 16px 0 6px; letter-spacing: 2px; }
-    .clock .sec { color: var(--accent); display: inline-block; }
-    .clock .unit { font-size: 7px; color: var(--dim); display: block; letter-spacing: 3px; margin-top: 6px; }
+    .clock { display: flex; justify-content: center; align-items: flex-start; margin: 16px 0 6px; font-size: clamp(20px, 7vw, 36px); }
+    .clock.n4 { font-size: clamp(17px, 5.8vw, 32px); }
+    .clock.n5 { font-size: clamp(14px, 4.8vw, 28px); }
+    .clock.n6 { font-size: clamp(12px, 4vw, 26px); }
+    .clock .seg { display: flex; flex-direction: column; align-items: center; }
+    .clock .seg b { font-weight: normal; display: inline-block; }
+    .clock .seg small { font-size: 7px; color: var(--dim); letter-spacing: 1px; margin-top: 8px; }
+    .clock .seg.big b { color: var(--gold); }
+    .clock .seg.sec b { color: var(--accent); }
+    .clock .colon { padding: 0 .12em; }
     .bigsecs { font-size: 9px; color: var(--accent); margin-top: 10px; }
     .bigsecs b { font-size: 12px; display: inline-block; }
     .pop { animation: pop .35s ease-out; }
@@ -398,10 +405,7 @@
         <div class="label">SOBER FOR</div>
         <div class="days" id="tDays">0</div>
         <div class="days-label" id="tDaysLabel">DAYS</div>
-        <div class="clock">
-          <span id="tH">00</span>:<span id="tM">00</span>:<span class="sec" id="tS">00</span>
-          <span class="unit">HRS &nbsp; MIN &nbsp; SEC</span>
-        </div>
+        <div class="clock" id="clock"></div>
         <div class="bigsecs"><b id="tTotal">0</b><br>seconds total</div>
 
         <div class="next" id="nextWrap">
@@ -958,8 +962,7 @@
     var d = Math.floor(sec / DAY), h = Math.floor(sec % DAY / HOUR), m = Math.floor(sec % HOUR / MIN), s = sec % MIN;
     $('tDays').textContent = d;
     $('tDaysLabel').textContent = d === 1 ? 'DAY' : 'DAYS';
-    $('tH').textContent = pad(h); $('tM').textContent = pad(m);
-    var tS = $('tS'); tS.textContent = pad(s); tS.classList.remove('pop'); void tS.offsetWidth; tS.classList.add('pop');
+    renderClock(calDiff(S.start, Date.now()));
     var tot = $('tTotal'); tot.textContent = fmtNum(sec); tot.classList.remove('pop'); void tot.offsetWidth; tot.classList.add('pop');
 
     // next milestone
@@ -1013,6 +1016,47 @@
   }
   setInterval(function () { tick(false); }, 200);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(true); });
+
+  /* =========================================================
+     CLOCK: years / months / days / hrs / min / sec
+     Months and years are real calendar months (Jul 15 -> Oct 3 = 2 mo 18 d).
+     ========================================================= */
+  function addMonths(d, k) {
+    var y = d.getFullYear(), mo = d.getMonth() + k;
+    var dim = new Date(y, mo + 1, 0).getDate(); // days in target month
+    return new Date(y, mo, Math.min(d.getDate(), dim), d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+  }
+  function calDiff(startMs, nowMs) {
+    var st = new Date(startMs), now = new Date(nowMs);
+    var total = (now.getFullYear() - st.getFullYear()) * 12 + (now.getMonth() - st.getMonth());
+    var anchor = addMonths(st, total);
+    while (total > 0 && anchor > now) { total--; anchor = addMonths(st, total); }
+    if (total < 0) { total = 0; anchor = st; }
+    var rest = Math.max(0, Math.floor((now - anchor) / 1000));
+    return { y: Math.floor(total / 12), mo: total % 12, d: Math.floor(rest / DAY),
+      h: Math.floor(rest % DAY / HOUR), m: Math.floor(rest % HOUR / MIN), s: rest % MIN };
+  }
+  var clockKey = '';
+  function renderClock(c) {
+    var units = [['y', 'YRS'], ['mo', 'MOS'], ['d', 'DAYS'], ['h', 'HRS'], ['m', 'MIN'], ['s', 'SEC']];
+    var first = c.y ? 0 : c.mo ? 1 : c.d ? 2 : 3;
+    units = units.slice(first);
+    var el = $('clock'), key = units.map(function (u) { return u[0]; }).join();
+    if (key !== clockKey) {
+      clockKey = key; el.innerHTML = ''; el.className = 'clock n' + units.length;
+      units.forEach(function (u, i) {
+        if (i) { var c2 = document.createElement('span'); c2.className = 'colon'; c2.textContent = ':'; el.appendChild(c2); }
+        var seg = document.createElement('div'); seg.className = 'seg' + (u[0] === 's' ? ' sec' : '') + (i === 0 && units.length > 3 ? ' big' : '');
+        seg.innerHTML = '<b data-u="' + u[0] + '"></b><small>' + u[1] + '</small>';
+        el.appendChild(seg);
+      });
+    }
+    units.forEach(function (u, i) {
+      var b = el.querySelector('[data-u="' + u[0] + '"]');
+      b.textContent = (i === 0 && units.length > 3) ? c[u[0]] : pad(c[u[0]]);
+    });
+    var sb = el.querySelector('[data-u="s"]'); sb.classList.remove('pop'); void sb.offsetWidth; sb.classList.add('pop');
+  }
 
   /* =========================================================
      MILESTONES LIST
