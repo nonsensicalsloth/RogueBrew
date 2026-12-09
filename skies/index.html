@@ -355,6 +355,15 @@
     .pastruns[open] summary::after { content: ' ▲'; }
     .pastruns:not([open]) summary::after { content: ' ▼'; }
 
+    .toggle { display: flex; gap: 12px; align-items: flex-start; font-size: 9px; line-height: 2; cursor: pointer; }
+    .toggle input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+    .toggle small { font-size: 7px; }
+    .tomorrow { font-size: 7px; color: var(--dim); line-height: 2; margin-top: 10px; }
+
+    /* ---------- Reduce motion ---------- */
+    body.rm *, body.rm *::before, body.rm *::after { animation: none !important; }
+    body.rm .tile, body.rm .bar i { transition: none !important; }
+
     /* ---------- Urge patterns ---------- */
     .ph { font-size: 8px; color: var(--accent); margin: 18px 0 8px; }
     .prow { display: grid; grid-template-columns: 112px 1fr 28px; gap: 8px; align-items: center; font-size: 8px; padding: 4px 0; }
@@ -434,12 +443,13 @@
           <div class="tm" id="tHopMedal"></div>
           <button class="btn primary" data-play="hop">Play</button>
         </div>
+        <p class="tomorrow" id="tomorrowLine"></p>
         <div class="streak"><span>🔥 Daily streak: <b id="dStreak">0</b> <span id="dStreakWord">days</span></span><button class="btn ghost" id="arcadeBtn">🎮 All games</button></div>
       </div>
 
       <div class="stats" id="miniStats">
         <div class="stat best"><div class="v" id="sBest">—</div><div class="k">BEST RUN</div></div>
-        <div class="stat"><div class="v" id="sUrges">0</div><div class="k">URGES BEATEN</div></div>
+        <div class="stat"><div class="v" id="sUrges">0</div><div class="k">CRAVINGS BEATEN</div></div>
         <div class="stat" id="moneyStat" style="display:none"><div class="v" id="sMoney">$0.00</div><div class="k">MONEY SAVED</div></div>
         <div class="stat" id="drinkStat" style="display:none"><div class="v" id="sDrinks">0</div><div class="k">DRINKS SKIPPED</div></div>
       </div>
@@ -467,7 +477,7 @@
           <div class="stat"><div class="v" id="rCur">—</div><div class="k">CURRENT RUN</div></div>
           <div class="stat best"><div class="v" id="rBest">—</div><div class="k">BEST RUN</div></div>
           <div class="stat"><div class="v" id="rTotal">—</div><div class="k">ALL SOBER TIME</div></div>
-          <div class="stat"><div class="v" id="rUrges">0</div><div class="k">URGES BEATEN</div></div>
+          <div class="stat"><div class="v" id="rUrges">0</div><div class="k">CRAVINGS BEATEN</div></div>
           <div class="stat"><div class="v" id="rSurf">0</div><div class="k">SURF HIGH SCORE</div></div>
           <div class="stat"><div class="v" id="rStack">0</div><div class="k">STACK BEST (FLOORS)</div></div>
           <div class="stat"><div class="v" id="rHop">0m</div><div class="k">SKY HOP BEST</div></div>
@@ -480,7 +490,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>URGE PATTERNS</h2>
+        <h2>CRAVING PATTERNS</h2>
         <div id="patterns"></div>
       </div>
       <div class="card">
@@ -496,7 +506,7 @@
     <div class="panel" id="p-settings">
       <div class="card">
         <h2>MY REASONS</h2>
-        <p class="small dim">One per line. These show up when you hit the URGE button.</p>
+        <p class="small dim">One per line. These show up when you hit the CRAVING button.</p>
         <textarea id="reasonsBox" placeholder="Wake up clear-headed&#10;Be present for my family&#10;Save money for ..."></textarea>
         <div class="row" style="margin-top:10px"><button class="btn primary" id="saveReasons">Save reasons</button><span class="small dim" id="reasonsSaved"></span></div>
       </div>
@@ -541,6 +551,11 @@
       </div>
 
       <div class="card">
+        <h2>DISPLAY</h2>
+        <label class="toggle"><input type="checkbox" id="rmToggle"> <span>Reduce motion<br><small class="dim">Turns off confetti, flashing, pulsing and screen shake.</small></span></label>
+      </div>
+
+      <div class="card">
         <h2>DANGER ZONE</h2>
         <button class="btn danger" id="wipeBtn">Erase everything</button>
       </div>
@@ -551,18 +566,18 @@
 
 <!-- ================= URGE BUTTON ================= -->
 <div class="urge-dock" id="urgeDock" style="display:none">
-  <button class="urge-btn" id="urgeBtn">🌊 I'M HAVING AN URGE</button>
+  <button class="urge-btn" id="urgeBtn">🌊 I'M HAVING A CRAVING</button>
 </div>
 
 <!-- ================= URGE MODE ================= -->
-<div id="urge" role="dialog" aria-label="Urge mode">
+<div id="urge" role="dialog" aria-label="Craving mode">
   <div class="wrap">
     <div class="urge-head">
       <h2 id="urgeTitle">🌊 RIDE THE WAVE</h2>
       <button class="btn ghost" id="urgeClose">✕ Close</button>
     </div>
     <div id="urgeOnly">
-      <div class="wave-time">Urges build, peak, and fade like a wave. You don't have to fight it, just outlast it. Tap the button at the bottom whenever it passes.</div>
+      <div class="wave-time">Cravings build, peak, and fade like a wave. You don't have to fight it, just outlast it. Tap the button at the bottom whenever it passes.</div>
       <div class="reason" id="reasonCard"><span class="rl">REMEMBER WHY (tap for another)</span><span id="reasonText"></span></div>
     </div>
 
@@ -629,19 +644,19 @@
       <div class="card">
         <ul class="ideas">
           <li>Drink something else right now: cold seltzer, tea, a fancy soda, a big glass of ice water.</li>
-          <li>Eat something. Hunger and tiredness make urges louder.</li>
+          <li>Eat something. Hunger and tiredness make cravings louder.</li>
           <li>Text or call someone. You don't have to tell them why.</li>
           <li>Change rooms or go outside for a 10-minute walk.</li>
           <li>Take a hot shower.</li>
           <li>Keep your hands busy: a game, a puzzle, cooking, cleaning, anything.</li>
-          <li>Name it: "This is an urge. It will pass." Notice where you feel it in your body.</li>
+          <li>Name it: "This is a craving. It will pass." Notice where you feel it in your body.</li>
           <li>Think the drink through: not the first sip, but how you'd feel tomorrow morning.</li>
           <li>Need to talk to someone now? SAMHSA helpline <a href="tel:18006624357">1-800-662-4357</a> (24/7, free).</li>
         </ul>
       </div>
     </div>
 
-    <button class="btn primary passed" id="urgePassed">✓ THE URGE PASSED</button>
+    <button class="btn primary passed" id="urgePassed">✓ THE CRAVING PASSED</button>
   </div>
 </div>
 
@@ -667,7 +682,7 @@
     { id: 'h6',  t: 6 * HOUR,  icon: '🥤', name: 'Six Hours',
       text: 'Keep water nearby and eat something real. Hydration and food make everything easier.' },
     { id: 'h12', t: 12 * HOUR, icon: '🌙', name: 'Half a Day',
-      text: "Twelve hours down. If tonight gets rough, the URGE button is always at the bottom of the screen.",
+      text: "Twelve hours down. If tonight gets rough, the CRAVING button is always at the bottom of the screen.",
       felt: 'Evenings are the hardest stretch for a lot of people early on. Having a plan for the next few hours helps.' },
     { id: 'd1',  t: DAY,       icon: '☀️', name: 'Day One', warn: true,
       text: "One full day. That's the one everyone says is hardest to start.",
@@ -848,7 +863,13 @@
   }
 
   var cc = $('confetti'), cx = cc.getContext('2d'), bits = [], confRaf = 0;
+  function reduceMotion() {
+    if (S.reduceMotion === true || S.reduceMotion === false) return S.reduceMotion;
+    return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); // follow the phone's setting by default
+  }
+  function applyMotion() { document.body.classList.toggle('rm', reduceMotion()); }
   function confetti() {
+    if (reduceMotion()) return;
     cc.width = innerWidth; cc.height = innerHeight;
     var cols = ['#ffd166', '#5fd3c6', '#ff9e6b', '#e6ecff', '#ff6b8a', '#8ab4ff'];
     for (var i = 0; i < 140; i++) {
@@ -889,7 +910,7 @@
       showModal({ icon: last.icon, title: n + ' milestone' + (n > 1 ? 's' : '') + ' already unlocked!',
         sub: 'Latest: ' + last.name, body: 'Check the GOALS tab to see them. The next one will pop up the moment you hit it.', confetti: true });
     } else if (isFirst) {
-      showModal({ icon: '⏱', title: 'Clock started', body: 'Watch the seconds tick. Milestones will pop up as you reach them. When an urge hits, tap the orange button at the bottom.', buttons: [{ label: "Let's go", cls: 'gold' }] });
+      showModal({ icon: '⏱', title: 'Clock started', body: 'Watch the seconds tick. Milestones will pop up as you reach them. When a craving hits, tap the orange button at the bottom.', buttons: [{ label: "Let's go", cls: 'gold' }] });
     }
   }
 
@@ -938,6 +959,7 @@
      SCREENS / TABS
      ========================================================= */
   function showScreen() {
+    applyMotion();
     var has = !!S.start;
     $('setup').style.display = has ? 'none' : '';
     $('main').style.display = has ? '' : 'none';
@@ -1155,6 +1177,7 @@
      SETTINGS
      ========================================================= */
   function fillSettings() {
+    $('rmToggle').checked = reduceMotion();
     $('reasonsBox').value = S.reasons.join('\n');
     $('perDay').value = S.perDay || '';
     $('drinksPerDay').value = S.drinksPerDay || '';
@@ -1301,7 +1324,7 @@
   var urgeStart = 0, urgeTimer = 0, urgeTab = 'games';
 
   var DEFAULT_REASONS = [
-    'Urges peak and pass. This one will too.',
+    'Cravings peak and pass. This one will too.',
     "Tomorrow-morning you will be glad you didn't.",
     'You are building something. Look at that seconds counter.',
     "One drink isn't the plan. The plan is this run."
@@ -1383,8 +1406,8 @@
     var secs = Math.round((Date.now() - urgeStart) / 1000), mins = Math.max(1, Math.round(secs / 60));
     var entry = { t: urgeStart, d: secs, tr: [], k: 'urge' };
     S.urges++; logEntry(entry); closeUrge(); tick(true);
-    var lines = ['You rode it out.', 'Wave survived.', 'That is a win. Count it.', 'Stronger than the urge.'];
-    showModal({ icon: '🏄', title: 'URGE #' + S.urges + ' BEATEN!', sub: 'Rode it out in about ' + mins + ' min',
+    var lines = ['You rode it out.', 'Wave survived.', 'That is a win. Count it.', 'Stronger than the craving.'];
+    showModal({ icon: '🏄', title: 'CRAVING #' + S.urges + ' BEATEN!', sub: 'Rode it out in about ' + mins + ' min',
       body: lines[S.urges % lines.length] + ' Each one you beat makes the next one a little easier.', confetti: true,
       build: function (m) { triggerPicker(m, 'What set it off? (optional, pick any)'); },
       buttons: [{ label: 'Skip', cls: 'ghost' }, { label: 'Save', cls: 'gold', fn: function (m) { entry.tr = m._sel.slice(); save(); } }] });
@@ -1436,7 +1459,7 @@
     var log = S.urgeLog || [], urges = log.filter(function (e) { return e.k === 'urge'; }), slips = log.filter(function (e) { return e.k === 'slip'; });
     if (log.length < 3) {
       var p = document.createElement('p'); p.className = 'small dim';
-      p.textContent = log.length ? 'Logged ' + log.length + ' so far. Patterns show up after 3. Tap what set it off each time you beat an urge.' : 'Each time you beat an urge, tap what set it off. After a few, your patterns show up here.';
+      p.textContent = log.length ? 'Logged ' + log.length + ' so far. Patterns show up after 3. Tap what set it off each time you beat a craving.' : 'Each time you beat a craving, tap what set it off. After a few, your patterns show up here.';
       el.appendChild(p); return;
     }
     function h3(t) { var h = document.createElement('div'); h.className = 'ph'; h.textContent = t; el.appendChild(h); }
@@ -1448,9 +1471,9 @@
     log.forEach(function (e) { var d = new Date(e.t); parts[partOf(d.getHours())]++; days[d.getDay()]++; });
     var topDay = days.indexOf(Math.max.apply(null, days)), topPart = parts.indexOf(Math.max.apply(null, parts));
     sum.innerHTML = '';
-    sum.textContent = urges.length + (urges.length === 1 ? ' urge' : ' urges') + ' logged' + (slips.length ? ', ' + slips.length + (slips.length === 1 ? ' slip' : ' slips') : '') +
+    sum.textContent = urges.length + (urges.length === 1 ? ' craving' : ' cravings') + ' logged' + (slips.length ? ', ' + slips.length + (slips.length === 1 ? ' slip' : ' slips') : '') +
       '. Hardest: ' + DAYS[topDay] + ' ' + PARTS[topPart][0].split(' ')[1].toLowerCase() + 's' +
-      (avg ? '. Average urge passes in about ' + Math.max(1, Math.round(avg / 60)) + ' min.' : '.');
+      (avg ? '. Average craving passes in about ' + Math.max(1, Math.round(avg / 60)) + ' min.' : '.');
     el.appendChild(sum);
     // triggers
     var counts = {};
@@ -1509,7 +1532,7 @@
   /* =========================================================
      URGE SURF  (canvas game)
      The storm (wave height, rain, dark sky) is tied to how long
-     you've been in urge mode: it calms to a sunrise over 15 min.
+     you've been surfing: it clears to a sunrise over ~5 min of play.
      ========================================================= */
   var cv = $('game'), g = cv.getContext('2d'), W = 320, H = 180;
   g.imageSmoothingEnabled = false;
@@ -1675,7 +1698,7 @@
   function draw() {
     var I = G.I, calm = 1 - I;
     g.save();
-    if (G.shake > 0) g.translate((Math.random() - .5) * 4 | 0, (Math.random() - .5) * 4 | 0);
+    if (G.shake > 0 && !reduceMotion()) g.translate((Math.random() - .5) * 4 | 0, (Math.random() - .5) * 4 | 0);
 
     // sky: stormy purple -> sunrise, in pixel bands
     var topC = mix('#120c24', '#3d5aa8', calm), botC = mix('#3c2a55', '#ffb37a', calm);
@@ -1759,7 +1782,7 @@
 
     if (!G.started) {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(40, 52, 240, 66);
-      text('URGE SURF', W / 2, 60, '#ffd166');
+      text('WAVE SURF', W / 2, 60, '#ffd166');
       text('TAP OR SPACE TO JUMP', W / 2, 80, '#e6ecff');
       text('TAP AGAIN = DOUBLE JUMP', W / 2, 94, '#8a96b8');
       text('BEST ' + fmtNum(S.surfBest), W / 2, 106, '#5fd3c6');
@@ -2067,14 +2090,17 @@
     return S.daily;
   }
   // Today's twist = a pair of modifiers. Cycles through every pair before repeating.
-  function dailyMod(game) {
-    var key = todayStr() + game;
-    if (dailyMod.cache && dailyMod.cache.key === key) return dailyMod.cache.mod;
-    var list = combosFor(game), pair = list[dayNumber() % list.length];
+  function modForDay(game, dayN) {
+    var list = combosFor(game), pair = list[dayN % list.length];
     var a = MODS[game][pair[0]], b = MODS[game][pair[1]], mod = { n: a.n + ' + ' + b.n, t: a.t + ' · ' + b.t, d: a.d * b.d };
     [a, b].forEach(function (m) { for (var k in m) if (['n', 't', 'd', 'x'].indexOf(k) < 0) mod[k] = (k === 'speed' && mod.speed) ? mod.speed * m[k] : m[k]; });
-    dailyMod.cache = { key: key, mod: mod };
     return mod;
+  }
+  var modCache = {};
+  function dailyMod(game) {
+    var key = todayStr() + game;
+    if (!modCache[key]) modCache[key] = modForDay(game, dayNumber());
+    return modCache[key];
   }
   function medalsToday(game) {
     var d = dailyMod(game).d;
@@ -2127,6 +2153,7 @@
       $(a[1]).textContent = (x.tries ? 'Best ' + fmtNum(x.best) + UNIT[a[0]] + ' · ' + x.tries + (x.tries === 1 ? ' try' : ' tries') : 'Not played yet') + ' · ' + mod.n;
       $(a[2]).textContent = MEDAL_ICON[x.medal] || '';
     });
+    $('tomorrowLine').textContent = 'Tomorrow: 🗼 ' + modForDay('stack', dayNumber() + 1).n + ' · ☁️ ' + modForDay('hop', dayNumber() + 1).n;
     var st = liveStreak();
     $('dStreak').textContent = st; $('dStreakWord').textContent = st === 1 ? 'day' : 'days';
     var now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -2324,7 +2351,7 @@
       if (y > TH || y < -BH) continue;
       drawBlock(s.floors[i].x, y, s.floors[i].w, i === 0 ? '#59607a' : blockColor(i, s));
     }
-    if (s.flash > 0) { var tp = s.floors[n - 1]; t2.fillStyle = 'rgba(255,255,255,' + (s.flash * 3).toFixed(2) + ')'; t2.fillRect(Math.round(tp.x), Math.round(GROUND - (n - 1) * BH + s.cam), Math.round(tp.w), BH); }
+    if (s.flash > 0 && !reduceMotion()) { var tp = s.floors[n - 1]; t2.fillStyle = 'rgba(255,255,255,' + (s.flash * 3).toFixed(2) + ')'; t2.fillRect(Math.round(tp.x), Math.round(GROUND - (n - 1) * BH + s.cam), Math.round(tp.w), BH); }
     if (s.cur && !s.over) drawBlock(s.cur.x, GROUND - n * BH + s.cam, s.cur.w, blockColor(n, s));
     s.debris.forEach(function (d) { drawBlock(d.x, d.y, d.w, d.c); });
     s.parts.forEach(function (q) { t2.fillStyle = q.c; t2.fillRect(Math.round(q.x), Math.round(q.y), 2, 2); });
@@ -2489,9 +2516,12 @@
     }
   }
 
+  $('rmToggle').onchange = function () { S.reduceMotion = this.checked; save(); applyMotion(); };
+
   /* =========================================================
      BOOT
      ========================================================= */
+  applyMotion();
   gReset();
   showScreen();
 
