@@ -1565,7 +1565,7 @@
   function gReset() {
     G = { t: 0, dist: 0, stars: 0, lives: 3, inv: 0, scroll: 0, obs: [], parts: [], spawn: 120, shake: 0,
       started: false, over: false, newBest: false, I: intensity(), clouds: [], rain: [],
-      p: { x: 64, y: 0, vy: 0, ground: true, jumps: 0 } };
+      p: { x: 64, y: 0, vy: 0, ground: true, jumps: 0, flip: -1 } };
     for (var i = 0; i < 6; i++) G.clouds.push({ x: Math.random() * W, y: 10 + Math.random() * 50, w: 20 + Math.random() * 30, sp: 4 + Math.random() * 6 });
     for (var j = 0; j < 60; j++) G.rain.push({ x: Math.random() * W, y: Math.random() * H });
     G.p.y = surf(G.p.x);
@@ -1577,7 +1577,7 @@
     if (G.over) { if (G.overT > .6) { gReset(); G.started = true; } return; }
     var p = G.p;
     if (p.ground) { p.vy = -175; p.ground = false; p.jumps = 1; puff(p.x, p.y, '#cfefff', 6); }
-    else if (p.jumps < 2) { p.vy = -150; p.jumps = 2; puff(p.x, p.y, '#ffffff', 4); }
+    else if (p.jumps < 2) { p.vy = -150; p.jumps = 2; p.flip = 0; puff(p.x, p.y, '#ffffff', 4); }
   }
   function puff(x, y, c, n) {
     for (var i = 0; i < n; i++) G.parts.push({ x: x, y: y, vx: (Math.random() - .5) * 60, vy: -Math.random() * 50, life: .5 + Math.random() * .3, c: c });
@@ -1626,9 +1626,15 @@
     if (p.ground) p.y = sy;
     else {
       p.vy += 430 * dt; p.y += p.vy * dt;
-      if (p.y >= sy) { p.y = sy; p.ground = true; p.jumps = 0; p.vy = 0; puff(p.x, p.y, '#cfefff', 5); }
+      if (p.y >= sy) { p.y = sy; p.ground = true; p.jumps = 0; p.vy = 0; p.flip = -1; puff(p.x, p.y, '#cfefff', 5); }
     }
 
+    if (p.flip >= 0) { // forward flip on double jump
+      p.flip += dt / .45;
+      if (Math.random() < .6) G.parts.push({ x: p.x + (Math.random() - .5) * 8, y: p.y - 6 + (Math.random() - .5) * 8,
+        vx: -30 - Math.random() * 30, vy: (Math.random() - .5) * 20, life: .3 + Math.random() * .2, c: Math.random() < .5 ? '#ffd166' : '#ffffff' });
+      if (p.flip >= 1) p.flip = -1;
+    }
     G.spawn -= speed * dt;
     if (G.spawn <= 0) spawn();
 
@@ -1721,7 +1727,14 @@
 
     // player
     var p = G.p;
-    if (!(G.inv > 0 && Math.floor(G.inv * 10) % 2)) spr(SURFER, SURF_PAL, p.x - 5, p.y - 12);
+    if (!(G.inv > 0 && Math.floor(G.inv * 10) % 2)) {
+      if (p.flip >= 0) {
+        var ease = 1 - Math.pow(1 - p.flip, 2); // fast start, smooth finish
+        g.save(); g.translate(Math.round(p.x), Math.round(p.y - 6)); g.rotate(ease * Math.PI * 2);
+        spr(SURFER, SURF_PAL, -5, -6);
+        g.restore();
+      } else spr(SURFER, SURF_PAL, p.x - 5, p.y - 12);
+    }
 
     // particles
     G.parts.forEach(function (q) { g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), 2, 2); });
