@@ -45888,10 +45888,6 @@ void main() {
     colBox((W3 - 42) / 2, 1, D2 + 14, W3 / 2 + 27, 1, 0.2);
     colBox(-48, 1, D2 + 7, 0.2, 1, 7);
     colBox(W3 + 6, 1, D2 + 7, 0.2, 1, 7);
-    const sky = new Mesh(new PlaneGeometry(W3 + 80, 18), M2.sky);
-    sky.position.set((W3 - 42) / 2, 8, D2 + 14.2);
-    sky.rotation.y = Math.PI;
-    scene.add(sky);
     for (let i2 = 0; i2 < 21; i2++) box(0.06, 1.8, 0.06, M2.darkGrey, -48 + i2 * 4.7, 0.9, D2 + 14, { col: false, shadow: false });
     box(W3 + 54, 0.04, 0.04, M2.darkGrey, (W3 - 42) / 2, 1.75, D2 + 14, { col: false, shadow: false });
     const T2 = 0.25;
@@ -48825,8 +48821,8 @@ void main() {
     helixUpL: { ...helix(1.8, -1, 1, "Booster spiral up L", "\u{1F300}", 0.45), booster: true, lift: true, boostTo: 4.4 },
     helixUpR: { ...helix(1.8, -1, -1, "Booster spiral up R", "\u{1F300}", 0.45), booster: true, lift: true, boostTo: 4.4 },
     short: { label: "Short straight", icon: "\u25AA", segs: 2, sample: (u2) => ({ p: V2(0, 0, 0.75 * u2), t: V2(0, 0, 1), up: Y2.clone() }), exit: { pos: [0, 0, 0.75], yaw: 0 } },
-    corkL: loop(1.95, "Corkscrew loop L", "\u{1F32A}", 2.4),
-    corkR: loop(1.95, "Corkscrew loop R", "\u{1F32A}", -2.4),
+    corkL: loop(1.95, "Corkscrew loop L", "\u{1F32A}", 1.5),
+    corkR: loop(1.95, "Corkscrew loop R", "\u{1F32A}", -1.5),
     wallL: wallTwist(7, 82, 1, "Wall ride L", "\u25E2"),
     wallR: wallTwist(7, 82, -1, "Wall ride R", "\u25E3"),
     twistKickL: twistKick(2.4, 0.55, 32, 1, 4.5, "Twist kicker L", "\u2934"),
@@ -49894,8 +49890,19 @@ void main() {
     renderer.shadowMap.type = PCFSoftShadowMap;
     $2("#app").appendChild(renderer.domElement);
     const scene2 = new Scene();
-    scene2.background = new Color(13620955);
-    scene2.fog = new Fog(13620955, 40, 95);
+    scene2.background = new Color(9413555);
+    scene2.fog = new Fog(10136504, 45, 120);
+    const skyDome = new Mesh(new SphereGeometry(300, 32, 16), new ShaderMaterial({
+      side: BackSide,
+      depthWrite: false,
+      fog: false,
+      vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "varying vec3 vD; void main(){ float h = clamp(vD.y, -0.2, 1.0); vec3 hor = vec3(0.60, 0.67, 0.73), zen = vec3(0.30, 0.45, 0.66), gnd = vec3(0.42, 0.45, 0.47); vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, gnd, -h * 5.0); gl_FragColor = vec4(c, 1.0); }"
+    }));
+    skyDome.renderOrder = -10;
+    skyDome.frustumCulled = false;
+    skyDome.userData.keepLive = true;
+    scene2.add(skyDome);
     const pmrem = new PMREMGenerator(renderer);
     const envMap2 = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     const camera = new PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 200);
@@ -49951,6 +49958,9 @@ void main() {
             if ("envMapIntensity" in m2) m2.envMapIntensity = 0.12;
           }
         }
+      });
+      scene2.traverse((o2) => {
+        if (o2.isMesh && [].concat(o2.material).some((m2) => m2 && m2.name.split(".")[0] === "sky")) o2.visible = false;
       });
       scene2.traverse((o2) => {
         if (o2.isMesh) {
@@ -50922,6 +50932,7 @@ void main() {
       best = Math.max(best, mph);
       $2("#best").textContent = Math.round(best);
       $2("#boostInd").classList.toggle("on", car.boostT > 0 || input.boost);
+      skyDome.position.copy(camera.position);
       composer.render(dt);
       requestAnimationFrame(frame);
     }
