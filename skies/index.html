@@ -390,6 +390,54 @@
     #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
     a { color: var(--accent); }
     .foot { text-align: center; font-size: 7px; color: var(--dim); margin-top: 18px; line-height: 2; }
+
+    /* =========================================================
+       READABILITY: sentences use a clean, readable font at real sizes.
+       The pixel font stays for titles, numbers, labels and buttons.
+       ========================================================= */
+    :root { --read: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .small, .foot, .note, .ms .tx, .msd span, .modal .mb, .ideas li, .wave-time, .daily-line, .trow small,
+    .hist li, .prow .pl, .lks, .unl, .tomorrow, #reasonText, .nag p, .toggle span, .toggle small, .srcs,
+    .board-over .s, #tallHint, .breath-box p, .dex + p, #g-locker > p, #patterns p {
+      font-family: var(--read); letter-spacing: 0;
+    }
+    .small { font-size: 14px; line-height: 1.55; }
+    .foot { font-size: 12.5px; line-height: 1.6; }
+    .note { font-size: 14px; line-height: 1.6; }
+    .ms .tx { font-size: 14px; line-height: 1.6; }
+    .msd span { font-size: 14px; line-height: 1.6; display: block; }
+    .msd b { font-size: 8px; }
+    .modal .mb { font-size: 15px; line-height: 1.6; }
+    .ideas li { font-size: 15px; line-height: 1.55; }
+    .wave-time { font-size: 14px; line-height: 1.55; }
+    .daily-line { font-size: 13px; line-height: 1.6; }
+    .trow .tn small { font-size: 12.5px; line-height: 1.5; font-family: var(--read); letter-spacing: 0; }
+    .hist li { font-size: 13.5px; align-items: center; }
+    .prow { font-size: 13px; grid-template-columns: 120px 1fr 28px; }
+    .prow .pc { font-size: 12px; }
+    .lks { font-size: 11.5px; line-height: 1.35; }
+    .lkn { font-size: 8px; }
+    .unl { font-size: 12.5px; }
+    .tomorrow { font-size: 12.5px; }
+    #reasonText { font-size: 16px; line-height: 1.5; }
+    .reason .rl { font-size: 8px; }
+    .nag p { font-size: 14px; line-height: 1.5; }
+    .toggle span { font-size: 15px; line-height: 1.5; }
+    .toggle small { font-size: 12.5px; }
+    .srcs { font-size: 12.5px; line-height: 1.6; }
+    .board-over .s { font-size: 13px; line-height: 1.6; }
+    .stat .k { font-size: 8px; }
+    .ms .when { font-size: 8px; }
+    .ms .nm { font-size: 10px; }
+    .tab, .chip { font-size: 9px; }
+    .clock .seg small { font-size: 8px; }
+    .next .top { font-size: 9px; }
+    .grow-top .sc .k { font-size: 7px; }
+    .today h2 small { font-size: 8px; }
+    label.lbl { font-size: 9px; }
+    /* 16px+ inputs stop iPhones from zooming in when you tap a field */
+    input[type=datetime-local], input[type=number], textarea { font-size: 16px; font-family: var(--read); }
+    #backupBox { font-size: 12px !important; font-family: ui-monospace, Menlo, Consolas, monospace; }
   </style>
 </head>
 <body>
@@ -925,6 +973,7 @@
 
   function beginRun(startMs, isFirst) {
     S.start = startMs; S.seen = []; S.recordShown = false;
+    var clockTab = document.querySelector('[data-tab=clock]'); if (clockTab) clockTab.click(); // always land on the clock
     var n = markPassedSilently();
     save(); showScreen();
     if (n > 0) {
@@ -1304,7 +1353,10 @@
           toast('♻️ <b>Backup restored</b>');
         } }] });
     }).catch(function () {
-      showModal({ icon: '⚠️', title: "That code didn't work", body: 'Make sure you copied the whole thing. It starts with CS1.', buttons: [{ label: 'OK' }] });
+      var old = /CS1\./.test(code || '') && typeof DecompressionStream !== 'function';
+      showModal({ icon: '⚠️', title: "That code didn't work",
+        body: old ? "This browser is too old to open compressed backups. Try updating it, or restore in a newer browser (Chrome, Safari 16.4+)." : 'Make sure you copied the whole thing. It starts with CS1.',
+        buttons: [{ label: 'OK' }] });
     });
   }
   function showPasteBox() {
@@ -1349,7 +1401,9 @@
   $('wipeBtn').onclick = function () {
     showModal({ icon: '⚠️', title: 'Erase everything?', body: 'This deletes your timer, records, and settings from this device. It cannot be undone.',
       buttons: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Erase', cls: 'danger', fn: function () {
-        try { localStorage.removeItem(KEY); } catch (e) {} S = defaults(); showScreen();
+        try { localStorage.removeItem(KEY); } catch (e) {} S = defaults();
+        if (GR.built) { growNew(); renderDex(); }
+        showScreen();
       } }] });
   };
 
@@ -1630,7 +1684,13 @@
   var GAME_LABEL = { surf: '🏄 Surf', stack: '🗼 Stack', hop: '☁️ Sky Hop' };
   function msById(id) { for (var i = 0; i < MILESTONES.length; i++) if (MILESTONES[i].id === id) return MILESTONES[i]; return null; }
   function bestEver() { return Math.max(bestPast(), elapsed()); }
-  function isUnlocked(item) { return !item.u || bestEver() >= msById(item.u).t; }
+  function isUnlocked(item) {
+    if (!item.u) return true;
+    if (!S.unl) S.unl = [];
+    if (S.unl.indexOf(item.u) >= 0) return true;
+    if (bestEver() >= msById(item.u).t) { S.unl.push(item.u); save(); return true; } // earned: keep forever
+    return false;
+  }
   function skin(game) {
     var list = COSMETICS[game], id = (S.equip || {})[game];
     for (var i = 0; i < list.length; i++) if (list[i].id === id && isUnlocked(list[i])) return list[i];
@@ -2231,6 +2291,10 @@
   // Called whenever a Stack/Hop run ends. Returns info for the game-over screen.
   function finishRun(game, sc) {
     var info = { newBest: false, medalUp: 0 };
+    if (T.mode === 'daily' && T.s && T.s.day && T.s.day !== todayStr()) {
+      toast("🌙 That run started yesterday, so it didn't count. New challenge is up!");
+      renderDailyLine(); return info;
+    }
     if (T.mode === 'daily') {
       var d = ensureDaily()[game];
       d.tries++;
@@ -2401,7 +2465,7 @@
   function stackNew() {
     var mod = T.mode === 'daily' ? dailyMod('stack') : { n: 'Endless' };
     var w0 = mod.width || 100;
-    var s = { mod: mod, w0: w0, floors: [{ x: (TW - w0) / 2, w: w0, c: 0 }], cur: null, score: 0, combo: 0,
+    var s = { day: todayStr(), mod: mod, w0: w0, floors: [{ x: (TW - w0) / 2, w: w0, c: 0 }], cur: null, score: 0, combo: 0,
       cam: 0, debris: [], parts: [], msg: '', msgT: 0, started: false, over: false, overT: 0, info: null, hue: 190, flash: 0,
       rng: T.mode === 'daily' ? mulberry32(hashStr(todayStr() + ':stack')) : Math.random };
     stackSpawn(s);
@@ -2541,7 +2605,7 @@
   var JUMP = -345, SPRING = -580, GRAV = 640, PW = 30;
   function hopNew() {
     var mod = T.mode === 'daily' ? dailyMod('hop') : { n: 'Endless' };
-    var s = { mod: mod, p: { x: TW / 2, y: 280, vx: 0, vy: JUMP, sq: 0 }, plats: [], cam: 0, maxH: 0, score: 0,
+    var s = { day: todayStr(), mod: mod, p: { x: TW / 2, y: 280, vx: 0, vy: JUMP, sq: 0 }, plats: [], cam: 0, maxH: 0, score: 0,
       nextY: 300, started: false, over: false, overT: 0, parts: [], info: null, items: [], zone: 0, banner: null,
       rng: T.mode === 'daily' ? mulberry32(hashStr(todayStr() + ':hop')) : Math.random };
     s.grav = GRAV * (mod.grav || 1); s.pw = Math.round(PW * (mod.pw || 1));
