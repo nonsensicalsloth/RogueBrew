@@ -2000,19 +2000,44 @@
   /* =========================================================
      DAILY CHALLENGES
      ========================================================= */
-  var MEDALS = { stack: [10, 25, 40], hop: [100, 300, 600] };
+
   var MEDAL_ICON = ['', '🥉', '🥈', '🥇'], MEDAL_NAME = ['', 'Bronze', 'Silver', 'Gold'], MEDAL_KEY = ['', 'b', 's', 'g'];
   var UNIT = { stack: ' floors', hop: 'm' };
+  // Daily twists. d = difficulty multiplier for medal targets (<1 = harder day, lower targets).
   var MODS = {
     stack: [
-      { n: 'Classic' }, { n: 'Speedy', speed: 1.3 }, { n: 'Narrow', width: 70 },
-      { n: 'Wobbly', jitter: 1 }, { n: 'Giant', width: 140, speed: 1.2 }
+      { n: 'Speedy',     t: 'Blocks slide faster',               speed: 1.3,  d: .75 },
+      { n: 'Narrow',     t: 'Start with a skinny block',         width: 70,   d: .8,  x: 'Giant' },
+      { n: 'Giant',      t: 'Start with a huge block',           width: 140,  d: 1.3, x: 'Narrow' },
+      { n: 'Wobbly',     t: 'Every block moves at its own speed', jitter: 1,  d: .85 },
+      { n: 'Rush',       t: 'Speed ramps up twice as fast',      rush: 1,     d: .8 },
+      { n: 'No Regrow',  t: 'Perfect combos don\'t grow it back', noGrow: 1, d: .85 },
+      { n: 'One Way',    t: 'Every block comes from the left',   oneSide: 1,  d: 1.1 },
+      { n: 'Zen',        t: 'Slow blocks, but a smaller start',  speed: .75, width: 80, d: 1, x: 'Giant' }
     ],
     hop: [
-      { n: 'Classic' }, { n: 'Bouncy', spring: 2.5 }, { n: 'Crumbly', brk: 2.2 },
-      { n: 'Windy', mov: 2.2 }, { n: 'Sparse', gap: 1.15 }
+      { n: 'Bouncy',       t: 'Lots more springs',              spring: 2.5, d: 1.3 },
+      { n: 'Crumbly',      t: 'Way more crumbly clouds',        brk: 2.2,    d: .9 },
+      { n: 'Windy',        t: 'More clouds drift sideways',     mov: 2.2,    d: .85 },
+      { n: 'Sparse',       t: 'Bigger gaps between clouds',     gap: 1.15,   d: .8 },
+      { n: 'Moon Gravity', t: 'Floaty, high jumps',             grav: .72,   d: 1.25, x: 'Heavy' },
+      { n: 'Heavy',        t: 'Stronger gravity, lower jumps',  grav: 1.15,  d: .8,  x: 'Moon Gravity' },
+      { n: 'Tiny Clouds',  t: 'Smaller clouds to land on',      pw: .75,     d: .8 },
+      { n: 'Ice',          t: 'Slippery steering',              ice: 1,      d: .85 }
     ]
   };
+  var BASE_MEDALS = { stack: [10, 25, 40], hop: [100, 300, 600] };
+  var comboCache = {};
+  function combosFor(game) { // every compatible pair, in a fixed shuffled order
+    if (comboCache[game]) return comboCache[game];
+    var L = MODS[game], out = [];
+    for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++)
+      if (L[i].x !== L[j].n && L[j].x !== L[i].n) out.push([i, j]);
+    var r = mulberry32(hashStr('clearskies-' + game));
+    for (var k = out.length - 1; k > 0; k--) { var q = Math.floor(r() * (k + 1)), tmp = out[k]; out[k] = out[q]; out[q] = tmp; }
+    return (comboCache[game] = out);
+  }
+  function dayNumber() { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
 
   function dateStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function todayStr() { return dateStr(new Date()); }
@@ -2034,8 +2059,21 @@
     }
     return S.daily;
   }
-  function dailyMod(game) { return MODS[game][hashStr(todayStr() + ':mod:' + game) % MODS[game].length]; }
-  function medalFor(game, sc) { var m = MEDALS[game], l = 0; for (var i = 0; i < 3; i++) if (sc >= m[i]) l = i + 1; return l; }
+  // Today's twist = a pair of modifiers. Cycles through every pair before repeating.
+  function dailyMod(game) {
+    var key = todayStr() + game;
+    if (dailyMod.cache && dailyMod.cache.key === key) return dailyMod.cache.mod;
+    var list = combosFor(game), pair = list[dayNumber() % list.length];
+    var a = MODS[game][pair[0]], b = MODS[game][pair[1]], mod = { n: a.n + ' + ' + b.n, t: a.t + ' · ' + b.t, d: a.d * b.d };
+    [a, b].forEach(function (m) { for (var k in m) if (['n', 't', 'd', 'x'].indexOf(k) < 0) mod[k] = (k === 'speed' && mod.speed) ? mod.speed * m[k] : m[k]; });
+    dailyMod.cache = { key: key, mod: mod };
+    return mod;
+  }
+  function medalsToday(game) {
+    var d = dailyMod(game).d;
+    return BASE_MEDALS[game].map(function (v) { var x = v * d; return game === 'hop' ? Math.round(x / 10) * 10 : Math.round(x); });
+  }
+  function medalFor(game, sc) { var m = medalsToday(game), l = 0; for (var i = 0; i < 3; i++) if (sc >= m[i]) l = i + 1; return l; }
   function liveStreak() { return (S.dLast === todayStr() || S.dLast === yesterdayStr()) ? S.dStreak : 0; }
 
   // Called whenever a Stack/Hop run ends. Returns info for the game-over screen.
@@ -2065,7 +2103,7 @@
     if (info.medalUp) {
       setTimeout(function () {
         showModal({ icon: MEDAL_ICON[info.medalUp], title: MEDAL_NAME[info.medalUp].toUpperCase() + ' MEDAL!', sub: "Today's " + (game === 'stack' ? 'Stack' : 'Sky Hop') + ' challenge',
-          body: info.medalUp < 3 ? 'Next: ' + MEDAL_ICON[info.medalUp + 1] + ' ' + MEDAL_NAME[info.medalUp + 1] + ' at ' + MEDALS[game][info.medalUp] + UNIT[game] + '.' : 'Top medal today. Come back tomorrow for a new challenge.',
+          body: info.medalUp < 3 ? 'Next: ' + MEDAL_ICON[info.medalUp + 1] + ' ' + MEDAL_NAME[info.medalUp + 1] + ' at ' + medalsToday(game)[info.medalUp] + UNIT[game] + '.' : 'Top medal today. Come back tomorrow for a new challenge.',
           confetti: true });
       }, 500);
     }
@@ -2094,8 +2132,10 @@
     var el = $('dailyLine');
     document.querySelectorAll('[data-mode]').forEach(function (c) { c.classList.toggle('on', c.dataset.mode === T.mode); });
     if (T.mode === 'daily') {
-      var x = ensureDaily()[g2], mod = dailyMod(g2), nm = x.medal < 3 ? MEDALS[g2][x.medal] : null;
-      el.innerHTML = 'TODAY: <b>' + mod.n.toUpperCase() + '</b> · best <b>' + fmtNum(x.best) + '</b> ' + (MEDAL_ICON[x.medal] || '') +
+      var x = ensureDaily()[g2], mod = dailyMod(g2), nm = x.medal < 3 ? medalsToday(g2)[x.medal] : null;
+      var md = medalsToday(g2);
+      el.innerHTML = 'TODAY: <b>' + mod.n.toUpperCase() + '</b><br>' + mod.t + '<br>🥉' + md[0] + ' 🥈' + md[1] + ' 🥇' + md[2] + UNIT[g2] +
+        '<br>best <b>' + fmtNum(x.best) + '</b> ' + (MEDAL_ICON[x.medal] || '') +
         ' · tries ' + x.tries + (nm ? '<br>Next: ' + MEDAL_ICON[x.medal + 1] + ' at ' + nm + UNIT[g2] : '<br>All medals earned today!');
     } else {
       el.innerHTML = 'ENDLESS · best <b>' + fmtNum(S[g2 + 'Best']) + '</b>' + UNIT[g2] + '<br>Same rules every time. Beat your record.';
@@ -2201,8 +2241,8 @@
   function blockColor(i, s) { return 'hsl(' + ((s.hue + i * 11) % 360) + ',60%,' + (58 + (i % 2) * 4) + '%)'; }
   function stackSpawn(s) {
     var top = s.floors[s.floors.length - 1], n = s.floors.length;
-    var dir = n % 2 ? 1 : -1;
-    var sp = Math.min(220, 62 + n * 2.6) * (s.mod.speed || 1);
+    var dir = s.mod.oneSide ? 1 : (n % 2 ? 1 : -1);
+    var sp = Math.min(s.mod.rush ? 250 : 220, 62 + n * 2.6 * (s.mod.rush ? 2 : 1)) * (s.mod.speed || 1);
     if (s.mod.jitter) sp *= .7 + s.rng() * .7;
     s.cur = { x: dir > 0 ? -top.w : TW, w: top.w, dir: dir, sp: sp };
   }
@@ -2213,7 +2253,7 @@
     if (Math.abs(off) <= 3) {
       s.combo++;
       var nx = top.x, nw = top.w;
-      if (s.combo >= 3 && nw < s.w0) { var grow = Math.min(8, s.w0 - nw); nw += grow; nx -= grow / 2; }
+      if (s.combo >= 3 && nw < s.w0 && !s.mod.noGrow) { var grow = Math.min(8, s.w0 - nw); nw += grow; nx -= grow / 2; }
       s.floors.push({ x: nx, w: nw });
       s.msg = s.combo >= 3 ? 'PERFECT x' + s.combo + '!' : 'PERFECT!'; s.msgT = 1; s.flash = .25;
       for (var i = 0; i < 14; i++) s.parts.push({ x: nx + Math.random() * nw, y: yScreen, vx: (Math.random() - .5) * 80, vy: -Math.random() * 90, life: .6, c: '#fff6cf' });
@@ -2267,7 +2307,7 @@
       ttext(label, TW - 3, y - 9, col, 6, 'right');
     }
     if (best > 0) lineAt(best, '#5fd3c6', 'BEST');
-    if (T.mode === 'daily') MEDALS.stack.forEach(function (m, i) { if (m !== best) lineAt(m, ['#d08a4a', '#c8d0e0', '#ffd166'][i], MEDAL_NAME[i + 1].toUpperCase()); });
+    if (T.mode === 'daily') medalsToday('stack').forEach(function (m, i) { if (m !== best) lineAt(m, ['#d08a4a', '#c8d0e0', '#ffd166'][i], MEDAL_NAME[i + 1].toUpperCase()); });
     // ground
     var gy = Math.round(GROUND + BH + s.cam);
     if (gy < TH) { t2.fillStyle = '#2c3a5a'; t2.fillRect(0, gy, TW, TH - gy); t2.fillStyle = '#3f5280'; t2.fillRect(0, gy, TW, 2); }
@@ -2309,16 +2349,18 @@
     var s = { mod: mod, p: { x: TW / 2, y: 280, vx: 0, vy: JUMP, sq: 0 }, plats: [], cam: 0, maxH: 0, score: 0,
       nextY: 300, started: false, over: false, overT: 0, parts: [], info: null,
       rng: T.mode === 'daily' ? mulberry32(hashStr(todayStr() + ':hop')) : Math.random };
+    s.grav = GRAV * (mod.grav || 1); s.pw = Math.round(PW * (mod.pw || 1));
     s.plats.push({ x: 0, y: 300, w: TW, k: 'ground' });
     hopGen(s);
     return s;
   }
   function hopGen(s) {
-    var r = s.rng, m = s.mod;
+    var r = s.rng, m = s.mod, PW = s.pw;
+    var jumpH = JUMP * JUMP / (2 * s.grav), cap = jumpH * .85; // never generate an impossible gap
     while (s.nextY > s.cam - 80) {
       var h = Math.max(0, 300 - s.nextY);
       var gMin = Math.min(52, 26 + h * .006) * (m.gap || 1), gMax = Math.min(78, gMin + 22) * (m.gap || 1);
-      gMax = Math.min(gMax, 82);
+      gMax = Math.min(gMax, 82, cap); gMin = Math.min(gMin, gMax - 6);
       var y = s.nextY - (gMin + r() * (gMax - gMin));
       var x = r() * (TW - PW);
       var roll = r(), k = 'n';
@@ -2341,16 +2383,16 @@
     if (p.sq > 0) p.sq -= dt;
     if (s.over) { s.overT += dt; return; }
     if (!s.started) { // idle bounce on the ground
-      p.vy += GRAV * dt; p.y += p.vy * dt; if (p.y >= 300) { p.y = 300; p.vy = JUMP * .6; p.sq = .12; }
+      p.vy += s.grav * dt; p.y += p.vy * dt; if (p.y >= 300) { p.y = 300; p.vy = JUMP * .6; p.sq = .12; }
       return;
     }
     // steering
-    if (T.hold) p.vx += T.hold * 900 * dt; else p.vx *= Math.pow(.02, dt);
+    if (T.hold) p.vx += T.hold * (s.mod.ice ? 420 : 900) * dt; else p.vx *= Math.pow(s.mod.ice ? .45 : .02, dt);
     p.vx = Math.max(-150, Math.min(150, p.vx));
     p.x += p.vx * dt;
     if (p.x < -6) p.x = TW + 6; if (p.x > TW + 6) p.x = -6;
     var prevY = p.y;
-    p.vy += GRAV * dt; p.y += p.vy * dt;
+    p.vy += s.grav * dt; p.y += p.vy * dt;
     if (p.vy > 0) {
       for (var i = 0; i < s.plats.length; i++) {
         var pl = s.plats[i];
@@ -2392,7 +2434,7 @@
       ttext(label, TW - 3, y - 9, col, 6, 'right');
     }
     if (best > 0) lineAt(best, '#5fd3c6', 'BEST ' + best + 'M');
-    if (T.mode === 'daily') MEDALS.hop.forEach(function (m, i) { if (m !== best) lineAt(m, ['#d08a4a', '#c8d0e0', '#ffd166'][i], MEDAL_NAME[i + 1].toUpperCase()); });
+    if (T.mode === 'daily') medalsToday('hop').forEach(function (m, i) { if (m !== best) lineAt(m, ['#d08a4a', '#c8d0e0', '#ffd166'][i], MEDAL_NAME[i + 1].toUpperCase()); });
     // platforms
     s.plats.forEach(function (pl) {
       var x = Math.round(pl.x), y = Math.round(pl.y - cam);
