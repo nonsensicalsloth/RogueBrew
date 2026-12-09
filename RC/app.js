@@ -49176,8 +49176,8 @@ void main() {
 
   // src/tour.js
   var START2 = { x: 16.1, y: 0, z: 38, yaw: Math.PI };
-  var RT = 5.72;
-  var HT = 10.22;
+  var RT = 5.636;
+  var HT = 10.136;
   var STEPS2 = [
     "straight",
     // in through the open roll-up door (east lane), up the floor to the aisle
@@ -49195,11 +49195,13 @@ void main() {
     // same door, west lane
     // out into the yard, west along the building, and the long climb to the lower roof
     { via: [[14, 0, 33.4], [11.5, 0, 34.6], [4, 0, 34.6], [-1, 0.05, 33.4], [-6, 0.5, 32.7]], to: [-10, 1.2, 32.6], yaw: 270 },
-    { via: [[-18, 3, 32.6], [-26, 4.9, 32.6], [-31, 5.66, 32.6]], to: [-34.5, RT, 32.5], yaw: 270 },
+    { via: [[-18, 3, 32.6], [-26, 4.9, 32.6], [-31, 5.63, 32.6]], to: [-34.5, RT, 32.5], yaw: 270 },
     { via: [[-37.6, RT, 31.8], [-38.6, RT, 29.6]], to: [-38.6, RT, 26], yaw: 180 },
     // lower roof: north along the west side, east, and line up on the launcher
     { via: [[-38.6, RT, 10], [-37, RT, 6.4], [-33, RT, 5.6]], to: [-27, RT, 5.8], yaw: 90 },
-    { via: [[-22.5, RT, 7.2], [-19.5, RT, 11.5]], to: [-15, RT, 14.5], yaw: 90 },
+    { via: [[-24.2, RT, 7.6], [-24, RT, 12.2]], to: [-21.5, RT, 14.5], yaw: 90 },
+    { via: [[-18, RT, 14.5]], to: [-15, RT, 14.5], yaw: 90 },
+    // dead straight run-up: line up before the boosters
     "booster",
     "booster",
     "booster",
@@ -49214,9 +49216,9 @@ void main() {
     "twistKickR",
     { via: [[12, HT, 22.4], [6, HT, 22]], to: [2, HT, 21], yaw: 270 },
     // off the hall roof's west edge, swing south across the lower roof
-    { via: [[0.5, HT, 20.9], [-1, 10, 21], [-3, 8.4, 21.4], [-5.3, 6.4, 23]], to: [-7.5, RT, 26], yaw: 345 },
+    { via: [[0.5, HT, 20.9], [-0.9, HT, 21], [-3, 8.6, 21.4], [-5.3, 6.4, 23]], to: [-7.5, RT, 26], yaw: 345 },
     // plunge off the lower roof's south edge down into the parking lot
-    { via: [[-8.2, RT, 29], [-8.4, RT, 30.6], [-8.7, 5, 32.3], [-9, 3, 34.5], [-9.2, 1, 37.2]], to: [-9.3, 0.02, 39.6], yaw: 0 },
+    { via: [[-8.2, RT, 29], [-8.4, RT + 0.01, 31.05], [-8.7, 5, 32.6], [-9, 3, 34.5], [-9.2, 1, 37.2]], to: [-9.3, 0.02, 39.6], yaw: 0 },
     // home along the fence to the start line
     { via: [[-8.5, 0, 41.6], [-3, 0, 42.3], [10, 0, 42.3], [14.8, 0, 41.6]], to: [16.1, 0, 38], yaw: 180 }
   ];
@@ -51030,7 +51032,7 @@ void main() {
         const raw = car2.veh.wheelIsInContact(i2) ? car2.veh.wheelSuspensionLength(i2) ?? CAR.restLen : CAR.restLen;
         wheelSusp[i2] += (raw - wheelSusp[i2]) * Math.min(1, dt * 25);
         const sl = wheelSusp[i2];
-        const local = new Vector3(c2.x, c2.y - sl, c2.z + (c2.z > 0 ? 0.012 : -0.012));
+        const local = new Vector3(c2.x, c2.y - sl, c2.z + (c2.z > 0 ? -6e-3 : 6e-3));
         const w2 = v2.wheels[i2];
         w2.position.copy(local.applyQuaternion(bq)).add(v2.body.position);
         w2.quaternion.copy(bq);
