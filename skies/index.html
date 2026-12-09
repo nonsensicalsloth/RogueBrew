@@ -461,7 +461,6 @@
           <div class="stat"><div class="v" id="rCur">—</div><div class="k">CURRENT RUN</div></div>
           <div class="stat best"><div class="v" id="rBest">—</div><div class="k">BEST RUN</div></div>
           <div class="stat"><div class="v" id="rTotal">—</div><div class="k">ALL SOBER TIME</div></div>
-          <div class="stat"><div class="v" id="rRuns">1</div><div class="k">RUNS</div></div>
           <div class="stat"><div class="v" id="rUrges">0</div><div class="k">URGES BEATEN</div></div>
           <div class="stat"><div class="v" id="rSurf">0</div><div class="k">SURF HIGH SCORE</div></div>
           <div class="stat"><div class="v" id="rStack">0</div><div class="k">STACK BEST (FLOORS)</div></div>
@@ -1110,7 +1109,6 @@
     $('rCur').textContent = fmtDur(e);
     $('rBest').textContent = fmtDur(Math.max(bp, e)) + (e >= bp ? ' ★' : '');
     $('rTotal').textContent = fmtDur(total);
-    $('rRuns').textContent = S.runs.length + 1;
     $('rUrges').textContent = S.urges;
     $('rSurf').textContent = fmtNum(S.surfBest);
     $('rGrow').textContent = fmtNum(S.growBest);
@@ -1229,7 +1227,7 @@
     decodeSave(code).then(function (d) {
       if (!d || !d.v) throw 0;
       var when = d.lastBackup ? ' from ' + new Date(d.lastBackup).toLocaleDateString() : '';
-      var info = d.start ? 'Sober since ' + new Date(d.start).toLocaleDateString() + ', ' + ((d.runs || []).length + 1) + ' run(s).' : '';
+      var info = d.start ? 'Sober since ' + new Date(d.start).toLocaleDateString() + '.' : '';
       showModal({ icon: '♻️', title: 'Restore this backup' + when + '?', body: info + ' This replaces everything on this device.',
         buttons: [{ label: 'Cancel', cls: 'ghost' }, { label: 'Restore', cls: 'primary', fn: function () {
           var o = defaults(); for (var k in d) o[k] = d[k]; S = o; save();
