@@ -349,6 +349,12 @@
     .srcs ul { margin: 8px 0 0 16px; }
     .srcs li { margin-bottom: 4px; }
 
+    .pastruns summary { list-style: none; display: block; text-align: center; width: 100%; }
+    .pastruns summary::-webkit-details-marker { display: none; }
+    .pastruns[open] summary { margin-bottom: 8px; }
+    .pastruns[open] summary::after { content: ' ▲'; }
+    .pastruns:not([open]) summary::after { content: ' ▼'; }
+
     /* ---------- Urge patterns ---------- */
     .ph { font-size: 8px; color: var(--accent); margin: 18px 0 8px; }
     .prow { display: grid; grid-template-columns: 112px 1fr 28px; gap: 8px; align-items: center; font-size: 8px; padding: 4px 0; }
@@ -478,8 +484,10 @@
         <div id="patterns"></div>
       </div>
       <div class="card">
-        <h2>PAST RUNS</h2>
-        <ul class="hist" id="histList"></ul>
+        <details class="pastruns" ontoggle="this.firstElementChild.textContent = this.open ? 'Hide past runs' : 'Show past runs'">
+          <summary class="btn ghost">Show past runs</summary>
+          <ul class="hist" id="histList"></ul>
+        </details>
         <p class="foot" id="histEmpty">No past runs yet. Keep it that way. 💪</p>
       </div>
     </div>
@@ -1140,6 +1148,7 @@
       li.appendChild(a); li.appendChild(right); ul.appendChild(li);
     });
     $('histEmpty').style.display = S.runs.length ? 'none' : '';
+    document.querySelector('.pastruns').style.display = S.runs.length ? '' : 'none';
   }
 
   /* =========================================================
