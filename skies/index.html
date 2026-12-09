@@ -1532,8 +1532,22 @@
   var SURF_PAL = { h: '#3b2a1a', s: '#f2c19a', t: '#5fd3c6', p: '#2b3a7a', b: '#ffd166' };
   var GULL = [['w.....w', '.ww.ww.', '...w...'], ['.......', 'www.www', '...w...']];
   var STAR = ['..y..', '.yyy.', 'yyYyy', '.yyy.', '..y..'];
-  var ROCK = ['...rrrr...', '..rrRrrr..', '.rrRrrrrr.', '.rrrrrRrr.', 'rrrRrrrrrr', 'rrrrrrrrrr', 'rrrrrrrrrr'];
-  var MISC_PAL = { w: '#f4f4f4', y: '#ffd166', Y: '#fff6cf', r: '#4a4f63', R: '#6b7190' };
+  // light rock with a dark outline so it stands out on dark, stormy water
+  var ROCK = [
+    '......kkkk......',
+    '.....kRRRrk.....',
+    '....kRRrrrrk....',
+    '...kRRrrrrrrk...',
+    '...kRrrrrRrrk...',
+    '..kRrrrrrrrrrk..',
+    '..krrRrrrrrrrk..',
+    '.kRrrrrrrrRrrrk.',
+    '.krrrrrrrrrrrrk.',
+    'krrrRrrrrrrrrrrk',
+    'krrrrrrrrrrRrrrk',
+    'krrrrrrrrrrrrrrk',
+    'krrrrrrrrrrrrrrk'];
+  var MISC_PAL = { w: '#f4f4f4', y: '#ffd166', Y: '#fff6cf', r: '#a3a8c3', R: '#e4e7f7', k: '#0b0e1c' };
 
   function spr(a, pal, x, y) {
     x = Math.round(x); y = Math.round(y);
@@ -1579,7 +1593,7 @@
     var I = G.I, r = Math.random();
     var pObs = .3 + .35 * I; // calmer sea = fewer obstacles, more stars
     if (r < pObs && G.t > 2) {
-      if (Math.random() < .6) G.obs.push({ k: 'rock', x: W + 10 });
+      if (Math.random() < .6) G.obs.push({ k: 'rock', x: W + 60 }); // starts off-screen so the warning shows first
       else G.obs.push({ k: 'gull', x: W + 10, off: 28 + Math.random() * 16, vx: 18 + Math.random() * 14, ph: 0 });
     } else {
       var n = 1 + (Math.random() * 3 | 0), off = 16 + Math.random() * 24;
@@ -1629,8 +1643,8 @@
       o.x -= (speed + (o.vx || 0)) * dt;
       if (o.x < -20) return false;
       if (o.k === 'rock') {
-        var top = surf(o.x + 5) - 5;
-        if (px1 > o.x + 2 && px0 < o.x + 8 && py1 > top + 2) hit();
+        var top = surf(o.x + 8) - 9;
+        if (px1 > o.x + 2 && px0 < o.x + 13 && py1 > top) hit();
       } else if (o.k === 'gull') {
         o.ph += dt;
         var gy = surf(o.x + 3) - o.off;
@@ -1676,7 +1690,7 @@
     });
 
     // rocks (drawn before water so their bottoms sink)
-    G.obs.forEach(function (o) { if (o.k === 'rock') spr(ROCK, MISC_PAL, o.x, surf(o.x + 5) - 5); });
+
 
     // water
     var deep = mix('#1b1f4a', '#1f6f8b', calm), mid = mix('#2a2f6b', '#2fa3b5', calm), foam = mix('#9aa6d6', '#e8fbff', calm);
@@ -1687,6 +1701,24 @@
       g.fillStyle = foam; g.fillRect(x, s, 2, 2);
       if (((x + Math.floor(G.scroll)) % 22) < 2) { g.fillStyle = foam; g.fillRect(x, s + 6, 2, 1); }
     }
+
+    // foam splashing around rocks, and a blinking warning for rocks about to arrive
+    G.obs.forEach(function (o) {
+      if (o.k !== 'rock') return;
+      if (o.x < W + 2) {
+        var rx = Math.round(o.x), fy = Math.round(surf(o.x + 8)) - 1, fl = Math.floor(G.t * 8) % 2;
+        spr(ROCK, MISC_PAL, rx - 1, fy - 10); // drawn on top of the water so it's fully visible
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(rx - 1, fy, 16, 2);
+        g.fillStyle = '#ffffff';
+        g.fillRect(rx - 4 - fl, fy, 3, 2); g.fillRect(rx + 16 + fl, fy, 3, 2);
+        g.fillRect(rx - 2, fy - 1 - fl, 1, 1); g.fillRect(rx + 16, fy - 1 - fl, 1, 1);
+      } else if (G.started && !G.over && Math.floor(G.t * 6) % 2 === 0) {
+        var wy = Math.round(surf(W - 8)) - 26;
+        g.fillStyle = '#2a1206'; g.fillRect(W - 15, wy - 1, 13, 16);
+        g.fillStyle = '#ff9e6b'; g.fillRect(W - 14, wy, 11, 14);
+        g.fillStyle = '#2a1206'; g.fillRect(W - 10, wy + 2, 3, 6); g.fillRect(W - 10, wy + 10, 3, 2);
+      }
+    });
 
     // stars, gulls
     G.obs.forEach(function (o) {
@@ -1718,7 +1750,8 @@
     // urge meter
     g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(W / 2 - 46, 5, 92, 12);
     g.fillStyle = mix('#5fd3c6', '#ff6b8a', I); g.fillRect(W / 2 - 44, 7, Math.round(88 * I), 8);
-    text('URGE', W / 2, 20, '#e6ecff');
+    var uLeft = Math.max(0, URGE_LEN - (urgeStart ? (Date.now() - urgeStart) / 1000 : G.t));
+    text(uLeft > 0 ? 'URGE ' + Math.floor(uLeft / 60) + ':' + pad(Math.floor(uLeft % 60)) : 'ALL CALM', W / 2, 20, uLeft > 0 ? '#e6ecff' : '#5fd3c6');
 
     if (!G.started) {
       g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(40, 52, 240, 66);
