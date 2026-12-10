@@ -585,13 +585,6 @@
       </div>
 
       <div class="card">
-        <h2>FIX START TIME</h2>
-        <p class="small dim">Typo'd the date? Change it here. This edits the current run (it doesn't count as a new run).</p>
-        <input type="datetime-local" id="editTime" style="margin-top:12px">
-        <div class="row" style="margin-top:12px"><button class="btn" id="saveEdit">Update</button></div>
-      </div>
-
-      <div class="card">
         <h2>BACKUP</h2>
         <p class="small dim">Your progress lives only in this browser. Copy your backup code into a note or a text to yourself. To restore (or move to another device), copy the code and tap Paste &amp; restore.</p>
         <p class="small" style="margin-top:8px" id="lastBackupLine"></p>
@@ -985,8 +978,8 @@
     }
   }
 
-  $('setupTime').value = toLocalInput(Date.now());
-  $('setupNow').onclick = function () { $('setupTime').value = toLocalInput(Date.now()); };
+  $('setupTime').value = toLocalInput(Date.now()); $('setupTime').max = toLocalInput(Date.now());
+  $('setupNow').onclick = function () { $('setupTime').max = toLocalInput(Date.now()); $('setupTime').value = toLocalInput(Date.now()); };
   $('setupGo').onclick = function () {
     var raw = fromLocalInput($('setupTime').value);
     if (!raw) return;
@@ -1001,7 +994,9 @@
       body: "A slip doesn't erase what you did. This run (" + fmtDur(cur) + ") goes into your records, and the clock starts again. When was the drink?",
       build: function (m) {
         var inp = document.createElement('input'); inp.type = 'datetime-local'; inp.id = 'slipTime';
-        inp.value = toLocalInput(Date.now()); m.appendChild(inp);
+        inp.value = toLocalInput(Date.now());
+        inp.min = toLocalInput(S.start); inp.max = toLocalInput(Date.now()); // can't go before this run started
+        m.appendChild(inp);
         triggerPicker(m, 'What led to it? (optional, helps you spot patterns)');
       },
       buttons: [
@@ -1265,7 +1260,6 @@
     $('reasonsBox').value = S.reasons.join('\n');
     $('perDay').value = S.perDay || '';
     $('drinksPerDay').value = S.drinksPerDay || '';
-    $('editTime').value = toLocalInput(S.start || Date.now());
     fillBackupLine();
   }
   function flash(id, txt) { $(id).textContent = txt; setTimeout(function () { $(id).textContent = ''; }, 2000); }
@@ -1278,15 +1272,7 @@
     S.drinksPerDay = Math.max(0, parseFloat($('drinksPerDay').value) || 0);
     save(); tick(true); flash('countersSaved', 'Saved ✓');
   };
-  $('saveEdit').onclick = function () {
-    var t = pickTime($('editTime').value);
-    if (!t) return;
-    var lastEnd = S.runs.length ? S.runs[S.runs.length - 1].end : 0;
-    t = Math.max(t, lastEnd);
-    S.start = t; S.seen = []; S.recordShown = bestPast() > 0 && elapsed() > bestPast();
-    var n = markPassedSilently(); save(); tick(true); buildMilestones();
-    showModal({ icon: '✏️', title: 'Start time updated', body: 'Now counting from ' + new Date(t).toLocaleString() + '.' + (n ? ' ' + n + ' milestone(s) unlocked.' : ''), buttons: [{ label: 'OK' }] });
-  };
+
   /* ---------------- Backup codes ----------------
      CS1.<base64url of deflate-compressed JSON>  (CS0. = uncompressed fallback)
      Old plain-base64 codes still restore. */
